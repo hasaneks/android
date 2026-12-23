@@ -47,7 +47,7 @@ class PlaceTest {
         assertEquals(Place(project = project), place(at))
         assertEquals(Place(project = project, environment = other), place("$at?env=$other"))
         val logs = place("$at/logs?q=timeout&log=7")
-        assertTrue(logs.projectPlace == ProjectPlace.Logs && logs.asked.q == "timeout" && logs.asked.line == 7)
+        assertTrue(logs.projectPlace == ProjectPlace.Logs && logs.asked.q == "timeout" && logs.asked.line == 7L)
         for (name in listOf("health", "observability")) assertEquals(ProjectPlace.Health, place("$at/$name").projectPlace)
         for (pane in ProjectPane.entries) {
             val expected = Place(project = project, projectPlace = ProjectPlace.Settings, projectPane = pane)

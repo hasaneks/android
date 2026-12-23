@@ -118,7 +118,7 @@ data class Look(
     val q: String = "",
     val from: String? = null,
     val until: String? = null,
-    val line: Int? = null,
+    val line: Long? = null,
     /** A service's requests instead of its output: all of them ("http") or some ("5xx"). */
     val requests: String? = null,
     /** The request that is open, by its key. */
@@ -224,7 +224,7 @@ data class Place(
                             )
                         }
                     }
-                    place.asking(Look(value("q").orEmpty(), value("from"), value("until"), value("log")?.toIntOrNull(), value("target"), value("request")))
+                    place.asking(Look(value("q").orEmpty(), value("from"), value("until"), value("log")?.toLongOrNull(), value("target"), value("request")))
                 }
                 "servers", "nodes" -> Place(home = HomePlace.Servers, server = uuidOrNull(parts.getOrNull(1)))
                 "agents" -> Place(home = HomePlace.Settings, pane = SettingsPane.Agents)
