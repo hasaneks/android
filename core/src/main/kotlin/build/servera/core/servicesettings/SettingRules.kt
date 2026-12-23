@@ -7,7 +7,7 @@ import build.servera.core.JSONValue.Num
 import build.servera.core.JSONValue.Obj
 import build.servera.core.JSONValue.Str
 import build.servera.core.JSONValue.Arr
-import build.servera.core.service.ChangeWords
+import build.servera.core.project.ChangeWords
 
 /**
  * The parts of an app's settings, in their order down the page, by the names their addresses have. A

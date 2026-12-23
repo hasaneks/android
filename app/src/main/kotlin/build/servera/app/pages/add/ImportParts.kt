@@ -31,7 +31,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -43,7 +44,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import build.servera.app.frame.KeepsSmall
-import build.servera.app.frame.browse
 import build.servera.app.pages.project.FirstThatFits
 import build.servera.app.pages.project.ProblemLines
 import build.servera.design.Button
@@ -54,6 +54,7 @@ import build.servera.design.IconButton
 import build.servera.design.Icons
 import build.servera.design.Inks
 import build.servera.design.Kind
+import build.servera.design.LinkedText
 import build.servera.design.LocalWide
 import build.servera.design.Medium
 import build.servera.design.MenuPopup
@@ -84,12 +85,13 @@ fun TakeRow(
     fixed: Boolean = false, lead: (@Composable () -> Unit)? = null, toggle: () -> Unit,
 ) {
     val wide = LocalWide.current
+    val haptics = LocalHapticFeedback.current
     val faint = Modifier.alpha(if (on || mixed) 1f else 0.5f)
     @Composable fun name(modifier: Modifier = Modifier) =
         Text(title, if (mono) Step.Caption else Step.Body, Medium, Inks.Fg, modifier.then(faint), mono = mono, lines = if (mono) Int.MAX_VALUE else 1, overflow = if (mono) TextOverflow.Ellipsis else TextOverflow.MiddleEllipsis)
     @Composable fun said(lines: Int) { if (value != null) Text(value, if (wide) Step.Body else Step.Caption, ink = if (warns) Inks.Warning else Inks.FgMuted, lines = lines, modifier = if (warns) Modifier else faint) }
     Row(
-        Modifier.fillMaxWidth().then(if (fixed) Modifier else Modifier.pressRow(onClick = toggle)).semantics(mergeDescendants = true) {
+        Modifier.fillMaxWidth().then(if (fixed) Modifier else Modifier.pressRow { haptics.performHapticFeedback(HapticFeedbackType.SegmentTick); toggle() }).semantics(mergeDescendants = true) {
             role = Role.Checkbox
             toggleableState = if (mixed) ToggleableState.Indeterminate else ToggleableState(on)
         }.heightIn(min = Size.Row).padding(horizontal = 20.dp, vertical = 10.dp),
@@ -175,11 +177,10 @@ fun ImportHead(close: () -> Unit, middle: @Composable () -> Unit) = Box(Modifier
 /** The token that reads a Railway account, with the place to make one, and what becomes of it. */
 @Composable
 fun RailwayTokenField(token: String, note: String, error: String? = null, focusesFirst: Boolean = false, submit: (() -> Unit)? = null, write: (String) -> Unit) {
-    val context = LocalContext.current
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
             Text("Railway token", Step.Body, Medium, Inks.Fg)
-            Text("Create One", Step.Body, Medium, Inks.Fg, Modifier.clickable(role = Role.Button) { context.browse("https://railway.com/account/tokens") })
+            LinkedText("[Create One](https://railway.com/account/tokens)", Step.Body, Inks.Fg)
         }
         Field("Railway token", token, write, secure = true, wrong = error != null, focusesFirst = focusesFirst, submit = submit)
         Text(error ?: note, Step.Caption, ink = if (error == null) Inks.FgMuted else Inks.Danger)

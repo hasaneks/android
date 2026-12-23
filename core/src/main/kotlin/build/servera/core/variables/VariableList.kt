@@ -230,13 +230,6 @@ data class VariableList(
         /** Whether a name is looked for: "api key" finds API_KEY. */
         fun named(name: String, looked: String): Boolean = name.contains(asName(looked.trim()), ignoreCase = true)
 
-        private val address = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://")
-        private val password = Regex("""(://[^:/@]*:).*@""", RegexOption.DOT_MATCHES_ALL)
-
-        /** A value with its secret hidden: a URL's password, or all but its first few characters. */
-        fun hushed(value: String): String =
-            if (address.containsMatchIn(value)) password.replace(value) { "${it.groupValues[1]}•••@" } else if (value.length > 6) "${value.take(4)}•••" else "•••"
-
         private const val DOTS = "••••"
         private val scheme = Regex("^[a-zA-Z][a-zA-Z0-9+.:-]*://")
 

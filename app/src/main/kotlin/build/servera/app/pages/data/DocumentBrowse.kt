@@ -242,7 +242,7 @@ private fun DocumentFilter(docs: CollectionDesk, modifier: Modifier = Modifier) 
         docs.ask(filter = next)
     }
     BasicTextField(
-        text, { text = it }, modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.semantics { contentDescription = "Filter" }, singleLine = true,
+        text, { text = it }, modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.onEscape(text != docs.filter) { text = docs.filter }.semantics { contentDescription = "Filter" }, singleLine = true,
         textStyle = type(Step.Caption, mono = true, color = Inks.Fg.color), cursorBrush = SolidColor(Inks.Fg.color),
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Search), keyboardActions = KeyboardActions { find() },
         decorationBox = { inner ->

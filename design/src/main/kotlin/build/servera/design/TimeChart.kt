@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -378,7 +379,7 @@ private fun Pointing(plot: Plot, times: List<Instant>, series: List<Series>, clo
 }
 
 /** Follows a finger that was held still for a moment, until it is lifted. */
-private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.holds(point: (Offset) -> Unit, leave: () -> Unit) = awaitEachGesture {
+internal suspend fun PointerInputScope.holds(point: (Offset) -> Unit, leave: () -> Unit) = awaitEachGesture {
     val down = awaitFirstDown(requireUnconsumed = false)
     val left = withTimeoutOrNull(150) {
         while (true) {

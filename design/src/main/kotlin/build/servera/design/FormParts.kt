@@ -80,7 +80,7 @@ fun PickList(title: String? = null, content: @Composable ColumnScope.() -> Unit)
 
 /** A line that leads on. */
 @Composable
-fun PickLine(title: String, note: String? = null, working: Boolean = false, press: () -> Unit, mark: @Composable () -> Unit) = Line(!working, null, press) {
+fun PickLine(title: String, note: String? = null, working: Boolean = false, enabled: Boolean = true, press: () -> Unit, mark: @Composable () -> Unit) = Line(enabled && !working, null, press) {
     Box(Modifier.size(20.dp), Alignment.Center) { mark() }
     Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
         Text(title, Step.Body, Medium, Inks.Fg)

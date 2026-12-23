@@ -12,7 +12,6 @@ import androidx.compose.ui.unit.dp
 import build.servera.app.frame.Avatar
 import build.servera.app.frame.WhileSeen
 import build.servera.app.model.LocalHome
-import build.servera.app.pages.project.settings.UnreadRow
 import build.servera.app.pages.settings.DashboardButton
 import build.servera.app.pages.settings.InBrowser
 import build.servera.app.pages.settings.NamePictureDialog
@@ -43,6 +42,7 @@ import build.servera.design.SkeletonRows
 import build.servera.design.Step
 import build.servera.design.SwitchRow
 import build.servera.design.Text
+import build.servera.design.UnreadRow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay

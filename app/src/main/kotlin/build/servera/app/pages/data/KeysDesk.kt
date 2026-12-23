@@ -28,7 +28,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.time.Instant
 
 /** The keys of a Redis or Valkey that were found, and the ones that were opened. */
 @Stable
@@ -156,14 +155,12 @@ class KeysDesk(private val desk: DataDesk) {
 /** One key: what it holds, and what is being written over it. What was begun is still there after a look at another key. */
 @Stable
 class KeyDesk(val desk: DataDesk, val address: String, val hex: String) {
-    private class Read(val detail: DBRedisKeyDetail, val look: List<GridColumn>, val rows: List<DataRow>, val goes: Instant?)
+    private class Read(val detail: DBRedisKeyDetail, val look: List<GridColumn>, val rows: List<DataRow>)
     private var read by mutableStateOf<Read?>(null)
     val detail: DBRedisKeyDetail? get() = read?.detail
     val look: List<GridColumn> get() = read?.look.orEmpty()
     /** What it holds, without the changes that wait. */
     val rows: List<DataRow> get() = read?.rows.orEmpty()
-    /** When it goes; null when it stays, or for longer than calendars reach. */
-    val goes: Instant? get() = read?.goes
 
     var gone by mutableStateOf(false)
         private set
@@ -188,7 +185,7 @@ class KeyDesk(val desk: DataDesk, val address: String, val hex: String) {
         try {
             val next = desk.calls.key(hex)
             val (look, rows) = withContext(Dispatchers.Default) { next.table }
-            read = Read(next, look, rows, if (next.ttl < 0 || next.ttl > 100_000_000_000_000) null else Instant.now().plusMillis(next.ttl))
+            read = Read(next, look, rows)
             gone = false
             failure = null
         } catch (e: CancellationException) { throw e } catch (e: Exception) {

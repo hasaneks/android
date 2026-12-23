@@ -38,6 +38,11 @@ import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -141,12 +146,15 @@ fun NameRow(on: Boolean, press: () -> Unit, content: @Composable androidx.compos
     Arrangement.spacedBy(8.dp), Alignment.CenterVertically, content,
 )
 
+/** Esc on a keyboard of its own; where there is nothing to take back it is the page's. */
+fun Modifier.onEscape(holds: Boolean, clear: () -> Unit) = onPreviewKeyEvent { if (it.key != Key.Escape || !holds) false else { if (it.type == KeyEventType.KeyDown) clear(); true } }
+
 /** A field that narrows the list under it. It says "Search": what is searched stands under it, and its label tells whoever hears it. */
 @Composable
 fun FindField(label: String, text: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, prompt: String = "Search", /** Return opens the first that was found. */ enter: (() -> Unit)? = null) {
     var focused by remember { mutableStateOf(false) }
     BasicTextField(
-        text, onChange, modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.semantics { contentDescription = label }, singleLine = true,
+        text, onChange, modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.onEscape(text.isNotEmpty()) { onChange("") }.semantics { contentDescription = label }, singleLine = true,
         textStyle = type(Step.Body, color = Inks.Fg.color), cursorBrush = SolidColor(Inks.Fg.color),
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, imeAction = ImeAction.Search), keyboardActions = KeyboardActions { enter?.invoke() },
         decorationBox = { inner ->

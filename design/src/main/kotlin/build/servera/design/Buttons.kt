@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -51,7 +50,6 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -79,10 +77,11 @@ const val DOUBLE_CLICK = 500L
 @Composable
 fun Button(
     title: String, kind: Kind = Kind.Secondary, scale: Scale = Scale.Regular, icon: Icons? = null, fill: Boolean = false, enabled: Boolean = true,
-    modifier: Modifier = Modifier, onClick: () -> Unit,
+    modifier: Modifier = Modifier, /** It opens a menu. */ opens: Boolean = false, onClick: () -> Unit,
 ) = Pill(kind, scale, fill, enabled, false, modifier, onClick) {
     if (icon != null) Icon(icon, if (scale == Scale.Tall) 20.dp else 16.dp)
     Text(title, lines = if (scale == Scale.Tall && largeType) 3 else 1)
+    if (opens) Icon(Icons.ChevronDown, 14.dp)
 }
 
 @Composable

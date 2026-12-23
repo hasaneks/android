@@ -231,7 +231,7 @@ class DataDesk private constructor(home: InstallationHome, val service: UUID, en
 
     companion object {
         fun of(home: InstallationHome, project: ProjectModel, item: CanvasService): DataDesk =
-            home.keep("data ${item.id} ${project.environmentID}") { DataDesk(home, item.id, project.query) }
+            home.keep("data ${item.id} ${project.environmentID} ${project.id}") { DataDesk(home, item.id, project.query) }
     }
 }
 

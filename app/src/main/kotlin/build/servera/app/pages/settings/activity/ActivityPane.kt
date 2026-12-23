@@ -28,7 +28,6 @@ import androidx.compose.ui.unit.dp
 import build.servera.app.frame.Avatar
 import build.servera.app.frame.WhileSeen
 import build.servera.app.model.LocalHome
-import build.servera.app.pages.project.settings.UnreadRow
 import build.servera.app.pages.settings.AgentMark
 import build.servera.app.pages.settings.FactList
 import build.servera.app.pages.settings.ListAction
@@ -65,11 +64,12 @@ import build.servera.design.Skeleton
 import build.servera.design.SkeletonRows
 import build.servera.design.Step
 import build.servera.design.Text
+import build.servera.design.UnreadRow
 import build.servera.design.largeType
 import build.servera.design.pressRow
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 private data class Narrowed(val who: UUID? = null, val kind: String? = null)
 

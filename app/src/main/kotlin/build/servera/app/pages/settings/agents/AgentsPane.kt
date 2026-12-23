@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import build.servera.app.frame.WhileSeen
 import build.servera.app.model.LocalHome
-import build.servera.app.pages.project.settings.UnreadRow
 import build.servera.app.pages.settings.AgentMark
 import build.servera.app.pages.settings.FactsMenu
 import build.servera.app.pages.settings.ListAction
@@ -47,10 +46,11 @@ import build.servera.design.PaneRow
 import build.servera.design.QuestionFrame
 import build.servera.design.Scale
 import build.servera.design.SkeletonRows
+import build.servera.design.UnreadRow
 import build.servera.design.WorkButton
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-import java.util.UUID
 
 private const val FIRST = 8
 /** An agent that was handed the prompt is waited for this long. */

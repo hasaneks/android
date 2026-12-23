@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import build.servera.app.pages.project.settings.UnreadRow
 import build.servera.core.JSONValue
 import build.servera.core.Tone
 import build.servera.core.servicesettings.ServiceDomain
@@ -17,6 +16,7 @@ import build.servera.core.servicesettings.ServicePort
 import build.servera.core.words
 import build.servera.design.Confirm
 import build.servera.design.Skeleton
+import build.servera.design.UnreadRow
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch

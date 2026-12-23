@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import build.servera.app.pages.database.losses
 import build.servera.app.push.DeployFollower
 import build.servera.core.APIClient
 import build.servera.core.APIError
@@ -18,10 +19,10 @@ import build.servera.core.ProjectDetail
 import build.servera.core.ProjectInfo
 import build.servera.core.Unread
 import build.servera.core.hasSource
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 /**
  * What every page of a project shares: its environments, and the services of the one in view with the lines
@@ -105,6 +106,7 @@ class ProjectModel(val installation: Installation, val client: APIClient, val id
     suspend fun loadServices() {
         val environment = environmentID ?: return
         val before = laid
+        losses.begin(this, scope)
         try {
             val canvas: Canvas = client.get("/projects/$id/canvas", mapOf("environment" to environment.toString()))
             if (environment != environmentID || before != laid) return
@@ -138,11 +140,5 @@ class ProjectModel(val installation: Installation, val client: APIClient, val id
     fun began(deployment: Deployment, item: CanvasService) {
         show(deployment, item.id)
         scope.launch { DeployFollower.start(deployment, item.service, this@ProjectModel) }
-    }
-
-    /** A card let go somewhere new: its place is the service's, in every environment and on every screen. */
-    suspend fun move(service: UUID, x: Double, y: Double) {
-        client.send("PATCH", "/services/$service", body = mapOf("canvasX" to x, "canvasY" to y))
-        loadServices()
     }
 }

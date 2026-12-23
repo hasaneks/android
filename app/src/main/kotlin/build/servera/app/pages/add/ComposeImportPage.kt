@@ -50,6 +50,7 @@ import build.servera.app.model.InstallationHome
 import build.servera.app.model.LocalHome
 import build.servera.app.pages.code.CodeField
 import build.servera.app.pages.code.CodeHandle
+import build.servera.app.pages.code.CodeKey
 import build.servera.app.pages.project.Waiting
 import build.servera.core.Format
 import build.servera.core.ProjectPlace
@@ -68,6 +69,7 @@ import build.servera.design.Kind
 import build.servera.design.LocalPageInsets
 import build.servera.design.LocalWide
 import build.servera.design.Motion
+import build.servera.design.PaneColumn
 import build.servera.design.Scale
 import build.servera.design.Segmented
 import build.servera.design.Semibold
@@ -76,9 +78,8 @@ import build.servera.design.Step
 import build.servera.design.Text
 import build.servera.design.WorkButton
 import build.servera.design.glass
-import build.servera.design.onPane
-import kotlinx.coroutines.delay
 import java.util.UUID
+import kotlinx.coroutines.delay
 
 private const val ASIDE = "compose aside"
 private val CORNER = RoundedCornerShape(22.dp)
@@ -198,7 +199,7 @@ private fun Narrow(page: ComposePage, choose: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(top = insets.calculateTopPadding(), bottom = insets.calculateBottomPadding())) {
         ImportHead(page::leave) {
             if (!work.begun) Text("Compose File", Step.Subtitle, Semibold, Inks.Fg, header = true)
-            else Segmented("Show", page.map, listOf(false to "File", true to "Map")) { page.map = it }
+            else Segmented("Show", page.map, listOf(false to "File", true to "Map")) { page.wanted = null; page.map = it }
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
             val height = maxHeight
@@ -233,7 +234,7 @@ private fun FilePane(page: ComposePage, height: Dp, choose: () -> Unit) {
     @Composable fun values() { if (work.variables.isNotEmpty()) ComposeValuesPane(work, page.wanted, maxOf(height * (if (wide) 0.6f else 0.45f), 120.dp), page::press) }
     Column(Modifier.fillMaxSize(), Arrangement.spacedBy(12.dp)) {
         if (!wide) values()
-        Column(Modifier.weight(1f).fillMaxWidth().onPane()) {
+        PaneColumn(Modifier.weight(1f).fillMaxWidth()) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 CodeField(
                     work.content, { text ->
@@ -243,7 +244,7 @@ private fun FilePane(page: ComposePage, height: Dp, choose: () -> Unit) {
                         if (whole && empty) page.map = true
                     }, CodeGrammar.file("compose.yml"), "Compose file", Modifier.fillMaxSize(), handle = page.hand, small = true, fills = true,
                     inset = PaddingValues(start = if (work.isEmpty) 20.dp else 8.dp, end = 16.dp, top = 15.dp, bottom = 15.dp), lineNumbers = !work.isEmpty,
-                    onLeave = {},
+                    mark = work.problem?.line, colonOpens = true, onKey = { key -> (key == CodeKey.Run).also { if (it) page.press() } },
                 )
                 if (work.content.isEmpty()) Starts(page, choose)
             }

@@ -66,6 +66,7 @@ import build.servera.design.Semibold
 import build.servera.design.Step
 import build.servera.design.TemplateMark
 import build.servera.design.Text
+import build.servera.design.largeType
 import build.servera.design.stillMotion
 import kotlin.math.roundToInt
 
@@ -114,7 +115,8 @@ private fun AddQuestions(add: AddModel, leave: () -> Unit, modifier: Modifier) {
     // The system's way back goes one question back before it leaves.
     BackHandler(!add.isFirst || !add.isEmpty) { add.back() }
 
-    Column(modifier.fillMaxWidth().heightIn(max = ADD_HEIGHT).fillMaxHeight()) {
+    // The largest type gets a phone's whole height.
+    Column(modifier.fillMaxWidth().then(if (!wide && largeType) Modifier else Modifier.heightIn(max = ADD_HEIGHT)).fillMaxHeight()) {
         if (view.agent) AgentEdge()
         Row(Modifier.fillMaxWidth().height(HEADER).padding(start = 20.dp, end = 16.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
             Box(Modifier.size(20.dp), Alignment.Center) { if (add.isFirst) Icon(Icons.Plus, 20.dp, Inks.FgSubtle) else IconButton(Icons.ChevronLeft, "Back", 20.dp) { add.back() } }

@@ -136,7 +136,6 @@ class PushTest {
         assertEquals("It ran out of memory", glance.needs[0].line); assertEquals("No space left · Shop", glance.needs[1].line)
         assertTrue(Destination.of(glance.link)!!.showsState)
         assertEquals("/servers/1?a=b c", Destination.of(glance.link(glance.needs[1]))!!.address)
-        assertEquals(Glance.State.Unknown, glance.stale(Instant.now()).state)
         assertEquals("api is down", glance.copy(count = 1).headline)
         assertEquals("Not connected", Glance.load(null, false, null).headline)
         MockWebServer().use { server ->

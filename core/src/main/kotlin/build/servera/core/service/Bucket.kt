@@ -95,10 +95,3 @@ fun plainError(text: String, max: Int = 160): String {
     val plain = said.replace(Regex("<[^>]*>"), " ").replace(Regex("&[a-z]+;", RegexOption.IGNORE_CASE), " ").replace(Regex("\\s+"), " ").trim()
     return if (plain.length > max) plain.take(max - 1).trim() + "…" else plain
 }
-
-/** Why a volume cannot be mounted there, or null. */
-fun mountProblem(path: String): String? = when {
-    !path.startsWith("/") -> "Start with a slash: /data."
-    path.all { it == '/' } || ".." in path.split('/') -> "Use a folder of its own, like /data."
-    else -> null
-}

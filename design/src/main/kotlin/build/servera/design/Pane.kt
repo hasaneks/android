@@ -100,6 +100,11 @@ fun Pane(title: String? = null, modifier: Modifier = Modifier, action: (@Composa
     }
 }
 
+/** Anything on a pane's ground that is not rows: what stands in it moves a step with it. */
+@Composable
+fun PaneColumn(modifier: Modifier = Modifier, arrangement: Arrangement.Vertical = Arrangement.Top, content: @Composable ColumnScope.() -> Unit) =
+    Column(modifier.onPane(), arrangement) { On(LocalGround.current.withPane) { content() } }
+
 /** The rows of a pane on its ground, without a title. With nothing in it, it takes no room. */
 @Composable
 fun PaneRows(modifier: Modifier = Modifier, content: @Composable () -> Unit) {

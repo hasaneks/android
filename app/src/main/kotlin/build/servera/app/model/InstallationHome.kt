@@ -32,7 +32,11 @@ class InstallationHome(val installation: Installation, app: AppModel) {
     val kept = HashMap<String, Any>()
     inline fun <reified T : Any> keep(name: String, make: () -> T): T = kept.getOrPut(name, make) as T
 
-    init { model.told = { list -> if (list.state != "unknown") scope.launch { dropAnswered(list) } } }
+    init {
+        model.told = { list -> if (list.state != "unknown") scope.launch { dropAnswered(list) } }
+        // What was read of a database, and typed into it, goes with it: put back, it is read anew.
+        model.dropped = { id -> kept.keys.removeAll { it.startsWith("data ") && id.toString() in it } }
+    }
 
     /**
      * Takes away the notifications of questions that nobody waits for any more. The list may be from before a

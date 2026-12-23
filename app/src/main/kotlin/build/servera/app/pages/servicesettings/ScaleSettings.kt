@@ -29,8 +29,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
-import build.servera.app.pages.project.settings.UnreadRow
-import build.servera.app.pages.service.VolumeSetting
 import build.servera.core.Deployment
 import build.servera.core.DeploymentStatus
 import build.servera.core.Format
@@ -59,6 +57,7 @@ import build.servera.design.Size
 import build.servera.design.Skeleton
 import build.servera.design.Step
 import build.servera.design.Text
+import build.servera.design.UnreadRow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.drop
 
@@ -83,7 +82,7 @@ fun ScaleSettings() {
             else NumberSetting("deploy.replicas", SettingCheck.whole(1..50), prompt = "1", steps = 1..50)
         }
         Limits(servers.orEmpty())
-        Column(Modifier.anchored("volume")) { VolumeSetting(settings.project, settings.item, settings["deploy.replicas"].int ?: 1) }
+        VolumeSetting()
     }
 }
 

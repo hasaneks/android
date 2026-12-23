@@ -36,9 +36,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -48,6 +50,13 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -252,7 +261,12 @@ private fun Read(project: ProjectModel, item: CanvasService, stream: DeploymentS
     }
     val inset = if (wide) 60.dp else 20.dp
     val insets = LocalPageInsets.current
-    BoxWithConstraints(Modifier.fillMaxSize().background(Inks.Bg.color).padding(top = insets.calculateTopPadding()).imePadding()) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(Inks.Bg.color).padding(top = insets.calculateTopPadding()).imePadding().onPreviewKeyEvent { press ->
+        // Ctrl or ⌘ with F, on a keyboard of its own.
+        val finds = press.key == Key.F && (press.isCtrlPressed || press.isMetaPressed) && stream.lines.isNotEmpty()
+        if (finds && press.type == KeyEventType.KeyDown) searching = true
+        finds
+    }) {
         val height = maxHeight
         val page = rememberScrollState()
         val scope = rememberCoroutineScope()
@@ -337,11 +351,14 @@ private fun Main(look: Looking) {
     if (next == null || !look.deploys) return
     // A press can put the opposite in its own place, Cancel where Redeploy was: the second half of a double click is not meant for that one.
     key(next) {
-        var ready by remember { mutableStateOf(false) }
-        LaunchedEffect(Unit) { delay(600); ready = true }
-        WorkButton(when (next) { DeployAct.Cancel -> "Cancel"; DeployAct.PutBack -> "Put This One Back"; else -> look.d.againLabel(look.item) }) { if (ready) look.act(next) }
+        val ready = rememberReady()
+        WorkButton(when (next) { DeployAct.Cancel -> "Cancel"; DeployAct.PutBack -> "Put This One Back"; else -> look.d.againLabel(look.item) }) { if (ready.value) look.act(next) }
     }
 }
+
+/** Whether a button has been there long enough for a press to be meant for it. */
+@Composable
+private fun rememberReady(): State<Boolean> = produceState(false) { delay(600); value = true }
 
 // How it is
 
@@ -395,12 +412,13 @@ private fun StateWords(look: Looking, beside: Boolean) {
 @Composable
 private fun Mend(look: Looking, problem: DeployProblem) = FlowRow(Modifier.padding(top = 10.dp), Arrangement.spacedBy(8.dp)) {
     val d = look.d
+    val ready = rememberReady()
     problem.fix?.let { FixButton(it, look.item, look.project, d.checksURL, look::began) }
     // What a running one printed is in the service's log, not in its deployment's.
     if (d.status == DeploymentStatus.Crashed) Button("View Logs") { look.home.route.openService(look.item.id, ServicePlace.Logs) }
     if (look.deploys) when {
-        !look.anyway -> WorkButton(if (d.status == DeploymentStatus.Skipped) "Deploy Anyway" else "Redeploy") { look.act(DeployAct.Redeploy) }
-        d.meantPublic.isEmpty() -> WorkButton("Deploy Anyway") { look.act(DeployAct.Anyway) }
+        !look.anyway -> WorkButton(if (d.status == DeploymentStatus.Skipped) "Deploy Anyway" else "Redeploy") { if (ready.value) look.act(DeployAct.Redeploy) }
+        d.meantPublic.isEmpty() -> WorkButton("Deploy Anyway") { if (ready.value) look.act(DeployAct.Anyway) }
         else -> Publish(look, d.meantPublic, d)
     }
 }
@@ -490,7 +508,7 @@ private fun Log(stream: DeploymentStream, d: Deployment, query: String, inset: D
     val needle = query.trim()
     val lines = remember(stream.shown, needle) { if (needle.isEmpty()) stream.shown else stream.shown.filter { it.text.contains(needle, ignoreCase = true) } }
     when {
-        lines.isNotEmpty() -> LogView(lines, modifier.fillMaxWidth(), grows = d.inProgress, words = if (needle.isEmpty()) emptyList() else listOf(needle), inset = inset, dated = false, jump = jump)
+        lines.isNotEmpty() -> LogView(lines, modifier.fillMaxWidth(), grows = true, words = if (needle.isEmpty()) emptyList() else listOf(needle), inset = inset, dated = false, jump = jump)
         stream.lines.isNotEmpty() -> Text("No lines match “$needle”.", Step.Body, ink = Inks.FgMuted, modifier = Modifier.padding(start = inset, top = 12.dp))
         stream.failure != null -> Row(Modifier.padding(start = inset), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Text("The log could not be read", Step.Body, ink = Inks.FgMuted)

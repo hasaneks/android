@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import build.servera.core.Tone
 import build.servera.core.Unread
 import kotlinx.coroutines.delay
 import java.time.Duration
@@ -53,6 +54,11 @@ fun PageError(message: String, title: String = "This could not be read", retry: 
     val all = Unread.saysAll(message)
     EmptyState(if (all) message else title, if (all) null else message) { WorkButton("Try Again", action = retry) }
 }
+
+/** A row in place of what could not be read, with its way to try again. */
+@Composable
+fun UnreadRow(title: String, why: String, retry: suspend () -> Unit) =
+    PaneRow(title, note = why, tone = Tone.Danger, trail = { WorkButton("Try Again", scale = Scale.Small, action = retry) })
 
 /** One bar where a word or a picture will be. */
 @Composable

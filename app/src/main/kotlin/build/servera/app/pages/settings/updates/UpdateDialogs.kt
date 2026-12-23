@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -93,7 +94,9 @@ fun UpgradeCommands(v: RunningVersion, own: Boolean, others: Int) = Column(verti
 @Composable
 fun UpgradeLog(text: String) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
     val lines = text.trim()
-    Box(Modifier.fillMaxWidth().heightIn(max = 320.dp).verticalScroll(rememberScrollState(Int.MAX_VALUE))) {
+    val scroll = rememberScrollState(Int.MAX_VALUE)
+    LaunchedEffect(scroll.maxValue) { scroll.scrollTo(scroll.maxValue) }
+    Box(Modifier.fillMaxWidth().heightIn(max = 320.dp).verticalScroll(scroll)) {
         SelectionContainer { Text(lines, Step.Caption, ink = Inks.FgMuted, mono = true) }
     }
     Box(Modifier.offset(x = (-10).dp)) { CopyButton(text, "Copy the log", worded = true) }

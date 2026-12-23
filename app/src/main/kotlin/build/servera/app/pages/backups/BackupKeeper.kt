@@ -14,6 +14,7 @@ import build.servera.app.entrance.Field
 import build.servera.app.model.InstallationHome
 import build.servera.app.model.ProjectModel
 import build.servera.app.model.client
+import build.servera.app.pages.database.losses
 import build.servera.core.APIError
 import build.servera.core.CanvasService
 import build.servera.core.Id
@@ -290,7 +291,7 @@ class BackupKeeper(subject: BackupSubject, private val home: InstallationHome) {
         home.scope.launch {
             try {
                 // An installation that says what each engine can do also says what it restores.
-                val ended = Restoring.follow({ begin().over(kind) }, ::last, before, tells = subject.service.database?.restore != null)
+                val ended = Restoring.follow({ begin().over(kind) }, ::last, before, tells = subject.service.database?.restore != null || project.losses.looks)
                 settled()
                 done(ended)
             } catch (e: CancellationException) { throw e } catch (e: Exception) {

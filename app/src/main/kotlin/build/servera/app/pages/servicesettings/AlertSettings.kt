@@ -10,7 +10,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import build.servera.app.frame.WhileSeen
 import build.servera.app.pages.logs.span
-import build.servera.app.pages.project.settings.UnreadRow
 import build.servera.app.pages.service.does
 import build.servera.core.DeploymentStatus
 import build.servera.core.Format
@@ -39,6 +38,7 @@ import build.servera.design.Pane
 import build.servera.design.PickerButton
 import build.servera.design.RowMenu
 import build.servera.design.SkeletonRows
+import build.servera.design.UnreadRow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 

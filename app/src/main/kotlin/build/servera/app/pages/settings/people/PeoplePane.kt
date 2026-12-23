@@ -16,14 +16,13 @@ import build.servera.app.frame.WhileSeen
 import build.servera.app.model.FrameDialog
 import build.servera.app.model.InstallationHome
 import build.servera.app.model.LocalHome
-import build.servera.app.pages.project.settings.UnreadRow
 import build.servera.app.pages.settings.FactsMenu
 import build.servera.app.pages.settings.KeptItem
 import build.servera.app.pages.settings.ListAction
 import build.servera.app.pages.settings.NamePictureDialog
 import build.servera.app.pages.settings.NamedRow
-import build.servera.app.pages.settings.PaneMenu
 import build.servera.app.pages.settings.NewPicture
+import build.servera.app.pages.settings.PaneMenu
 import build.servera.app.pages.settings.ReadsAgain
 import build.servera.app.pages.settings.RowLead
 import build.servera.app.pages.settings.UnknownPerson
@@ -55,8 +54,9 @@ import build.servera.design.Pane
 import build.servera.design.PaneRow
 import build.servera.design.QuestionFrame
 import build.servera.design.SkeletonRows
-import kotlinx.coroutines.CancellationException
+import build.servera.design.UnreadRow
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 
 private const val FIRST = 8
 

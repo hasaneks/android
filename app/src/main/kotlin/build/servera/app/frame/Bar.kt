@@ -107,7 +107,8 @@ fun BarPath(place: Place, modifier: Modifier = Modifier) {
             } else if (wide) Round("All projects", modifier = Modifier.size(36.dp), onClick = { route.home() }) { Mark(Modifier.size(20.dp)) }
             else Box(Modifier.size(36.dp), Alignment.Center) { Mark(Modifier.size(20.dp)) }
         })
-        if (place.page != null) add(PathPart(Turn.Last) { WorkspaceMenu() })
+        // Of the full pages only a new project asks for a workspace.
+        if (place.page != null) { if (place.page == FullPage.NewProject) add(PathPart(Turn.Last) { WorkspaceMenu() }) }
         else if (!wide && title != null) add(PathPart(Turn.Last) { PathLabel(title) })
         else if (place.project != null) {
             val project = home.model.open(place.project!!)
@@ -129,7 +130,8 @@ fun BarPath(place: Place, modifier: Modifier = Modifier) {
                 // On a phone it stands under the project's name, and in its menu.
                 if (several && wide) {
                     add(PathPart(Turn.Never) { PathStep() })
-                    add(PathPart(if (preview) Turn.First else Turn.Last, if (preview) NUMBER else 0.dp) { EnvironmentMenu(project) })
+                    // With little said beside it, a pull request keeps all of its title.
+                    add(PathPart(if (preview) Turn.First else Turn.Last, if (!preview) 0.dp else if (brief) WHOLE else NUMBER) { EnvironmentMenu(project) })
                 }
             }
         } else add(PathPart(Turn.Last) { WorkspaceMenu() })

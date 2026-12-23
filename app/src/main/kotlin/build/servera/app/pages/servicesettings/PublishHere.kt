@@ -15,7 +15,7 @@ import build.servera.design.Dialog
  * It belongs to the Domains of the installation's settings, whose dialog it opens; `published` reads the addresses again.
  */
 @Composable
-fun PublishSlot(published: suspend () -> Unit) {
+fun PublishHere(published: suspend () -> Unit) {
     var asked by remember { mutableStateOf<Publishing?>(null) }
     // The row goes once it is published, and its dialog stays until the addresses answer.
     PublishRow { asked = it }

@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,7 +67,7 @@ fun JSONTree(value: DBJSON, modifier: Modifier = Modifier, expand: Expand = Expa
 private fun Entries(entries: List<DBJSON.Field>, list: Boolean, depth: Int, expand: Expand) {
     if (entries.isEmpty()) return Text(if (list) "[]" else "{}", Step.Caption, ink = Inks.FgSubtle, mono = true)
     // A list of thousands shows its beginning first.
-    var shown by remember { mutableIntStateOf(200) }
+    var shown by rememberSaveable { mutableIntStateOf(200) }
     entries.take(shown).forEach { Node(it.key, list, it.value, depth, expand) }
     if (entries.size > shown) Small("Show ${Format.count(minOf(1000, entries.size - shown))} More", Modifier.padding(start = TREE)) { shown += 1000 }
 }
@@ -90,7 +91,7 @@ private fun Node(name: String, list: Boolean, value: DBJSON, depth: Int, expand:
         }
         return
     }
-    var open by remember { mutableStateOf(expand == Expand.All || expand == Expand.Auto && depth < 2 && entries.size <= 25) }
+    var open by rememberSaveable { mutableStateOf(expand == Expand.All || expand == Expand.Auto && depth < 2 && entries.size <= 25) }
     val inner = value is DBJSON.Array
     val holds = Format.plural(entries.size, if (inner) "item" else "field")
     val turn by animateFloatAsState(if (open) 90f else 0f, Motion.surface(), label = "turn")
@@ -123,7 +124,7 @@ private const val LONG = 280
 private fun Leaf(value: DBJSON) {
     val text = (value as? DBJSON.Text)?.value
     if (text == null || text.length <= LONG) return SelectionContainer { Text(written(value), Step.Caption, mono = true) }
-    var all by remember { mutableStateOf(false) }
+    var all by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         SelectionContainer { Text(if (all) DBJSON.quote(text) else DBJSON.quote(text.take(LONG)).dropLast(1) + "…", Step.Caption, ink = Inks.SyntaxString, mono = true) }
         Small(if (all) "Show Less" else "Show All ${Format.count(text.length)} Characters") { all = !all }

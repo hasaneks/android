@@ -256,7 +256,7 @@ private fun KeyView(scene: DataScene, key: KeyDesk) {
                 Modifier.fillMaxSize().padding(start = start, end = if (wide) 20.dp else 12.dp, top = 8.dp), fills = true, focusesFirst = true, readOnly = saving,
                 onKey = { press ->
                     when (press) {
-                        CodeKey.Run -> scope.launch { save() }
+                        CodeKey.Run, CodeKey.Save -> scope.launch { save() }
                         CodeKey.Leave -> if (key.changed) discarding = true else stop()
                         CodeKey.Enter -> return@CodeField false
                     }

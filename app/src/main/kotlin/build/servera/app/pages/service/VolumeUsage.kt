@@ -40,6 +40,7 @@ import build.servera.core.Tone
 import build.servera.core.Unread
 import build.servera.core.VolumeSummary
 import build.servera.core.attempt
+import build.servera.core.backups.BackupTime
 import build.servera.core.charts.ChartSteps
 import build.servera.core.charts.ChartUnit
 import build.servera.core.charts.VolumeHistory
@@ -69,10 +70,10 @@ import build.servera.design.WorkButton
 import build.servera.design.asSentence
 import build.servera.design.ink
 import build.servera.design.onPane
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import java.time.Duration
 import java.time.Instant
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 private val ranges = listOf(Triple(1, "1 hr", "last hour"), Triple(6, "6 hr", "last 6 hours"), Triple(24, "24 hr", "last 24 hours"), Triple(168, "7 days", "last 7 days"))
 
@@ -164,7 +165,7 @@ private fun Said(history: VolumeHistory, made: Instant?, clock: ChartClock) {
         withStyle(SpanStyle(strong, fontWeight = Medium)) { append(Format.bytes(value)) }
         append(" ${history.clock(at)}")
     } else buildAnnotatedString {
-        append(history.grew(made) ?: history.points.firstOrNull()?.let { "First measured ${history.first(made)?.let { first -> VolumeHistory.inSentence(first) } ?: history.clock(it.at)}" } ?: "Not measured in the ${history.range}")
+        append(history.grew(made) ?: history.points.firstOrNull()?.let { "First measured ${history.first(made)?.let { first -> BackupTime.inSentence(first) } ?: history.clock(it.at)}" } ?: "Not measured in the ${history.range}")
     }
     Text(words, Step.Body, ink = Inks.FgMuted, tabular = true, lines = 2)
 }

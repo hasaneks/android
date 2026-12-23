@@ -1,8 +1,8 @@
 package build.servera.core.charts
 
 import build.servera.core.Format
+import build.servera.core.backups.BackupTime
 import java.time.Instant
-import java.time.ZoneId
 import kotlin.math.abs
 import kotlin.math.round
 
@@ -38,28 +38,11 @@ class VolumeHistory(
     fun grew(made: Instant?, now: Instant = Instant.now()): String? {
         if (points.size < 2) return null
         val growth = round(points.last().value - points.first().value)
-        val since = first(made)?.let { "since ${inSentence(it, now)}" } ?: "in the $range"
+        val since = first(made)?.let { "since ${BackupTime.inSentence(it, now)}" } ?: "in the $range"
         return if (growth == 0.0) "No change $since" else "${if (growth > 0) "+" else "−"}${Format.bytes(abs(growth))} $since"
     }
 
     /** A time on it: with its day, where it spans several. */
     fun clock(at: Instant): String =
         if (times.isEmpty() || times.first().secondsUntil(times.last()) <= 80_000) Format.time(at, false) else Format.dayTime(at)
-
-    companion object {
-        private val months = listOf("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
-
-        /** "today, 03:17", "12 December, 03:17", with its year when that is another one. A line never breaks within it. */
-        fun inSentence(at: Instant, now: Instant = Instant.now()): String {
-            val zone = ZoneId.systemDefault()
-            val day = at.atZone(zone).toLocalDate()
-            val today = now.atZone(zone).toLocalDate()
-            val said = when (day) {
-                today -> "today"
-                today.minusDays(1) -> "yesterday"
-                else -> "${day.dayOfMonth} ${months[day.monthValue - 1]}" + if (day.year == today.year) "" else " ${day.year}"
-            }
-            return "$said, ${Format.time(at, false)}".replace(" ", "\u00a0")
-        }
-    }
 }

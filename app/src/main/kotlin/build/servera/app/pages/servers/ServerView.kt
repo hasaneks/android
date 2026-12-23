@@ -79,6 +79,7 @@ import build.servera.design.MenuButton
 import build.servera.design.Motion
 import build.servera.design.Page
 import build.servera.design.Pane
+import build.servera.design.PaneColumn
 import build.servera.design.PaneRow
 import build.servera.design.Scale
 import build.servera.design.Semibold
@@ -90,7 +91,6 @@ import build.servera.design.Text
 import build.servera.design.WorkButton
 import build.servera.design.ink
 import build.servera.design.largeType
-import build.servera.design.onPane
 import build.servera.design.pressRow
 import build.servera.design.type
 import kotlinx.coroutines.CancellationException
@@ -261,7 +261,7 @@ private fun Meters(node: ServerNode, servers: ServersModel, answers: Boolean, fo
     // What was open stays while it closes.
     var last by remember { mutableStateOf(ServerMeasure.Memory) }
     if (chosen != null) last = chosen
-    Column(Modifier.fillMaxWidth().onPane().semantics { contentDescription = "Usage" }) {
+    PaneColumn(Modifier.fillMaxWidth().semantics { contentDescription = "Usage" }) {
         if (largeType) ServerMeasure.entries.forEachIndexed { i, measure ->
             if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Inks.Border.color))
             MeterCell(node, measure, answers, found, chosen, Modifier.fillMaxWidth(), choose)

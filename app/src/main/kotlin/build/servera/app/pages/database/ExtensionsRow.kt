@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import build.servera.app.model.LocalHome
+import build.servera.app.pages.data.FindField
 import build.servera.app.pages.servicesettings.anchored
 import build.servera.core.Tone
 import build.servera.core.database.DatabaseExtension
@@ -33,10 +34,7 @@ import build.servera.design.Dialog
 import build.servera.design.DialogFrame
 import build.servera.design.DialogSize
 import build.servera.design.DrawnCheck
-import build.servera.design.Field
 import build.servera.design.Hairline
-import build.servera.design.Icon
-import build.servera.design.Icons
 import build.servera.design.Inks
 import build.servera.design.LocalWide
 import build.servera.design.Medium
@@ -81,7 +79,7 @@ private fun ExtensionsDialog(settings: DatabaseSettings, all: List<DatabaseExten
     var text by remember { mutableStateOf("") }
     val shelves = remember(all, text) { DatabaseExtension.shelves(all, first, text) }
     DialogFrame("Extensions") {
-        Field("Search extensions", text, { text = it }, "Search extensions", lead = { Icon(Icons.Search, 16.dp, Inks.FgSubtle) })
+        FindField("Search extensions", text, { text = it })
         LazyColumn(Modifier.fillMaxWidth().height(LocalConfiguration.current.screenHeightDp.dp * 0.6f)) {
             shelves.forEachIndexed { at, shelf ->
                 item("# ${shelf.title}") { Text(shelf.title, Step.Caption, Medium, Inks.FgSubtle, Modifier.padding(top = if (at == 0) 20.dp else 28.dp, bottom = 4.dp), header = true) }

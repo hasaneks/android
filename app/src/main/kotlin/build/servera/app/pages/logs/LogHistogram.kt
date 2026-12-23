@@ -68,7 +68,7 @@ private val TALL = 40.dp
  * bar goes into its step, dragging over some goes into theirs.
  */
 @Composable
-fun LogHistogram(bars: List<LogSource.Bar>?, modifier: Modifier = Modifier, enabled: Boolean = true, pick: (LogSpan) -> Unit) = KeepsSmall(1.35f) {
+fun LogHistogram(bars: List<LogSource.Bar>?, modifier: Modifier = Modifier, pick: (LogSpan) -> Unit) = KeepsSmall(1.35f) {
     /** From where the finger began to where it is. */
     var held by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val pointed = held?.takeIf { bars != null && maxOf(it.first, it.second) < bars.size }?.let { minOf(it.first, it.second)..maxOf(it.first, it.second) }
@@ -91,7 +91,7 @@ fun LogHistogram(bars: List<LogSource.Bar>?, modifier: Modifier = Modifier, enab
         val plain = Inks.FgSubtle.color
         val red = Inks.Danger.color
         Box(
-            Modifier.fillMaxSize().then(if (!enabled) Modifier else Modifier.pointerInput(Unit) {
+            Modifier.fillMaxSize().pointerInput(Unit) {
                 awaitEachGesture {
                     val down = awaitFirstDown()
                     fun at(x: Float) = LogBars.index(x / size.width, now.size)
@@ -110,7 +110,7 @@ fun LogHistogram(bars: List<LogSource.Bar>?, modifier: Modifier = Modifier, enab
                         }
                     } finally { held = null }
                 }
-            }).drawBehind {
+            }.drawBehind {
                 val tall = TALL.toPx()
                 val low = 2.dp.toPx()
                 if (bars.isNullOrEmpty()) return@drawBehind drawRoundRect(empty, Offset(0f, tall - low), Size(size.width, low), CornerRadius(low / 2))

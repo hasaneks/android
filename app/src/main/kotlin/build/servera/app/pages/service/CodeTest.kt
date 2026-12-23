@@ -3,6 +3,7 @@ package build.servera.app.pages.service
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -75,6 +76,7 @@ import build.servera.design.LocalWide
 import build.servera.design.Medium
 import build.servera.design.MenuButton
 import build.servera.design.MenuItem
+import build.servera.design.PaneColumn
 import build.servera.design.Scale
 import build.servera.design.Semibold
 import build.servera.design.Size
@@ -84,7 +86,6 @@ import build.servera.design.TextArea
 import build.servera.design.WorkButton
 import build.servera.design.asSentence
 import build.servera.design.now
-import build.servera.design.onPane
 import build.servera.design.path
 import java.time.Duration
 import java.time.Instant
@@ -172,7 +173,7 @@ internal fun CodeTest(
     }
 
     val side = if (covers && wide) 32.dp else 20.dp
-    Column(if (covers) modifier else modifier.onPane()) {
+    val inside: @Composable ColumnScope.() -> Unit = {
         if (covers) Row(Modifier.fillMaxWidth().padding(start = if (wide) 14.dp else 20.dp, end = 12.dp, top = if (wide) 12.dp else 20.dp, bottom = 12.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
             if (wide) IconButton(Icons.ChevronLeft, "Back", onClick = close)
             Text("Test", if (wide) Step.Subtitle else Step.Title, Semibold, Inks.Fg, Modifier.weight(1f), header = true)
@@ -190,8 +191,9 @@ internal fun CodeTest(
                 if (gone >= 1) Text("${if (now.idle) "Starting" else "Waiting"} ${stopwatch(gone)}", Step.Body, ink = Inks.FgMuted, tabular = true, modifier = Modifier.padding(top = 20.dp))
                 else (if (pending) last else now)?.let { Answer(it, if (pending) emptyList() else lines, more, files, onPlace, Modifier.alpha(if (pending) 0.5f else 1f)) }
             }
-        }
-    }
+        }    }
+    if (covers) Column(modifier, content = inside) else PaneColumn(modifier, content = inside)
+
 }
 
 /** The request, in one field, as an address is. */

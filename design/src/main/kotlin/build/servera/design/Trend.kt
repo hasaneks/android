@@ -1,13 +1,13 @@
 package build.servera.design
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,7 +19,9 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
@@ -63,12 +65,14 @@ fun Trend(
     val peak = maxOf(all.maxOfOrNull { it.value } ?: 0.0, 0.0)
     val top = maxOf(limit ?: 0.0, peak)
     val held = at?.let { t -> all.minByOrNull { Duration.between(it.at, t).abs() } }
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(held?.at) { if (held != null) haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick) }
     val span = maxOf(Duration.between(window.start, window.endInclusive).toMillis(), 1)
-    val spoken = (figure ?: "Loading") + if (all.isEmpty()) "" else ", up to ${format(peak)}"
+    val spoken = (if (figure == "—") "Unknown" else figure ?: "Loading") + if (all.isEmpty()) "" else ", up to ${format(peak)}"
     Column(modifier.fillMaxWidth().onPane().clearAndSetSemantics { contentDescription = label; stateDescription = spoken }) {
         On(LocalGround.current.withPane) {
             Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp)) {
-                Text(held?.let { Format.time(it.at) } ?: label, Step.Caption, ink = Inks.FgMuted, tabular = true, lines = 1)
+                Text(held?.let { Format.time(it.at, false) } ?: label, Step.Caption, ink = Inks.FgMuted, tabular = true, lines = 1)
                 val now = held?.let { format(it.value) } ?: figure
                 Box(contentAlignment = Alignment.CenterStart) {
                     Text(now ?: " ", Step.Title, Semibold, Inks.Fg, tabular = true, lines = 1)
@@ -80,7 +84,7 @@ fun Trend(
             val subtle = Inks.FgSubtle.color
             Canvas(Modifier.fillMaxWidth().padding(top = 12.dp).height(56.dp).pointerInput(window) {
                 fun date(x: Float) = window.start.plusMillis((x / maxOf(size.width, 1) * span).toLong())
-                detectDragGesturesAfterLongPress(onDragStart = { at = date(it.x) }, onDragEnd = { at = null }, onDragCancel = { at = null }) { change, _ -> at = date(change.position.x) }
+                holds({ at = date(it.x) }) { at = null }
             }) {
                 fun x(t: Instant) = Duration.between(window.start, t).toMillis().toFloat() / span * size.width
                 // A little air under the line and above its highest point.

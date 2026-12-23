@@ -134,14 +134,16 @@ private fun Status(glance: Glance) = Column(
         if (listed) Text(glance.headline, style = style(13.sp, Inks.FgMuted, FontWeight.Medium), maxLines = 1) else Lamp(glance.word.tone, 10)
     }
     if (listed) {
+        // Three have room for what they are, two also for why.
+        val why = tall || glance.needs.size < 3
         Spacer(GlanceModifier.height(if (tall) 16.dp else 10.dp))
-        glance.needs.take(if (tall) 5 else 2).forEach { need ->
+        glance.needs.take(if (tall) 5 else 3).forEach { need ->
             Row(GlanceModifier.fillMaxWidth().padding(vertical = if (tall) 6.dp else 3.dp).clickable(open(glance.link(need)))) {
                 Box(GlanceModifier.padding(top = 6.dp)) { Lamp(if (need.broken) Tone.Danger else Tone.Warning, 8) }
                 Spacer(GlanceModifier.width(10.dp))
                 Column(GlanceModifier.defaultWeight()) {
                     Text(need.title, style = style(15.sp, Inks.Fg, FontWeight.Medium), maxLines = 1)
-                    need.line?.let { Text(it, style = style(13.sp, Inks.FgMuted), maxLines = 1) }
+                    need.line?.takeIf { why }?.let { Text(it, style = style(13.sp, Inks.FgMuted), maxLines = 1) }
                 }
             }
         }

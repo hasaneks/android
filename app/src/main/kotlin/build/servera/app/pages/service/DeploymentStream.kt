@@ -12,7 +12,6 @@ import build.servera.core.Json
 import build.servera.core.attempt
 import build.servera.core.logs.LogLine
 import build.servera.core.words
-import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -63,7 +62,10 @@ class DeploymentStream(private val client: APIClient, private val id: UUID) {
                     when (event.name) {
                         "logs" -> {
                             val read = withContext(Dispatchers.Default) { attempt { Json.api.decodeFromString<List<DeploymentLogLine>>(event.data) }.orEmpty().filter { it.seq > last }.let { it to it.map { line -> line.shown } } }
-                            if (read.first.isNotEmpty()) { last = read.first.last().seq; lines = lines + read.first; shown = shown + read.second }
+                            // Another reading of the same log may have brought some of them meanwhile.
+                            val known = lines.lastOrNull()?.seq ?: -1
+                            val from = read.first.indexOfFirst { it.seq > known }
+                            if (from >= 0) { last = read.first.last().seq; lines = lines + read.first.drop(from); shown = shown + read.second.drop(from) }
                         }
                         "deployment" -> attempt { Json.api.decodeFromString<Deployment>(event.data) }?.let(::take)
                         "end" -> ended = true

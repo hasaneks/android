@@ -8,6 +8,7 @@ import build.servera.core.Format
 import build.servera.core.JSONValue
 import build.servera.core.Word
 import build.servera.core.Words
+import build.servera.core.project.ChangeWords
 import build.servera.core.triggerName
 import java.net.URI
 import java.time.Duration
@@ -146,13 +147,6 @@ val Deployment.commitURL: String? get() {
         "gitea", "forgejo" -> "$base/commit/$commit"
         else -> null
     }
-}
-
-/** Whose commit it is and where, where the line says who deployed it. */
-val Deployment.commitHint: String get() {
-    val place = (github ?: repo.orEmpty()).without("^https?://")
-    val author = source?.authorName
-    return if (trigger == "push" || author.isNullOrEmpty()) place else "$place, by $author"
 }
 
 /** Where a commit's checks are, on servers whose address says which kind they are. */

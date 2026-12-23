@@ -52,6 +52,7 @@ import build.servera.design.LocalWide
 import build.servera.design.MenuButton
 import build.servera.design.MenuItem
 import build.servera.design.PageError
+import build.servera.design.ScrollsWithin
 import build.servera.design.Semibold
 import build.servera.design.Size
 import build.servera.design.SkeletonRows
@@ -59,8 +60,8 @@ import build.servera.design.Step
 import build.servera.design.Text
 import build.servera.design.TickMark
 import build.servera.design.WorkButton
-import kotlinx.coroutines.CancellationException
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 
 /**
  * Sync (ADR 0057): what differs between another environment and the one in view, and copying what is chosen into
@@ -135,7 +136,7 @@ fun SyncDialog(project: ProjectModel) {
             parts == null -> SkeletonRows(4)
             all.isEmpty() -> Text("There is nothing to copy.", Step.Body, ink = Inks.FgMuted, modifier = Modifier.alpha(if (reading) 0.4f else 1f))
             // The list stays, dimmed, while the one of another environment is read.
-            else -> Column(Modifier.fillMaxWidth().alpha(if (reading) 0.4f else 1f), Arrangement.spacedBy(28.dp)) {
+            else -> ScrollsWithin(Modifier.alpha(if (reading) 0.4f else 1f), Arrangement.spacedBy(28.dp)) {
                 for (part in all) SyncPartView(part, chosen, !reading, if (may) { next -> chosenBy = chosenBy + (source.id to next) } else null)
             }
         }

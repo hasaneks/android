@@ -28,7 +28,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import build.servera.app.frame.browse
 import build.servera.app.model.LocalHome
-import build.servera.app.pages.project.settings.UnreadRow
 import build.servera.app.pages.service.does
 import build.servera.core.APIError
 import build.servera.core.DeploymentStatus
@@ -67,6 +66,7 @@ import build.servera.design.Size
 import build.servera.design.SkeletonRows
 import build.servera.design.Step
 import build.servera.design.Text
+import build.servera.design.UnreadRow
 import build.servera.design.breaking
 import build.servera.design.dot
 import build.servera.design.ink
@@ -148,7 +148,7 @@ private fun Addresses() {
         for (port in ports) key(port.id) { PortRow(port) { asked = Asked.Close(port) } }
         for ((title, failure) in failures) UnreadRow(title, failure) { addresses.load() }
         if (names.isEmpty() && ports.isEmpty() && failures.isEmpty()) EmptyRow("Not reachable from the internet")
-        if (names.isNotEmpty()) PublishSlot { addresses.loadDomains(); settings.project.loadServices() }
+        if (names.isNotEmpty()) PublishHere { addresses.loadDomains(); settings.project.loadServices() }
         if (settings.canEdit && failures.size < 2) AddAddress { asked = it }
     }
     Dialog(asked, { asked = null }) {

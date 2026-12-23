@@ -17,11 +17,11 @@ import build.servera.app.entrance.WelcomePage
 import build.servera.app.model.FrameDialog
 import build.servera.app.model.LocalApp
 import build.servera.app.model.LocalHome
-import build.servera.app.pages.servers.AddServerDialog
-import build.servera.app.pages.project.NewEnvironmentDialog
 import build.servera.app.pages.home.RecentlyDeletedDialog
+import build.servera.app.pages.project.NewEnvironmentDialog
 import build.servera.app.pages.project.ReviewChanges
 import build.servera.app.pages.project.SyncDialog
+import build.servera.app.pages.servers.AddServerDialog
 import build.servera.core.APIClient
 import build.servera.core.Id
 import build.servera.core.Me
@@ -40,6 +40,7 @@ import build.servera.design.Pane
 import build.servera.design.QuestionFrame
 import build.servera.design.SwitchRow
 import build.servera.design.WorkButton
+import build.servera.design.largeType
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.serialization.Serializable
@@ -59,8 +60,8 @@ fun FrameQuestions() {
         is FrameDialog.Invitation -> Dialog(close, DialogSize.Small) { InvitationDialog(dialog.invitation) }
         FrameDialog.Deleted -> Dialog(close, DialogSize.Large) { RecentlyDeletedDialog() }
         FrameDialog.NewEnvironment -> if (project != null) Dialog(close) { NewEnvironmentDialog(project) }
-        FrameDialog.Sync -> if (project != null) Dialog(close, DialogSize.Large) { SyncDialog(project) }
-        FrameDialog.Review -> if (project != null) Dialog(close, DialogSize.Large) { ReviewChanges(project) }
+        FrameDialog.Sync -> if (project != null) Dialog(close, DialogSize.Large, scrolls = largeType) { SyncDialog(project) }
+        FrameDialog.Review -> if (project != null) Dialog(close, DialogSize.Large, scrolls = largeType) { ReviewChanges(project) }
         FrameDialog.AddServer -> Dialog(close, DialogSize.Large) { AddServerDialog() }
         FrameDialog.SignOut -> Dialog(close, DialogSize.Small) { SignOutDialog() }
         // It is the first page again, so it is shown as that.

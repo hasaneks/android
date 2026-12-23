@@ -94,9 +94,11 @@ private fun FolderProgress(done: Double, says: String) {
 private fun FolderStopped(work: FolderWork, problem: String, again: Boolean) {
     val context = LocalContext.current.applicationContext
     val choose = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { if (it != null) work.open(context, it, tree = true, work.place) }
-    DialogFrame(work.name.ifEmpty { "Folder" }, actions = listOf {
-        if (again) MainButton("Try Again") { work.again() } else DialogButton("Choose Another Folder…") { choose.launch(null) }
-    }) { SelectionContainer { Text(problem, Step.Body, ink = Inks.FgMuted) } }
+    val archive = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { if (it != null) work.open(context, it, tree = false, work.place) }
+    DialogFrame(work.name.ifEmpty { "Folder" }, actions = if (again) listOf { MainButton("Try Again") { work.again() } } else listOf(
+        // The system chooses folders and files in two different ways.
+        { DialogButton("Choose an Archive…") { archive.launch(archives) } }, { DialogButton("Choose Another Folder…") { choose.launch(null) } },
+    )) { SelectionContainer { Text(problem, Step.Body, ink = Inks.FgMuted) } }
 }
 
 @Composable
