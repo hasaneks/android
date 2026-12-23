@@ -5,7 +5,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -37,7 +42,8 @@ fun ServiceStage(project: ProjectModel, item: CanvasService, pushed: Boolean = f
     val reads = LocalHome.current.session.reads(project)
     val current = if (place.servicePlace in ServicePlace.of(item, reads)) place.servicePlace else ServicePlace.Overview
     val deployment = place.deployment
-    Box(Modifier.fillMaxSize()) {
+    val foot = remember { mutableIntStateOf(0) }
+    CompositionLocalProvider(LocalFoot provides foot) { Box(Modifier.fillMaxSize()) {
         // On a phone these are steps of their own.
         if (place.terminal && wide) TerminalPage(project, item)
         else if (deployment != null && wide) key(deployment) { DeploymentPage(project, item, deployment) }
@@ -53,8 +59,18 @@ fun ServiceStage(project: ProjectModel, item: CanvasService, pushed: Boolean = f
                 ServicePlace.Settings -> if (item.service.kind == "bucket") BucketSettingsPage(project, item) else ServiceSettingsPage(project, item)
             }
         }
-        ChangesPill(project, item.id, Modifier.align(Alignment.BottomCenter).padding(bottom = LocalPageInsets.current.calculateBottomPadding() + if (wide) 24.dp else 12.dp))
-    }
+        if (foot.intValue == 0) ChangesPill(project, item.id, Modifier.align(Alignment.BottomCenter).padding(bottom = LocalPageInsets.current.calculateBottomPadding() + if (wide) 24.dp else 12.dp))
+    } }
+}
+
+/** How many of what stands on the page now keep its foot to themselves. */
+private val LocalFoot = staticCompositionLocalOf { mutableIntStateOf(0) }
+
+/** While it is `on`, the page has a pill of its own at the foot, and the one of what waits for a deploy gives way. */
+@Composable
+fun OwnFoot(on: Boolean) {
+    val foot = LocalFoot.current
+    if (on) DisposableEffect(foot) { foot.intValue++; onDispose { foot.intValue-- } }
 }
 
 /** A volume: how full it is, its backups, and its settings. */

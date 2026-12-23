@@ -54,6 +54,7 @@ dependencies {
     implementation(libs.browser)
     implementation(libs.glance)
     implementation(libs.androidsvg)
+    implementation(libs.termlib)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test)
