@@ -57,11 +57,11 @@ import build.servera.app.model.LocalApp
 import build.servera.app.model.LocalHome
 import build.servera.app.model.LocalPlace
 import build.servera.app.model.LocalRoute
-import build.servera.app.pages.AddLayer
-import build.servera.app.pages.ApproveDialog
-import build.servera.app.pages.FullPageStage
-import build.servera.app.pages.SearchLayer
-import build.servera.app.pages.ServiceQuestionDialog
+import build.servera.app.pages.add.AddLayer
+import build.servera.app.pages.approve.ApproveDialog
+import build.servera.app.pages.add.FullPageStage
+import build.servera.app.pages.search.SearchLayer
+import build.servera.app.pages.service.ServiceQuestionDialog
 import build.servera.core.FullPage
 import build.servera.core.HomePlace
 import build.servera.core.Near

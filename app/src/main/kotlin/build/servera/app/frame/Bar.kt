@@ -144,7 +144,7 @@ private fun titleOf(place: Place, route: Route, model: InstallationModel): Strin
         place.terminal -> "Terminal"
         place.deployment != null -> "Deployment"
         place.distance == 2 -> if (place.servicePlace == ServicePlace.Data && place.open != null)
-            build.servera.app.pages.dataTitle(place.open!!, place.section, place.project?.let { model.open(it).item(place.service)?.service?.template }) else null
+            build.servera.app.pages.data.dataTitle(place.open!!, place.section, place.project?.let { model.open(it).item(place.service)?.service?.template }) else null
         place.distance == 1 -> if (place.projectPlace == ProjectPlace.Settings) place.projectPane?.label else null
         server != null -> route.names[server] ?: "Server"
         else -> if (place.home == HomePlace.Settings) place.pane?.label else null

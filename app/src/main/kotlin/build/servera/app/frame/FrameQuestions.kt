@@ -17,11 +17,11 @@ import build.servera.app.entrance.WelcomePage
 import build.servera.app.model.FrameDialog
 import build.servera.app.model.LocalApp
 import build.servera.app.model.LocalHome
-import build.servera.app.pages.AddServerDialog
-import build.servera.app.pages.NewEnvironmentDialog
-import build.servera.app.pages.RecentlyDeletedDialog
-import build.servera.app.pages.ReviewChanges
-import build.servera.app.pages.SyncDialog
+import build.servera.app.pages.servers.AddServerDialog
+import build.servera.app.pages.project.NewEnvironmentDialog
+import build.servera.app.pages.home.RecentlyDeletedDialog
+import build.servera.app.pages.project.ReviewChanges
+import build.servera.app.pages.project.SyncDialog
 import build.servera.core.APIClient
 import build.servera.core.Id
 import build.servera.core.Me

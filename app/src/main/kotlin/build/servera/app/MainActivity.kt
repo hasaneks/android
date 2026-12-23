@@ -24,6 +24,7 @@ import build.servera.app.frame.DebugStart
 import build.servera.app.frame.InstallationFrame
 import build.servera.app.model.AppModel
 import build.servera.app.model.LocalApp
+import build.servera.app.model.OwnerCheck
 import build.servera.core.Destination
 import build.servera.core.PairingLink
 import build.servera.design.Inks
@@ -34,6 +35,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        OwnerCheck.attach(this)
         if (BuildConfig.DEBUG && savedInstanceState == null) DebugStart.read(intent, app)
         if (savedInstanceState == null) take(intent)
         setContent {
@@ -69,4 +71,5 @@ private fun Root(app: AppModel) = Box(Modifier.fillMaxSize().background(Inks.Bg.
     if (current == null) WelcomePage(onLink = { app.offered = it }, onDemo = app::startDemo)
     else key(current.id, current.server) { InstallationFrame(app.home(current)) }
     app.offered?.let { link -> key(link) { ConnectDialog(link) { app.offered = null } } }
+    OwnerCheck.Host()
 }
