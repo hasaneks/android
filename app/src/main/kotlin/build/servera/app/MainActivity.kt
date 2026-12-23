@@ -1,0 +1,72 @@
+package build.servera.app
+
+import android.content.Intent
+import android.graphics.Color
+import android.os.Bundle
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.fragment.app.FragmentActivity
+import build.servera.app.entrance.ConnectDialog
+import build.servera.app.entrance.WelcomePage
+import build.servera.app.frame.DebugStart
+import build.servera.app.frame.InstallationFrame
+import build.servera.app.model.AppModel
+import build.servera.app.model.LocalApp
+import build.servera.core.Destination
+import build.servera.core.PairingLink
+import build.servera.design.Inks
+import build.servera.design.ServeraTheme
+
+class MainActivity : FragmentActivity() {
+    private val app: AppModel get() = (application as ServeraApp).model
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (BuildConfig.DEBUG && savedInstanceState == null) DebugStart.read(intent, app)
+        if (savedInstanceState == null) take(intent)
+        setContent {
+            val dark = when (app.appearance) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
+            DisposableEffect(dark) {
+                val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                enableEdgeToEdge(style, style)
+                window.isNavigationBarContrastEnforced = false
+                onDispose { }
+            }
+            ServeraTheme(dark) { CompositionLocalProvider(LocalApp provides app) { Root(app) } }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (BuildConfig.DEBUG) DebugStart.read(intent, app)
+        take(intent)
+    }
+
+    /** A link: a code to pair with, which is asked first, or a place in an installation this phone knows. */
+    private fun take(intent: Intent?) {
+        val text = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString ?: return
+        PairingLink.of(text)?.let { app.offered = it; return }
+        Destination.of(text)?.let(app::open)
+    }
+}
+
+@Composable
+private fun Root(app: AppModel) = Box(Modifier.fillMaxSize().background(Inks.Bg.color).semantics { testTagsAsResourceId = true }) {
+    val current = app.current
+    if (current == null) WelcomePage(onLink = { app.offered = it }, onDemo = app::startDemo)
+    else key(current.id, current.server) { InstallationFrame(app.home(current)) }
+    app.offered?.let { link -> key(link) { ConnectDialog(link) { app.offered = null } } }
+}
