@@ -19,7 +19,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +47,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import build.servera.app.entrance.Field
+import build.servera.app.model.LocalHome
 import build.servera.app.model.ProjectModel
 import build.servera.app.model.client
 import build.servera.app.pages.code.FnDesk
@@ -123,7 +123,7 @@ internal fun CodeTest(
     project: ProjectModel, item: CanvasService, desk: FnDesk, flight: Deployment?, edited: Boolean, files: List<String>, covers: Boolean, onPlace: (CodePlace) -> Unit, modifier: Modifier = Modifier, close: () -> Unit,
 ) {
     val wide = LocalWide.current
-    val scope = rememberCoroutineScope()
+    val home = LocalHome.current
     var sent by remember { mutableStateOf<Sent?>(null) }
     /** The answer before stays in its place until the next one is there. */
     var last by remember { mutableStateOf<Sent?>(null) }
@@ -142,7 +142,8 @@ internal fun CodeTest(
         val request = desk.request
         var now = Sent(edited = edited, idle = item.condition.now == "idle")
         sent = now
-        scope.launch {
+        // The function runs to its end, also when nobody looks any more.
+        home.scope.launch {
             attempt { project.client.get<TestPage>(logs, project.query + mapOf("from" to "15m", "services" to id, "limit" to "1")) }?.let { now = now.copy(after = it.newest, logs = true) }
             now = try { now.copy(answer = project.client.call("POST", "/services/$id/invoke", request.sent, project.query)) } catch (e: CancellationException) { throw e } catch (e: Exception) { now.copy(error = e.words) }
             now = now.copy(answeredAt = Instant.now())

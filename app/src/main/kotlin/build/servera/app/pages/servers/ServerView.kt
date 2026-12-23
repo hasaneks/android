@@ -29,7 +29,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -110,7 +109,6 @@ fun ServerView(
 ) {
     val home = LocalHome.current
     val wide = LocalWide.current
-    val scope = rememberCoroutineScope()
     // The meter whose day is open, and what the list under it is sorted by: until one is chosen it follows the trouble.
     var chosen by remember { mutableStateOf<ServerMeasure?>(null) }
     var by by remember { mutableStateOf<ServerMeasure?>(null) }
@@ -128,7 +126,8 @@ fun ServerView(
         if (chosen != null) chosen = ServerMeasure.Disk
         by = ServerMeasure.Disk
         freeing = true
-        scope.launch {
+        // Not the page's own work: who leaves meanwhile does not stop half of it.
+        home.scope.launch {
             try { freed = servers.freeSpace(node) } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) }
             freeing = false
             if (freed != null) { delay(8000); freed = null }
@@ -142,7 +141,7 @@ fun ServerView(
             Head(node, now, wide || !pushed, if (wide && pushed && others.isNotEmpty()) { { home.route.farther() } } else null) {
                 ServerMenuItems(
                     node, others.isNotEmpty(), canMove, servers.behind(node), ask = { asking = it }, add = others.isEmpty(), free = ::free,
-                    take = { new -> scope.launch { try { servers.take(node, new) } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) } } },
+                    take = { new -> home.scope.launch { try { servers.take(node, new) } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) } } },
                 )
             }
             if (node.joining) Joining(node, servers) else {
