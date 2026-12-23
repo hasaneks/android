@@ -2,7 +2,7 @@
 
 Every Swift file of the iOS app that could have a counterpart here, and what became of it: what is under
 `Servera/`, `Shared/`, and the extensions for widgets and notifications. Both sides were read for each,
-except where the table says so. Of 365 files 315 are ported, 44 differ in something a person may notice, 6 are
+except where the table says so. Of 365 files 316 are ported, 43 differ in something a person may notice, 6 are
 not on Android and 0 are missing as a whole. What is missing within a file is under "What remains".
 
 Code for the Mac only (`Mac/`, `Host/`, This Mac, and whatever a file has under `#if os(macOS)`) has no place
@@ -13,8 +13,8 @@ here and is not mentioned again, except where a whole file under `Servera/` is t
 - **Glass has no blur.** Bars, pills and menus have a nearly opaque ground in the same colours.
 - **The closer-in transition.** A page scales and fades in from the place of its card; on iOS the card itself
   grows into the page.
-- **Deploy progress is asked for.** A notification follows a deployment, and the phone asks every 4 seconds; on
-  iOS a Live Activity is told by the installation.
+- **Deploy progress is asked for.** A notification follows a deployment for up to an hour, and the phone asks
+  every 4 seconds at first, every 30 after ten minutes; on iOS a Live Activity is told by the installation.
 - **Nothing pushes yet.** Everything up to the transport is here; what the relay has to add is in
   [push.md](push.md). Until then Settings does not offer notifications for this device.
 - **Where things are kept.** Secrets are sealed with a key in Android's Keystore; everything else that iOS keeps
@@ -137,7 +137,7 @@ the modules; everything else is in `app`.
 | --- | --- | --- |
 | AppModel | model/AppModel, core Installation | ported. Without what concerns This Mac |
 | Demo | core Demo | ported |
-| DeployActivities | push/DeployFollower | differs: the phone asks every 4 seconds and says it in a notification; no Live Activity |
+| DeployActivities | push/DeployFollower | differs: the phone asks (core/push FollowPace) and says it in a notification, for up to an hour; no Live Activity |
 | Destination | core Installation | ported |
 | LiveChanges | model/LiveChanges | ported |
 | MoveProgress | core/servicesettings Scale | ported |
@@ -631,10 +631,10 @@ the modules; everything else is in `app`.
 | --- | --- | --- |
 | DeployActivityView | push/DeployFollower | differs: a notification, on Android 16 a live update |
 | DeployActivityWidget | push/DeployFollower | differs: the same |
-| Glance | core/glance Glance | differs: what was last known is looked at every 15 minutes, not marked as old after two hours |
+| Glance | core/glance Glance, Seen | ported |
 | ServeraWidgets | widget/StatusWidget | ported |
 | StatusView | widget/StatusWidget | differs: no sizes for the lock screen |
-| StatusWidget | widget/StatusWidget | differs: the same |
+| StatusWidget | widget/StatusWidget | differs: also shows when it last looked, as some phones stop whatever could mark it as old |
 | WidgetGallery |  | not on Android: for the App Store's pictures only |
 
 ### ServeraNotifications

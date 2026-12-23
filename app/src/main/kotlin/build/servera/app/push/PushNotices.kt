@@ -18,6 +18,7 @@ import androidx.core.content.ContextCompat
 import build.servera.app.MainActivity
 import build.servera.app.R
 import build.servera.app.model.Store
+import build.servera.app.widget.StatusLook
 import build.servera.core.push.PushPayload
 import build.servera.core.push.PushWords
 import kotlinx.coroutines.CompletableDeferred
@@ -64,6 +65,8 @@ object PushNotices {
      * open keeps the relay's words, "New notification".
      */
     fun arrived(message: Map<String, String>) {
+        // Something happened there: the widget looks too, whether or not the phone may notify.
+        StatusLook.now(context)
         if (!allowed) return
         val payload = PushPayload.of(message["e"], message["i"], PushRegistry::key)
         if (payload == null) {

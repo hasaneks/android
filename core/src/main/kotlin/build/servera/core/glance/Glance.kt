@@ -10,16 +10,21 @@ import build.servera.core.Word
 import build.servera.core.Words
 import build.servera.core.attempt
 import build.servera.core.isDemo
+import build.servera.core.Id
+import build.servera.core.Format
 import java.io.IOException
 import java.net.URLEncoder
+import java.time.Instant
+import kotlinx.serialization.Serializable
 import java.util.UUID
 
 /**
  * How everything is, for the status widget: the dashboard's one state and the first of what needs someone
  * (GET /needs, ADR 0101), of the installation the app shows.
  */
+@Serializable
 data class Glance(
-    val state: State, val installation: UUID? = null,
+    val state: State, val installation: Id? = null,
     /** The installation's address, only where the app knows more than one. */
     val name: String? = null,
     /** How many need someone, and the first of them. */
@@ -32,9 +37,15 @@ data class Glance(
     enum class State { Fine, Needs, Unknown, NotConnected }
 
     /** `address`: where it is mended, as an address of the dashboard. */
+    @Serializable
     data class Need(val title: String, val reason: String?, val place: String?, val broken: Boolean, val address: String) {
         val line: String? get() = listOfNotNull(reason, place).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { null }
     }
+
+    /** What was seen too long ago to be claimed any more. */
+    fun stale(since: Instant): Glance =
+        if (state != State.Fine && state != State.Needs) this
+        else Glance(State.Unknown, installation, name, why = "Last seen at ${Format.time(since, false)}")
 
     /** The state in the words of the bar. */
     val word: Word

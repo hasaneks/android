@@ -34,6 +34,16 @@ grant, and do not know what kind of phone is behind it.
    }
    ```
 
+   What an installation posts stays as it is, and maps so:
+
+   | `POST /v1/push` | FCM |
+   |---|---|
+   | `ciphertext` | `data.e` |
+   | `installation` | `data.i` |
+   | `urgent` | `android.priority`: `HIGH` when true, else `NORMAL` |
+   | `collapseId` | `android.collapse_key`, or left out (below) |
+   | `thread` | not sent: the app groups by the thread inside the sealed text |
+
    There must be no `notification` in it: Android would show that by itself, without the app opening `e`. A message's data
    may be 4,096 bytes, the same as with Apple. `priority` is `HIGH` for the urgency that is time-sensitive with
    Apple, else `NORMAL`. FCM allows four collapse keys at a time for each phone; leaving the key out is
@@ -45,8 +55,13 @@ grant, and do not know what kind of phone is behind it.
 4. **A Firebase project** of the project's own, with an Android app `build.servera.app`: its service account goes to
    the relay, its public values (`google-services.json`) into this repository's build.
 
-`POST /v1/activity` (Live Activities) needs nothing: this app follows a deploy it started by asking the
-installation itself (`DeployFollower`).
+`POST /v1/activity` (Live Activities) needs nothing for a first version: this app follows a deploy it started by
+asking the installation itself (`DeployFollower`), in a notification the person sees, for up to an hour and less
+often the longer it takes.
+
+**A second step, if you like:** let `/v1/activity` take an Android grant too, and send `event` and `state` on as a
+data message to the grant's own `fcmToken` (Android has no token for each activity). The app would then stop
+asking. It needs a word from both sides on the fields first.
 
 ## What the app adds then
 
@@ -60,6 +75,13 @@ Everything behind that exists and is tested: the key for each installation, seal
 vectors; the grant calls; `PUT /devices/current/notifications` with `answers` and without it for older
 installations; the words, the channels, the tap that opens the place, and the questions of agents. A debug
 build shows them with `adb shell am start -n build.servera.app/.MainActivity --ez demo true --es show notices`.
+
+**To try on real phones:** Xiaomi, Huawei, Samsung and others may stop an app that was swiped away or that their
+battery saver picked. High priority wakes a sleeping phone, but no message reaches an app that was stopped by
+force until it is opened again. Try it with the screen off, the battery saver on and the app swiped away. If
+messages do not arrive, Settings should lead to the phone's battery page for the app; nothing does so yet.
+
+The status widget asks nothing more because of this: a message that arrives also has it look again.
 
 A phone without Google's services gets none. Another carrier (UnifiedPush, say) would be another `PushTransport` and
 another kind of address at the relay.

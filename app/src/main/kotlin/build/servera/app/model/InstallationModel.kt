@@ -37,6 +37,8 @@ import kotlinx.serialization.Serializable
 import java.io.IOException
 import java.time.Instant
 import java.util.UUID
+import build.servera.core.glance.Seen
+import java.time.Duration
 
 /** A question that waited too long for its answer. */
 class LateAnswer : IOException("Servera did not answer")
@@ -129,6 +131,9 @@ class InstallationModel(val installation: Installation, val client: APIClient, p
         }
     }
 
+    /** When the widget was last sent to look. */
+    private var widgetTold = Instant.EPOCH
+
     /** A single lost answer is not worth a word: before it says that nobody answers, it asks once more. */
     suspend fun loadNeeds(patience: Long = 10, doubt: Boolean = true) {
         val asked = Instant.now()
@@ -140,7 +145,8 @@ class InstallationModel(val installation: Installation, val client: APIClient, p
             needsFailure = null
             answeredAt = Instant.now()
             told(list)
-            if (before != null && before != list.state to list.rows.map { it.id }) StatusLook.now(Store.context)
+            // On opening the app, when something changed, and now and then while it stays open.
+            if (before != list.state to list.rows.map { it.id } || Duration.between(widgetTold, answeredAt) >= Seen.WAKES) { widgetTold = answeredAt; StatusLook.now(Store.context) }
         } catch (e: CancellationException) { throw e
         } catch (e: Exception) {
             if (e is APIError && e.status == 404) {

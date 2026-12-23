@@ -26,6 +26,7 @@ import build.servera.core.Service
 import build.servera.core.Words
 import build.servera.core.isDemo
 import build.servera.core.push.DeployPhase
+import build.servera.core.push.FollowPace
 import build.servera.core.uuidOrNull
 import build.servera.design.Inks
 import kotlinx.coroutines.CancellationException
@@ -56,7 +57,7 @@ class DeployFollower(context: Context, params: WorkerParameters) : CoroutineWork
         setForeground(foreground(inputData.getString("phase") ?: "queued"))
         val client = withContext(Dispatchers.IO) { installation.client() }
         var shown = ""
-        while (Duration.between(begun, Instant.now()) < LONGEST) {
+        while (true) {
             try {
                 val now: Deployment = client.get("/deployments/$deployment")
                 val phase = if (now.status == DeploymentStatus.Failed && Words.held(now.statusDetail) != null) "held" else now.phase
@@ -71,8 +72,11 @@ class DeployFollower(context: Context, params: WorkerParameters) : CoroutineWork
                 // Deleted, or this phone may no longer ask.
                 if (e.status in setOf(401, 403, 404)) return Result.success()
             } catch (_: java.io.IOException) { }
-            delay(4000)
+            delay((FollowPace.wait(Duration.between(begun, Instant.now())) ?: break).toMillis())
         }
+        // It may still be on its way: the notification says that nobody looks any more, instead of vanishing.
+        PushNotices.show(tag, PushNotices.deploy(link).setContentTitle(DeployPhase(shown.ifEmpty { "deploying" }).sentence(service))
+            .setContentText("No longer followed here. Open to see how it goes.").setTimeoutAfter(Duration.ofMinutes(30).toMillis()).build())
         return Result.success()
     }
 
@@ -83,7 +87,6 @@ class DeployFollower(context: Context, params: WorkerParameters) : CoroutineWork
 
     companion object {
         private const val NOTE = 77
-        private val LONGEST = Duration.ofHours(3)
 
         /** Follows a deployment this phone has just begun. The first time, the phone asks whether Servera may notify. */
         suspend fun start(deployment: Deployment, of: Service, project: ProjectModel) {
