@@ -7,3 +7,7 @@
 # Line numbers in a crash, without the names of files.
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute Servera
+
+# The reader of QR codes finds its parts by name and makes them with their bare constructor. Its own rule
+# keeps the classes only, and without the constructors opening the camera ends the app.
+-keep class * implements com.google.firebase.components.ComponentRegistrar { <init>(); }
