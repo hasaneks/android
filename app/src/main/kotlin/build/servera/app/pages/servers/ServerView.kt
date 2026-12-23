@@ -93,6 +93,7 @@ import build.servera.design.ink
 import build.servera.design.largeType
 import build.servera.design.onPane
 import build.servera.design.pressRow
+import build.servera.design.type
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -177,7 +178,7 @@ fun ServerView(
 @Composable
 private fun Head(node: ServerNode, now: ServerStanding, named: Boolean, back: (() -> Unit)?, menu: @Composable () -> Unit) {
     // What stands beside its name is in the middle of its first line.
-    val line = 32.dp * LocalDensity.current.fontScale
+    val line = with(LocalDensity.current) { type(Step.Heading).lineHeight.toDp() }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp)) {
         if (back != null) Box(Modifier.height(line).offset(x = (-10).dp), Alignment.Center) { IconButton(Icons.ChevronLeft, "All Servers", onClick = back) }
         Box(Modifier.height(line), Alignment.Center) { Dot(now.tone, busy = now.busy, size = 12.dp, label = now.word ?: "Online") }

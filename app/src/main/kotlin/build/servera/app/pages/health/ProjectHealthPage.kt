@@ -149,10 +149,10 @@ private fun Health(project: ProjectModel) {
                     editing && blocks != null -> EditBar(board, blocks, { wanted = it }) { editing = false }
                     wide -> Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                         Box(Modifier.weight(1f).heightIn(min = 36.dp), Alignment.CenterStart) { if (named) legend() }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { range(); edit() }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { range(); edit() }
                     }
                     else -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        KeepsSmall(1.35f) { Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { range(); edit() } }
+                        KeepsSmall(1.35f) { Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { range(); edit() } }
                         if (named) legend()
                     }
                 }
