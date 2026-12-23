@@ -91,13 +91,13 @@ suspend fun ProjectModel.perform(action: ServiceAction, item: CanvasService, rou
         }
         ServiceAction.Deploy -> {
             if (!OwnerCheck.confirm("Deploy $name")) return
-            show(client.call<Deployment>("POST", "$path/deployments", query), item.id)
+            began(client.call<Deployment>("POST", "$path/deployments", query), item)
         }
         ServiceAction.Redeploy, ServiceAction.Start -> {
             val deployment = item.deployment ?: item.failed ?: return
             val starts = action == ServiceAction.Start
             if (!OwnerCheck.confirm("${if (starts) "Start" else "Redeploy"} $name")) return
-            show(client.call<Deployment, JSONValue>("POST", "/deployments/${deployment.id}/redeploy", JSONValue.Obj(emptyMap())), item.id)
+            began(client.call<Deployment, JSONValue>("POST", "/deployments/${deployment.id}/redeploy", JSONValue.Obj(emptyMap())), item)
             if (!showsCard(route)) toasts.show("${if (starts) "Starting" else "Redeploying"} $name")
         }
         ServiceAction.Terminal -> return route.openTerminal(item.id)
@@ -118,17 +118,14 @@ internal fun ProjectModel.showsCard(route: Route): Boolean =
     route.place.let { it.project == id && it.projectPlace == ProjectPlace.Services && it.near == null && it.page == null }
 
 /** What a person may do with a service now. */
-@Composable
-internal fun actionsOf(project: ProjectModel, item: CanvasService): List<ServiceAction> {
-    val session = LocalHome.current.session
-    return ServiceAction.of(item, admin = session.administers(project), viewer = !session.deploys(project), running = project.runs(item))
-}
+internal fun InstallationHome.actions(project: ProjectModel, item: CanvasService): List<ServiceAction> =
+    ServiceAction.of(item, admin = session.administers(project), viewer = !session.deploys(project), running = project.runs(item))
 
 /** The actions of a service as the items of a menu, the one that ends it apart from the rest. `without`: what has a button of its own beside the menu, or is done elsewhere. */
 @Composable
 fun ServiceActionItems(project: ProjectModel, item: CanvasService, without: Set<ServiceAction> = emptySet()) {
     val home = LocalHome.current
-    val actions = actionsOf(project, item).filter { it !in without }
+    val actions = LocalHome.current.actions(project, item).filter { it !in without }
     for (action in actions) {
         if (action.danger && actions.first() != action) Hairline(Modifier.padding(vertical = 4.dp))
         MenuItem(action.label(item), danger = action.danger) { home.does { project.perform(action, item, home.route, home.toasts) } }
@@ -144,7 +141,7 @@ internal fun InstallationHome.does(work: suspend () -> Unit) = scope.launch {
 @Composable
 fun ServiceLead(project: ProjectModel, item: CanvasService, between: @Composable () -> Unit = {}) {
     val home = LocalHome.current
-    val all = actionsOf(project, item)
+    val all = LocalHome.current.actions(project, item)
     val lead = all.firstOrNull { it.leads || it.mayLead }
     if (lead != null) WorkButton(lead.label(item), if (lead.leads) Kind.Primary else Kind.Secondary) { project.perform(lead, item, home.route, home.toasts) }
     between()
@@ -178,16 +175,16 @@ suspend fun ProjectModel.act(act: DeployAct, deployment: Deployment?, item: Canv
     if (act == DeployAct.Latest) return begin(item)
     if (deployment == null) return null
     if (act == DeployAct.Cancel) { client.post("/deployments/${deployment.id}/cancel"); loadServices(); return null }
-    return began(again(deployment, when (act) { DeployAct.PutBack -> mapOf("rollback" to "true"); DeployAct.Anyway -> mapOf("unchecked" to "true"); else -> emptyMap() }), item)
+    return shown(again(deployment, when (act) { DeployAct.PutBack -> mapOf("rollback" to "true"); DeployAct.Anyway -> mapOf("unchecked" to "true"); else -> emptyMap() }), item)
 }
 
 /** Deploys the newest of it. Whoever calls has asked the phone's owner. */
-suspend fun ProjectModel.begin(item: CanvasService): Deployment = began(client.call("POST", "/services/${item.id}/deployments", query), item)
+suspend fun ProjectModel.begin(item: CanvasService): Deployment = shown(client.call("POST", "/services/${item.id}/deployments", query), item)
 
 private suspend fun ProjectModel.again(deployment: Deployment, how: Map<String, String>): Deployment = client.call("POST", "/deployments/${deployment.id}/redeploy", how)
 
-private suspend fun ProjectModel.began(deployment: Deployment, item: CanvasService): Deployment {
-    show(deployment, item.id)
+private suspend fun ProjectModel.shown(deployment: Deployment, item: CanvasService): Deployment {
+    began(deployment, item)
     loadServices()
     return deployment
 }
@@ -211,7 +208,7 @@ suspend fun ProjectModel.publish(names: List<String>, item: CanvasService, held:
     if (held != null && !OwnerCheck.confirm("Deploy ${item.service.name}")) return null
     setPublic(names, true, item.id)
     home.toasts.show("${listed(names)} ${if (names.size > 1) "are" else "is"} meant to be public", action = "Put Back") { home.does { setPublic(names, false, item.id) } }
-    return held?.let { began(again(it, mapOf("unchecked" to "true")), item) }
+    return held?.let { shown(again(it, mapOf("unchecked" to "true")), item) }
 }
 
 /** Sends requests to the port a service listens on, and deploys that; where other changes wait already, their deployment takes it along. */

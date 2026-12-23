@@ -1,5 +1,6 @@
 package build.servera.core.map
 
+import build.servera.core.service.ServiceAction
 import build.servera.core.CanvasService
 import build.servera.core.Json
 import org.junit.Assert.assertEquals
@@ -169,11 +170,11 @@ class CardFaceTest {
 
     @Test fun deeds() {
         val image = """"config": {"source": {"type": "image", "image": "nginx"}}"""
-        assertEquals(listOf(ServiceDeed.Redeploy, ServiceDeed.Delete), ServiceDeed.of(service("""$image, "state": {"is": "down", "lastFailed": true}, "failed": ${deployment("failed")}"""), true))
-        assertTrue(ServiceDeed.Stop in ServiceDeed.of(service("""$image, "state": {"is": "down"}, "deployment": ${deployment("crashed")}"""), false))
+        assertEquals(listOf(ServiceAction.Redeploy, ServiceAction.Delete), ServiceAction.of(service("""$image, "state": {"is": "down", "lastFailed": true}, "failed": ${deployment("failed")}"""), true))
+        assertTrue(ServiceAction.Stop in ServiceAction.of(service("""$image, "state": {"is": "down"}, "deployment": ${deployment("crashed")}"""), false))
         val job = service(""""config": {"source": {"type": "image"}, "deploy": {"cronSchedule": "0 3 * * *"}}, "state": {"is": "scheduled"}, "deployment": ${deployment("active")}""")
-        assertTrue(ServiceDeed.Run in ServiceDeed.of(job, true) && ServiceDeed.StopRun !in ServiceDeed.of(job, true))
-        assertTrue(ServiceDeed.StopRun in ServiceDeed.of(job, true, running = true) && ServiceDeed.Run !in ServiceDeed.of(job, true, running = true))
-        assertEquals(emptyList<ServiceDeed>(), ServiceDeed.of(job, false, viewer = true, running = true))
+        assertTrue(ServiceAction.Run in ServiceAction.of(job, true) && ServiceAction.StopRun !in ServiceAction.of(job, true))
+        assertTrue(ServiceAction.StopRun in ServiceAction.of(job, true, running = true) && ServiceAction.Run !in ServiceAction.of(job, true, running = true))
+        assertEquals(emptyList<ServiceAction>(), ServiceAction.of(job, false, viewer = true, running = true))
     }
 }

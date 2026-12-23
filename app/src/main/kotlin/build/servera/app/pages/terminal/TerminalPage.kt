@@ -39,7 +39,7 @@ import build.servera.app.model.LocalHome
 import build.servera.app.model.ProjectModel
 import build.servera.app.model.client
 import build.servera.app.pages.service.OwnFoot
-import build.servera.app.pages.service.actionsOf
+import build.servera.app.pages.service.actions
 import build.servera.app.pages.service.perform
 import build.servera.core.APIClient
 import build.servera.core.CanvasService
@@ -189,7 +189,7 @@ private fun TerminalOff(project: ProjectModel, item: CanvasService) {
         "idle" -> EmptyState("$name is idle", "A request starts it.")
         "scheduled" -> EmptyState("$name runs only at its times")
         else -> {
-            val start = actionsOf(project, item).firstOrNull { it in setOf(ServiceAction.Wake, ServiceAction.Deploy, ServiceAction.Redeploy, ServiceAction.Start) }
+            val start = LocalHome.current.actions(project, item).firstOrNull { it in setOf(ServiceAction.Wake, ServiceAction.Deploy, ServiceAction.Redeploy, ServiceAction.Start) }
             EmptyState(if (item.condition.now == "asleep") "$name is asleep" else "$name is not running${if (busy) " yet" else ""}", action = if (start == null) null else { {
                 WorkButton(start.label(item), Kind.Primary) { project.perform(start, item, home.route, home.toasts) }
             } })

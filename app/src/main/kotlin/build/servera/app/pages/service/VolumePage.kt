@@ -64,13 +64,9 @@ fun VolumePage(project: ProjectModel, item: CanvasService, volume: VolumeSummary
     when (LocalPlace.current.servicePlace) {
         ServicePlace.Backups -> BackupsOf(BackupSubject(project, item, volume))
         ServicePlace.Settings -> VolumeSettings(project, item, volume)
-        else -> VolumeUsageSlot(project, item, volume)
+        else -> VolumeUsagePage(project, item, volume)
     }
 }
-
-/** Where VolumeUsage stands: how full the volume is, and since when. */
-@Composable
-private fun VolumeUsageSlot(project: ProjectModel, item: CanvasService, volume: VolumeSummary) = Page {}
 
 /** A server a volume can stand on, as GET /nodes lists it. */
 @Serializable

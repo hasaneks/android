@@ -55,6 +55,8 @@ import build.servera.app.frame.WhileSeen
 import build.servera.app.model.InstallationHome
 import build.servera.app.model.LocalHome
 import build.servera.app.model.ProjectModel
+import build.servera.app.pages.service.ServiceActionItems
+import build.servera.app.pages.service.actions
 import build.servera.core.CanvasService
 import build.servera.core.attempt
 import build.servera.core.map.Box as Place
@@ -117,7 +119,7 @@ fun ServiceMap(project: ProjectModel, services: List<CanvasService>, room: Room,
         fun leave(id: Any, card: UUID) { cards.last = card; finds(id)?.let { windowCards?.put(id, it) } }
         hands.open = { id -> leave(Cards.service(id), id); home.route.openService(id) }
         hands.openDisk = { id -> disks[id]?.let { leave(Cards.volume(it), id); home.route.openVolume(it) } }
-        hands.menu = { id, at -> if (if (id == null) canAsk else now.firstOrNull { it.id == id }?.let { home.deeds(project, it).isNotEmpty() } == true) { asked = Asked(id, at); haptics.performHapticFeedback(HapticFeedbackType.LongPress) } }
+        hands.menu = { id, at -> if (if (id == null) canAsk else now.firstOrNull { it.id == id }?.let { home.actions(project, it).isNotEmpty() } == true) { asked = Asked(id, at); haptics.performHapticFeedback(HapticFeedbackType.LongPress) } }
         hands.bump = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
         hands.put = { saves -> eye.bounds = cards.bounds; home.scope.launch { save(home, project, cards, saves); eye.bounds = cards.bounds } }
         hands.changed(items)
@@ -158,10 +160,10 @@ fun ServiceMap(project: ProjectModel, services: List<CanvasService>, room: Room,
         }) {
             MapLines(project.connections, cards, eye.detail)
             val order = remember(cards.spots) { MapLayout.reading(cards.spots.mapValues { it.value.at }).withIndex().associate { it.value to it.index } }
-            for (face in faces) key(face.id) { cards.spots[face.id]?.let { MapCard(face, it, hands, seen, (order[face.id] ?: 0).toFloat(), home.deeds(project, services.first { s -> s.id == face.id }).isNotEmpty()) } }
+            for (face in faces) key(face.id) { cards.spots[face.id]?.let { MapCard(face, it, hands, seen, (order[face.id] ?: 0).toFloat(), home.actions(project, services.first { s -> s.id == face.id }).isNotEmpty()) } }
         }
         MapMenu(asked, eye, cards, { asked = null }) { id ->
-            if (id == null) ground?.invoke(this) else services.firstOrNull { it.id == id }?.let { CardMenu(project, it) }
+            if (id == null) ground?.invoke(this) else services.firstOrNull { it.id == id }?.let { ServiceActionItems(project, it) }
         }
     }
 }

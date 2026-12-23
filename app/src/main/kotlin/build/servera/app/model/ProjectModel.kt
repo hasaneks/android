@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import build.servera.app.push.DeployFollower
 import build.servera.core.APIClient
 import build.servera.core.APIError
 import build.servera.core.Canvas
@@ -131,6 +132,12 @@ class ProjectModel(val installation: Installation, val client: APIClient, val id
         if (item(service) == null) return
         laid++
         services = services?.map { if (it.id == service) it.started(started) else it }
+    }
+
+    /** A deployment begun on this phone shows at once, and is followed in a notification (ADR 0077). */
+    fun began(deployment: Deployment, item: CanvasService) {
+        show(deployment, item.id)
+        scope.launch { DeployFollower.start(deployment, item.service, this@ProjectModel) }
     }
 
     /** A card let go somewhere new: its place is the service's, in every environment and on every screen. */

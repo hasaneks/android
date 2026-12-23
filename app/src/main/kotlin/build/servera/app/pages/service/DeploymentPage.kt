@@ -122,6 +122,8 @@ import build.servera.design.Inks
 import build.servera.design.LocalPageInsets
 import build.servera.design.LocalTight
 import build.servera.design.LocalWide
+import build.servera.design.LogJump
+import build.servera.design.LogView
 import build.servera.design.Medium
 import build.servera.design.MenuItem
 import build.servera.design.MenuSection
@@ -256,7 +258,7 @@ private fun Read(project: ProjectModel, item: CanvasService, stream: DeploymentS
         val scope = rememberCoroutineScope()
         val shows = { if (page.maxValue > 0) scope.launch { page.animateScrollTo(page.maxValue) } }
         @Composable fun tools() = Row(Modifier.fillMaxWidth().padding(start = inset, end = if (wide) 24.dp else 20.dp, bottom = 8.dp), Arrangement.spacedBy(16.dp)) {
-            if (!searching || wide) DeploymentSteps(steps, Modifier.weight(1f)) { query = ""; jump = LogJump(it); shows() }
+            if (!searching || wide) DeploymentSteps(steps, Modifier.weight(1f)) { query = ""; jump = LogJump(it.toLong()); shows() }
             if (searching) {
                 BackHandler { searching = false; query = "" }
                 Row(if (wide) Modifier.width(340.dp) else Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
@@ -488,7 +490,7 @@ private fun Log(stream: DeploymentStream, d: Deployment, query: String, inset: D
     val needle = query.trim()
     val lines = remember(stream.shown, needle) { if (needle.isEmpty()) stream.shown else stream.shown.filter { it.text.contains(needle, ignoreCase = true) } }
     when {
-        lines.isNotEmpty() -> DeploymentLog(lines, needle, inset, jump, modifier.fillMaxWidth())
+        lines.isNotEmpty() -> LogView(lines, modifier.fillMaxWidth(), grows = d.inProgress, words = if (needle.isEmpty()) emptyList() else listOf(needle), inset = inset, dated = false, jump = jump)
         stream.lines.isNotEmpty() -> Text("No lines match “$needle”.", Step.Body, ink = Inks.FgMuted, modifier = Modifier.padding(start = inset, top = 12.dp))
         stream.failure != null -> Row(Modifier.padding(start = inset), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Text("The log could not be read", Step.Body, ink = Inks.FgMuted)

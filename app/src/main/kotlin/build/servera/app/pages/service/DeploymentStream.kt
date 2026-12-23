@@ -1,6 +1,5 @@
 package build.servera.app.pages.service
 
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +10,7 @@ import build.servera.core.Deployment
 import build.servera.core.DeploymentLogLine
 import build.servera.core.Json
 import build.servera.core.attempt
+import build.servera.core.logs.LogLine
 import build.servera.core.words
 import java.time.Instant
 import java.util.UUID
@@ -22,10 +22,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 
-/** A line of the log as it is shown. `under`: something the build or the app printed under a line of Servera's own. */
-@Immutable
-data class LogLine(val seq: Int, val at: Instant, val text: String, val failed: Boolean, val under: Boolean)
-
 private val mark = Regex("^(▸|✖|✔) ")
 private val pipe = Regex("^ {2}│ ")
 
@@ -33,7 +29,7 @@ private val pipe = Regex("^ {2}│ ")
 private val DeploymentLogLine.shown: LogLine get() {
     val wrong = level == "error" || line.startsWith("✖")
     // Servera's own lines stand out from what the build and the app print under them.
-    return LogLine(seq, ts, line.replace(mark, "").replace(pipe, "  "), wrong, !wrong && line.firstOrNull()?.isWhitespace() == true)
+    return LogLine(seq.toLong(), ts, line.replace(mark, "").replace(pipe, "  "), if (wrong) "error" else null, under = !wrong && line.firstOrNull()?.isWhitespace() == true)
 }
 
 /** A deployment as it goes: what it is, and its lines as they are written. */
