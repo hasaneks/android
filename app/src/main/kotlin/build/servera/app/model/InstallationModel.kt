@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import build.servera.app.widget.StatusLook
 import build.servera.core.APIClient
 import build.servera.core.APIError
 import build.servera.core.DeletedList
@@ -131,11 +132,13 @@ class InstallationModel(val installation: Installation, val client: APIClient, p
         val asked = Instant.now()
         try {
             // A question that waits this long has no answer; the system itself waits a minute.
+            val before = needs?.let { it.state to it.rows.map { row -> row.id } }
             val list = try { withTimeout(patience * 1000) { client.get<NeedsList>("/needs") } } catch (e: TimeoutCancellationException) { currentCoroutineContext().ensureActive(); throw LateAnswer() }
             needs = list
             needsFailure = null
             answeredAt = Instant.now()
             told(list)
+            if (before != null && before != list.state to list.rows.map { it.id }) StatusLook.now(Store.context)
         } catch (e: CancellationException) { throw e
         } catch (e: Exception) {
             if (e is APIError && e.status == 404) {

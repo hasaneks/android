@@ -25,6 +25,7 @@ import build.servera.app.frame.InstallationFrame
 import build.servera.app.model.AppModel
 import build.servera.app.model.LocalApp
 import build.servera.app.model.OwnerCheck
+import build.servera.app.push.PushNotices
 import build.servera.core.Destination
 import build.servera.core.PairingLink
 import build.servera.design.Inks
@@ -36,6 +37,7 @@ class MainActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         OwnerCheck.attach(this)
+        PushNotices.attach(this)
         if (BuildConfig.DEBUG && savedInstanceState == null) DebugStart.read(intent, app)
         if (savedInstanceState == null) take(intent)
         setContent {

@@ -5,11 +5,13 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import build.servera.app.model.AppModel
 import build.servera.app.model.Store
+import build.servera.app.push.PushRegistry
+import build.servera.app.widget.StatusLook
 import build.servera.core.Unread
 
 class ServeraApp : Application() {
     /** Made with the first page, not with the process: a widget or a notification needs none of it. */
-    val model: AppModel by lazy { AppModel() }
+    val model: AppModel by lazy { AppModel().apply { changed = { StatusLook.now(this@ServeraApp) }; leaving = { PushRegistry.drop(it.id) } } }
 
     override fun onCreate() {
         super.onCreate()

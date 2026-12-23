@@ -49,7 +49,7 @@ dependencies {
     implementation(libs.camera.view)
     implementation(libs.barcode)
     implementation(libs.biometric)
-    implementation(libs.datastore)
+    implementation(libs.androidx.core)
     implementation(libs.work)
     implementation(libs.browser)
     implementation(libs.glance)
