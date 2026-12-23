@@ -70,10 +70,10 @@ fun CopyButton(value: String, label: String = "Copy", worded: Boolean = false, s
     }
 }
 
-/** A value to take away, with its copy button built in; a secret stays masked until it is shown. */
+/** A value to take away, with its copy button built in; a secret stays masked until it is shown, unless it is `open`. */
 @Composable
-fun CopyField(value: String, secret: Boolean = false, copies: Boolean = true) {
-    var shown by remember { mutableStateOf(false) }
+fun CopyField(value: String, secret: Boolean = false, copies: Boolean = true, open: Boolean = false) {
+    var shown by remember { mutableStateOf(open) }
     Row(
         Modifier.fillMaxWidth().background(Inks.Field.color, RoundedCornerShape(Corner.Control.dp)).heightIn(min = Size.Field).padding(start = 14.dp, end = if (copies) 6.dp else 14.dp),
         Arrangement.spacedBy(4.dp), Alignment.CenterVertically,
@@ -83,7 +83,7 @@ fun CopyField(value: String, secret: Boolean = false, copies: Boolean = true) {
             if (hidden) Text("•".repeat(minOf(value.length, 24)), Step.Body, mono = true, lines = 1, modifier = Modifier.semantics { contentDescription = "Hidden" })
             else SelectionContainer { Text(value, Step.Body, mono = true, lines = 1, overflow = TextOverflow.MiddleEllipsis) }
         }
-        if (secret) IconButton(if (shown) Icons.EyeOff else Icons.Eye, if (shown) "Hide" else "Show", 16.dp) { shown = !shown }
+        if (secret && !open) IconButton(if (shown) Icons.EyeOff else Icons.Eye, if (shown) "Hide" else "Show", 16.dp) { shown = !shown }
         if (copies) CopyButton(value, worded = true, secret = secret)
     }
 }
