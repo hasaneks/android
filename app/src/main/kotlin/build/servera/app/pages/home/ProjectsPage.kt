@@ -25,9 +25,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -79,6 +76,7 @@ import build.servera.design.MenuPopup
 import build.servera.design.Motion
 import build.servera.design.PageError
 import build.servera.design.PageWidth
+import build.servera.design.Refreshes
 import build.servera.design.Scale
 import build.servera.design.Semibold
 import build.servera.design.Skeleton
@@ -90,6 +88,7 @@ import build.servera.design.onPane
 import build.servera.design.pagePadding
 import build.servera.design.path
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -113,17 +112,8 @@ fun ProjectsPage() {
         held = ids
         if (ids.isNotEmpty()) Store.settings.edit { putInt(key, ids.size) }
     }
-    var pulls by remember { mutableStateOf(false) }
-    val pull = rememberPullToRefreshState()
     DeletedNews(null)
-    PullToRefreshBox(pulls, {
-        scope.launch {
-            pulls = true
-            try { listOf(launch { model.load() }, launch { model.loadNeeds() }, launch { model.loadDeleted() }).joinAll() } finally { pulls = false }
-        }
-    }, Modifier.fillMaxSize().background(Inks.Bg.color), pull, indicator = {
-        PullToRefreshDefaults.Indicator(pull, pulls, Modifier.align(Alignment.TopCenter).padding(top = LocalPageInsets.current.calculateTopPadding()), containerColor = Inks.Surface.color, color = Inks.Fg.color)
-    }) {
+    Refreshes({ coroutineScope { listOf(launch { model.load() }, launch { model.loadNeeds() }, launch { model.loadDeleted() }).joinAll() } }) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val count = if (model.projects == null) before else list?.size ?: before
             LazyVerticalGrid(
