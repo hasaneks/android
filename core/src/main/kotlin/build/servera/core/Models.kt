@@ -374,8 +374,9 @@ data class Deployment(
         ?: shortSHA?.let { "Commit $it" } ?: source?.image ?: image ?: source?.repo ?: "Deployment"
     val shortSHA: String? get() = source?.commit?.take(7)
 
-    private companion object {
-        val working = setOf(DeploymentStatus.Waiting, DeploymentStatus.Moving, DeploymentStatus.Queued, DeploymentStatus.Building, DeploymentStatus.Deploying)
+    // Not private: whoever reads a deployment by itself needs its serializer, which lives here.
+    companion object {
+        private val working = setOf(DeploymentStatus.Waiting, DeploymentStatus.Moving, DeploymentStatus.Queued, DeploymentStatus.Building, DeploymentStatus.Deploying)
     }
 }
 
