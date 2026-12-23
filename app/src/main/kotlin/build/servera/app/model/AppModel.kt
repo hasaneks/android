@@ -127,6 +127,12 @@ class AppModel {
         save()
     }
 
+    /** The installation moved: this phone goes on at its new address, with the token it has. */
+    fun follow(id: UUID, to: String) {
+        installations = installations.map { if (it.id == id) it.copy(server = to) else it }
+        save()
+    }
+
     private fun save() {
         Store.settings.edit {
             putString("installations", Json.api.encodeToString(ListSerializer(Installation.serializer()), installations.filter { !it.isDemo }))
