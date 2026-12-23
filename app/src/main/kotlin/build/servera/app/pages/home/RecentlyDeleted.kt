@@ -201,7 +201,7 @@ fun DeletedNews(project: ProjectModel?) {
         for ((item, note) in seen.notes.toMap()) if (now.items.none { it.id == item }) { home.toasts.remove(note); seen.notes -= item }
         // The list itself is open.
         if (home.route.dialog == FrameDialog.Deleted) return@LaunchedEffect
-        val here = now.items.filter { if (project == null) place.home == HomePlace.Projects else it.projectId == project.id }
+        val here = if (home.route.place.page != null) emptyList() else now.items.filter { if (project == null) place.home == HomePlace.Projects else it.projectId == project.id }
         for (item in here) if (item.deletedAt > last && item.id !in model.own && (item.byToken == true || item.deletedBy != home.session.user?.name)) {
             val what = if (item.kind == "project") item.name else "${item.name} in ${item.project}"
             seen.notes[item.id] = home.toasts.show("$what was deleted${item.by}", Tone.Neutral, news = true, action = "Put Back") {

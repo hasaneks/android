@@ -41,6 +41,8 @@ class PathPart(val turn: Turn, val keeps: Dp = 0.dp, val content: @Composable ()
 fun known(name: String, most: Dp): Dp = minOf(most, (name.length * 0.4f * 17).dp)
 /** The number of a pull request with its mark and its arrow, and the first of its title. */
 val NUMBER = 136.dp
+/** More than any name is wide: it gives nothing away. */
+val WHOLE = 4000.dp
 
 fun share(room: Int, wants: List<Int>, turns: List<Turn>, keeps: List<Int>): List<Int> {
     val widths = wants.toMutableList()
