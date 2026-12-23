@@ -2,7 +2,6 @@ package build.servera.app.pages.home
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -64,12 +63,10 @@ import build.servera.core.ProjectSummary
 import build.servera.core.held
 import build.servera.design.Button
 import build.servera.design.Dot
-import build.servera.design.Icon
 import build.servera.design.Icons
 import build.servera.design.Inks
 import build.servera.design.Kind
 import build.servera.design.LocalAway
-import build.servera.design.LocalPageInsets
 import build.servera.design.LocalWide
 import build.servera.design.MenuItem
 import build.servera.design.MenuPopup
