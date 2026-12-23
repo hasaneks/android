@@ -295,6 +295,27 @@ class MoveTest {
     )
     private fun copy(name: String, state: String = "done", counts: List<MoveEnvironment.Count> = emptyList(), end: String = "2026-12-22T10:02:00Z") =
         MoveEnvironment.Copy(id(name), state, Instant.parse("2026-12-22T10:00:00Z"), Instant.parse(end).takeIf { state != "running" }, counts = counts)
+
+    @Test fun `what the panel asks and sends`() {
+        val (project, environment, domain) = listOf(id("project"), id("env"), id("host"))
+        val moved = 200 to """{"environments":[]}"""
+        val plan = SwitchPlan(domains = listOf(
+            SwitchPlan.Domain(domain, "shop.com", "cloudflare", plan = SwitchPlan.Changes(hash = "h1")), SwitchPlan.Domain(id("other"), "b.com", "manual"),
+        ))
+        val sent = requests(404 to """{"error":{"code":"not_found","message":"x"}}""", moved, moved, moved, moved, moved, moved, moved) { client ->
+            val calls = MoveCalls(client, project, mapOf("env" to "$environment"))
+            assertEquals(null, calls.read())
+            calls.copy(id("db"), "t1"); calls.copy(null, null); calls.moveBack("t1"); calls.finish(); calls.plan()
+            calls.begin(plan, pause = true, token = "t1"); calls.begin(SwitchPlan(), pause = false, token = null)
+        }
+        val at = "/projects/$project/migration"
+        assertEquals(listOf(
+            "GET $at", """POST $at/copy?env=$environment {"serviceId":"${id("db")}","token":"t1"}""", "POST $at/copy?env=$environment {}",
+            """POST $at/move-back?env=$environment {"token":"t1"}""", "POST $at/finish?env=$environment {}", "GET $at/cutover?env=$environment",
+            """POST $at/cutover?env=$environment {"pause":true,"hashes":{"$domain":"h1"},"token":"t1"}""", """POST $at/cutover?env=$environment {"pause":false,"hashes":{}}""",
+        ), sent)
+    }
+
     private val both = listOf(MoveEnvironment.Service(id("web"), "web"), MoveEnvironment.Service(id("db"), "db", "postgres"))
     private fun env(vararg copies: MoveEnvironment.Copy, cutover: MoveEnvironment.Cutover? = null) = MoveEnvironment(id("env"), both, copies.toList(), cutover)
     private fun cutover(state: String, finished: String? = null, domains: List<MoveEnvironment.Cutover.Domain> = emptyList(), steps: List<MoveEnvironment.Cutover.Step> = emptyList(), stopped: List<String> = emptyList()) =

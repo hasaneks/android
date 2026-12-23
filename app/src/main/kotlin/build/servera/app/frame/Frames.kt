@@ -61,6 +61,7 @@ import build.servera.app.pages.add.AddLayer
 import build.servera.app.pages.add.FolderHost
 import build.servera.app.pages.approve.ApproveDialog
 import build.servera.app.pages.add.FullPageStage
+import build.servera.app.pages.search.NotesVisits
 import build.servera.app.pages.search.SearchLayer
 import build.servera.app.pages.service.ServiceQuestionDialog
 import build.servera.core.FullPage
@@ -123,6 +124,7 @@ fun InstallationFrame(home: InstallationHome) {
             Box(sides.fillMaxSize()) {
                 CompositionLocalProvider(LocalPageInsets provides insets) { if (wide) WideFrame(system) else PhoneFrame(system) }
                 StateLayer(system.calculateTopPadding())
+                NotesVisits()
                 if (home.route.searching) SearchLayer { home.route.searching = false }
                 home.route.adding?.let { start -> home.route.place.project?.let { AddLayer(home.model.open(it), start) { home.route.adding = null } } }
                 FrameQuestions()

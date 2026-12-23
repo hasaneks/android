@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
+import build.servera.app.pages.search.Visits
 import build.servera.core.APIClient
 import build.servera.core.APIError
 import build.servera.core.Demo
@@ -121,6 +122,7 @@ class AppModel {
         val gone = installations.firstOrNull { it.id == id } ?: return
         scope.launch { leaving(gone) }
         Vault.deleteToken(id)
+        Store.settings.edit { remove(Visits.key(id)) }
         installations = installations.filter { it.id != id }
         if (home?.installation?.id == id) { home?.close(); home = null }
         if (currentID == id) currentID = installations.firstOrNull()?.id

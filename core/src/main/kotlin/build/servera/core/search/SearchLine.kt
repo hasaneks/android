@@ -60,7 +60,7 @@ sealed interface SearchDeed {
     data class Appearance(val id: String) : SearchDeed
     data class Workspace(val id: UUID) : SearchDeed
     data class Installation(val id: UUID) : SearchDeed
-    enum class Plain : SearchDeed { Review, Add, Arrange, Everything, NewEnvironment, Sync, NewWorkspace, AddServer, Deleted, Connect, SignOut }
+    enum class Plain : SearchDeed { Review, Add, Arrange, Everything, NewEnvironment, Sync, NewWorkspace, AddServer, Deleted, Connect, SignOut, Again }
 }
 
 /** A service somewhere in the installation. `environment`: null for the one the project opens on. */
