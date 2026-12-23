@@ -11,12 +11,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,15 +25,22 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -59,6 +67,7 @@ import build.servera.design.Step
 import build.servera.design.TemplateMark
 import build.servera.design.Text
 import build.servera.design.stillMotion
+import kotlin.math.roundToInt
 
 /** The header, and twelve rows. */
 val ADD_HEIGHT = 600.dp
@@ -113,7 +122,7 @@ private fun AddQuestions(add: AddModel, leave: () -> Unit, modifier: Modifier) {
             if (add.isEmpty) AddPaste(add.frame.step) { add.paste(it) }
         }
         // The keyboard covers its foot, and it keeps its place.
-        Box(Modifier.weight(1f).imePadding()) {
+        Box(Modifier.weight(1f).aboveKeyboard()) {
             key(add.frame.id) {
                 val coming = remember { Animatable(if (add.backwards == null) 1f else 0f) }
                 LaunchedEffect(Unit) { coming.animateTo(1f, Motion.surface()) }
@@ -130,6 +139,16 @@ private fun AddQuestions(add: AddModel, leave: () -> Unit, modifier: Modifier) {
             }
         }
     }
+}
+
+/** Leaves free as much of its foot as the keyboard covers: less than the keyboard is high where it ends above the foot of the window. */
+@Composable
+fun Modifier.aboveKeyboard(): Modifier {
+    val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
+    val window = LocalView.current.rootView
+    var below by remember { mutableIntStateOf(0) }
+    return onGloballyPositioned { below = (window.height - it.positionInWindow().y - it.size.height).roundToInt().coerceAtLeast(0) }
+        .padding(bottom = with(LocalDensity.current) { (keyboard - below).coerceAtLeast(0).toDp() })
 }
 
 /** The phone's own choosers of a file and a folder. */

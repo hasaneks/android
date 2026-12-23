@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -68,6 +67,7 @@ import build.servera.app.model.FrameDialog
 import build.servera.app.model.InstallationHome
 import build.servera.app.model.LocalApp
 import build.servera.app.model.LocalHome
+import build.servera.app.pages.add.aboveKeyboard
 import build.servera.app.pages.project.MapLook
 import build.servera.app.pages.project.arrangeMap
 import build.servera.app.pages.project.deployChanges
@@ -177,7 +177,7 @@ private fun SearchContent(search: SearchModel, leave: () -> Unit, choose: (Searc
     Column(Modifier.fillMaxSize()) {
         SearchField(search, leave) { search.current?.let(::take) }
         Hairline(Modifier.alpha(if (list.canScrollBackward) 1f else 0f))
-        Rows(search, list, Modifier.weight(1f).imePadding(), ::take)
+        Rows(search, list, Modifier.weight(1f).aboveKeyboard(), ::take)
     }
 }
 
