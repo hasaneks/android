@@ -23,6 +23,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -196,8 +199,7 @@ private fun MapCard(face: CardFace, spot: Spot, hands: MapHands, seen: Boolean, 
         translationY = spot.at.y * density
         val s = lift.value * (0.92f + 0.08f * comes.value)
         scaleX = s; scaleY = s
-        alpha = comes.value.coerceIn(0f, 1f)
-    }) {
+    }.fadesWhole { comes.value }) {
         ServiceCard(
             face, hands.eye.detail, pressed, held, hovered, seen,
             card = Modifier.testTag("card-${face.name}").clearAndSetSemantics {
@@ -214,6 +216,18 @@ private fun MapCard(face: CardFace, spot: Spot, hands: MapHands, seen: Boolean, 
                 onClick("Open") { hands.openDisk(face.id); true }
             },
         )
+    }
+}
+
+/** Fades all that is drawn as one picture. A layer's own alpha cuts off what hangs outside its bounds: a card's disk and its shadow. */
+private fun Modifier.fadesWhole(alpha: () -> Float) = drawWithContent {
+    val shown = alpha().coerceIn(0f, 1f)
+    if (shown >= 1f) return@drawWithContent drawContent()
+    val room = 64.dp.toPx()
+    drawIntoCanvas {
+        it.saveLayer(Rect(-room, -room, size.width + room, size.height + room), Paint().apply { this.alpha = shown })
+        drawContent()
+        it.restore()
     }
 }
 
