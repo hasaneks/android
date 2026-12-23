@@ -141,7 +141,7 @@ private fun ConnectApp(project: ProjectModel, previews: Previews, apps: List<Pre
         else -> {
             var open by remember { mutableStateOf(false) }
             Row {
-                Button("Connect", scale = Scale.Small, icon = Icons.ChevronDown) { open = true }
+                Button("Connect", scale = Scale.Small, opens = true) { open = true }
                 MenuPopup(open, { open = false }) { for (app in apps) MenuItem(app.name) { source(app) } }
             }
         }

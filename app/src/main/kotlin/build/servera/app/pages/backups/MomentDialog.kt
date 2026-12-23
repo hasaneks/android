@@ -27,6 +27,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -106,6 +107,7 @@ import build.servera.design.DialogFrame
 import build.servera.design.Inks
 import build.servera.design.Kind
 import build.servera.design.LocalDismiss
+import build.servera.design.LocalReturns
 import build.servera.design.LocalWide
 import build.servera.design.Medium
 import build.servera.design.Motion
@@ -209,6 +211,7 @@ fun MomentDialog(subject: BackupSubject, reach: BackupReach, list: List<KeptBack
 private fun MomentField(text: String, wrong: Boolean, asked: Int, modifier: Modifier, write: (String) -> Unit, step: (ChronoUnit, Long) -> Unit, left: () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
+    val returns = LocalReturns.current
     var value by remember { mutableStateOf(TextFieldValue(text)) }
     // A moment chosen elsewhere is written here; what is marked stays marked.
     val shown = if (value.text == text) value else value.copy(text, TextRange(value.selection.start.coerceAtMost(text.length), value.selection.end.coerceAtMost(text.length)))
@@ -228,7 +231,7 @@ private fun MomentField(text: String, wrong: Boolean, asked: Int, modifier: Modi
                 true
             },
         textStyle = type(Step.Body, color = Inks.Fg.color).copy(fontFeatureSettings = "tnum"), singleLine = true, cursorBrush = SolidColor(Inks.Fg.color),
-        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Text, imeAction = ImeAction.Done),
+        keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Text, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { returns?.press() },
         decorationBox = { inner -> Box(Modifier.fieldGround(focused, wrong).heightIn(min = Size.Field).padding(horizontal = 14.dp), Alignment.CenterStart) { inner() } },
     )
 }

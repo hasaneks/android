@@ -12,6 +12,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import build.servera.app.model.LocalHome
@@ -28,11 +30,11 @@ import build.servera.design.Segmented
 import build.servera.design.Step
 import build.servera.design.Text
 import build.servera.design.WorkButton
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.IOException
 
 /** Hands a text to the person as a file: the system asks where it goes. */
 class HandedFile(private val context: Context) {
@@ -97,7 +99,7 @@ fun LogDownloadDialog(name: String, feed: LogFeed, /** How many lines there are,
         { WorkButton("Download", Kind.Primary, enabled = got == null && total != 0) { hand { _, text -> if (file.give(text, LogFormat.file(name, format.ending))) dismiss() } } },
     )) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Segmented("Format", format, LogFormat.entries.map { it to it.label }) { if (read == null) format = it }
+            Segmented("Format", format, LogFormat.entries.map { it to it.label }, Modifier.alpha(if (read == null) 1f else 0.5f)) { if (read == null) format = it }
             Text(said, Step.Body, ink = Inks.FgMuted, tabular = true)
             failure?.let { Text(it, Step.Body, ink = Inks.Danger) }
         }

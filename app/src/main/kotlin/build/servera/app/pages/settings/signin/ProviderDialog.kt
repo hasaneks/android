@@ -47,7 +47,6 @@ import build.servera.design.PickLine
 import build.servera.design.PickList
 import build.servera.design.PickerButton
 import build.servera.design.TextArea
-import build.servera.design.TickLine
 import build.servera.design.WorkButton
 import kotlinx.coroutines.CancellationException
 import java.util.UUID
@@ -65,8 +64,8 @@ fun ProviderDialog(settings: SignInSettings, provider: SignInProvider?, picked: 
     DialogFrame("Add Provider") {
         PickList {
             for (preset in ProviderPreset.entries) {
-                if (preset == ProviderPreset.GitHub && without != null) TickLine(preset.label, false, note = without, enabled = false) { }
-                else PickLine(preset.label, press = { pick(preset) }) { ProviderMark(preset) }
+                val why = without.takeIf { preset == ProviderPreset.GitHub }
+                PickLine(preset.label, why, enabled = why == null, press = { pick(preset) }) { ProviderMark(preset) }
             }
         }
     }

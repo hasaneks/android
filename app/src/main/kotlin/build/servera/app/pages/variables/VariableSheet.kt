@@ -93,7 +93,8 @@ fun VariableSheet(store: VariableStore, of: SheetOf) {
     remember(name, value) {
         name.onChange = { asked = false; error = null; VariableStore.splitTyped(name, value) }
         name.onEnter = { value.focus() }
-        value.onEnter = { returns?.press() }
+        // Return on what was only looked at closes it.
+        value.onEnter = { if (of.key != null && !changed()) dismiss() else returns?.press() }
         value.onChange = { error = null }
         if (of.key == null) {
             name.onPaste = { paste(it, name.text.isEmpty()) }
