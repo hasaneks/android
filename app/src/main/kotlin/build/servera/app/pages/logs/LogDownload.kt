@@ -40,12 +40,13 @@ class HandedFile(private val context: Context) {
     private var asked: CompletableDeferred<Uri?>? = null
     internal fun answered(place: Uri?) { asked?.complete(place) }
 
+    suspend fun give(text: String, name: String): Boolean = give(text.encodeToByteArray(), name)
     /** Whether it was saved; false when the person chose no place for it. */
-    suspend fun give(text: String, name: String): Boolean {
+    suspend fun give(bytes: ByteArray, name: String): Boolean {
         val answer = CompletableDeferred<Uri?>().also { asked = it }
         launcher.launch(name)
         val place = answer.await() ?: return false
-        withContext(Dispatchers.IO) { (context.contentResolver.openOutputStream(place, "wt") ?: throw IOException("The file could not be written")).bufferedWriter().use { it.write(text) } }
+        withContext(Dispatchers.IO) { (context.contentResolver.openOutputStream(place, "wt") ?: throw IOException("The file could not be written")).use { it.write(bytes) } }
         return true
     }
 }

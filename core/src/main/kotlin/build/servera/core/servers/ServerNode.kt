@@ -235,7 +235,7 @@ fun List<ServerNode>.inOrder(told: ServersTold, now: Instant = Instant.now()): L
 
 private val pieces = Regex("""\d+|\D+""")
 /** As people order names: "server-2" before "server-10". */
-private fun natural(a: String, b: String): Int {
+internal fun natural(a: String, b: String): Int {
     val words = Collator.getInstance()
     for ((one, other) in pieces.findAll(a).map { it.value }.toList().zip(pieces.findAll(b).map { it.value }.toList())) {
         val order = if (one[0].isDigit() && other[0].isDigit()) one.toBigInteger().compareTo(other.toBigInteger()) else words.compare(one, other)
