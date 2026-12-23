@@ -333,7 +333,7 @@ private fun CopyMenu(driver: LogDriver, holding: Boolean, place: () -> LayoutCoo
 
 /** Someone hears the screen: only then the lines in sight are also there one by one. */
 @Composable
-private fun speaks(): Boolean {
+fun speaks(): Boolean {
     val manager = LocalContext.current.getSystemService(AccessibilityManager::class.java)
     var on by remember { mutableStateOf(manager.isTouchExplorationEnabled) }
     DisposableEffect(manager) {

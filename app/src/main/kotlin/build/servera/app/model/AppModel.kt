@@ -7,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
-import build.servera.app.pages.search.Visits
 import build.servera.core.APIClient
 import build.servera.core.APIError
 import build.servera.core.Demo
@@ -122,10 +121,17 @@ class AppModel {
         val gone = installations.firstOrNull { it.id == id } ?: return
         scope.launch { leaving(gone) }
         Vault.deleteToken(id)
-        Store.settings.edit { remove(Visits.key(id)) }
+        // What was kept of it goes too: the statements someone ran may hold what nobody else should read.
+        Store.settings.edit { for (key in Store.settings.all.keys) if (id.toString() in key) remove(key) }
         installations = installations.filter { it.id != id }
         if (home?.installation?.id == id) { home?.close(); home = null }
         if (currentID == id) currentID = installations.firstOrNull()?.id
+        save()
+    }
+
+    /** The installation moved: this phone goes on at its new address, with the token it has. */
+    fun follow(id: UUID, to: String) {
+        installations = installations.map { if (it.id == id) it.copy(server = to) else it }
         save()
     }
 

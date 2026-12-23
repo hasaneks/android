@@ -85,6 +85,7 @@ import build.servera.design.PageWidth
 import build.servera.design.Pane
 import build.servera.design.PaneRow
 import build.servera.design.RowMenu
+import build.servera.design.Refreshes
 import build.servera.design.Scale
 import build.servera.design.Size
 import build.servera.design.SkeletonRows
@@ -193,18 +194,20 @@ fun DeploymentsPage(project: ProjectModel, item: CanvasService) {
     val began: (Deployment) -> Unit = { model.begin(it); scope.launch { scroll.animateScrollToItem(0) } }
     val ground = LocalGround.current.withPane
     val foot = model.olderFailure != null || model.hasOlder && rows.size >= FIRST
-    LazyColumn(Modifier.fillMaxSize().background(Inks.Bg.color), scroll, pagePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        itemsIndexed(rows, key = { _, it -> it.id }) { i, d ->
-            Piece(i == 0, i == rows.lastIndex && !foot, ground, Modifier.animateItem()) {
-                val person = people.name(d)
-                DeploymentRow(project, item, d, d.title(person, rows), if (d.id in several) d.who(person) else null, d.id == broken, now, d.id == lead.id, d.canGoAnyway(rows), { asking = it }, began)
+    Refreshes({ model.load() }) {
+        LazyColumn(Modifier.fillMaxSize(), scroll, pagePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+            itemsIndexed(rows, key = { _, it -> it.id }) { i, d ->
+                Piece(i == 0, i == rows.lastIndex && !foot, ground, Modifier.animateItem()) {
+                    val person = people.name(d)
+                    DeploymentRow(project, item, d, d.title(person, rows), if (d.id in several) d.who(person) else null, d.id == broken, now, d.id == lead.id, d.canGoAnyway(rows), { asking = it }, began)
+                }
             }
-        }
-        if (foot) item(key = "older") {
-            Piece(false, true, ground) {
-                val failure = model.olderFailure
-                if (failure != null) PaneRow("Older deployments", note = failure, tone = Tone.Danger) { WorkButton("Try Again", scale = Scale.Small) { model.loadOlder() } }
-                else OlderRow("Show Older", !model.readsOlder) { scope.launch { model.loadOlder() } }
+            if (foot) item(key = "older") {
+                Piece(false, true, ground) {
+                    val failure = model.olderFailure
+                    if (failure != null) PaneRow("Older deployments", note = failure, tone = Tone.Danger) { WorkButton("Try Again", scale = Scale.Small) { model.loadOlder() } }
+                    else OlderRow("Show Older", !model.readsOlder) { scope.launch { model.loadOlder() } }
+                }
             }
         }
     }

@@ -160,11 +160,19 @@ class APIClient(val server: String, val token: String?, private val http: OkHttp
         val request = request(url)
         for ((name, value) in headers) request.header(name, value)
         val needsBody = method == "POST" || method == "PUT" || method == "PATCH"
-        val sent = body?.toByteArray()?.toRequestBody(JSON) ?: if (needsBody) ByteArray(0).toRequestBody(null) else null
+        val sent = if (body != null) Once(body.toByteArray(), JSON) else if (needsBody) Once(ByteArray(0), null) else null
         val made = request.method(method, sent).build()
         if (method == "GET") return answer(made)
         val what = listOf(method, url.toString(), token.orEmpty(), headers.toSortedMap().toString(), body.orEmpty())
         return press.send(what) { answer(made) }
+    }
+
+    /** A body that goes out once: when a connection breaks after it, the client would send it again by itself, and the change may have been made already. */
+    private class Once(private val bytes: ByteArray, private val type: MediaType?) : RequestBody() {
+        override fun contentType() = type
+        override fun contentLength() = bytes.size.toLong()
+        override fun isOneShot() = true
+        override fun writeTo(sink: BufferedSink) { sink.write(bytes) }
     }
 
     private suspend fun answer(request: Request): Answer = coroutineScope {

@@ -40,7 +40,7 @@ object SearchSettings {
             Entry("Two-step sign-in", "2fa two factor mfa totp authenticator otp security"),
             Entry("Recovery codes", "two step backup codes", needs = Needs.TwoStep),
             Entry("Where you are signed in", "sessions browsers devices sign out everywhere"),
-            Entry("Connect iPhone or Mac", "apps ios ipad mobile phone pair qr"),
+            Entry("Connect Phone or Mac", "apps ios iphone ipad android mobile pair qr"),
         ),
         SettingsPane.Agents to listOf(
             Entry("Agents and Tokens", "ai mcp claude cursor codex copilot gemini windsurf api key access token personal token cli ci script"),
