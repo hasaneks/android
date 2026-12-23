@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -336,16 +338,16 @@ private fun Reading(
                     val to = if (right) minOf((x + 12).dp.roundToPx(), (plot.left + plot.width).dp.roundToPx() - box.width) else maxOf(0, (x - 12).dp.roundToPx() - box.width)
                     box.place(to, plot.top.dp.roundToPx())
                 }
-            }.depth(Depths.Float, shape).background(Inks.Surface.color, shape).padding(horizontal = 12.dp, vertical = 8.dp),
+            }.depth(Depths.Float, shape).background(Inks.Surface.color, shape).padding(horizontal = 12.dp, vertical = 8.dp).width(IntrinsicSize.Max),
             Arrangement.spacedBy(3.dp),
         ) {
             Text(ChartSteps.name(at, step), Step.Caption, ink = Inks.FgMuted, tabular = true, modifier = Modifier.padding(bottom = 1.dp))
             for ((s, value) in shown) {
                 val ink = if (lit == null || lit == s.owner) Inks.Fg else Inks.FgMuted
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                     if (series.size > 1 || !legend && s.slot != null) {
                         Box(Modifier.size(12.dp, 2.dp).background(s.color(lit), CircleShape))
-                        Text(s.name, Step.Caption, ink = ink, lines = 1, overflow = TextOverflow.MiddleEllipsis, modifier = Modifier.width(140.dp))
+                        Box(Modifier.weight(1f).padding(end = 12.dp)) { Text(s.name, Step.Caption, ink = ink, lines = 1, overflow = TextOverflow.MiddleEllipsis, modifier = Modifier.widthIn(max = 140.dp)) }
                     }
                     Text(say(value), Step.Caption, Medium, ink, tabular = true, lines = 1)
                 }
