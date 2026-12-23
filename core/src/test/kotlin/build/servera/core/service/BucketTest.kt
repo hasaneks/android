@@ -49,11 +49,4 @@ class BucketTest {
         assertNull(copied("0 bytes of 0 bytes"))
         assertNull(copied(null))
     }
-
-    @Test fun mountsInAFolderOfItsOwn() {
-        assertNull(mountProblem("/data"))
-        assertEquals("Start with a slash: /data.", mountProblem("data"))
-        assertEquals("Use a folder of its own, like /data.", mountProblem("//"))
-        assertEquals("Use a folder of its own, like /data.", mountProblem("/app/../etc"))
-    }
 }

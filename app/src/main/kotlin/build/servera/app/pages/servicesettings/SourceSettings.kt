@@ -41,6 +41,7 @@ import build.servera.design.Dialog
 import build.servera.design.DialogFrame
 import build.servera.design.Inks
 import build.servera.design.LocalDismiss
+import build.servera.design.LocalWide
 import build.servera.design.MarkImage
 import build.servera.design.MenuItem
 import build.servera.design.MenuSection
@@ -161,7 +162,7 @@ private fun RepositorySetting() {
 @Composable
 private fun RepositoryValue(repo: String, text: String, hint: String? = null, modifier: Modifier = Modifier) =
     SettingRow("Repository", hint = hint, waiting = LocalSettings.current.waiting("source.repo"), modifier = modifier) {
-        Row(Modifier.widthIn(max = 220.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+        Row(if (LocalWide.current) Modifier.widthIn(max = 220.dp) else Modifier, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
             GitMark(repo, size = 16.dp)
             Text(text, Step.Body, ink = Inks.FgMuted, lines = 1, overflow = TextOverflow.MiddleEllipsis)
         }

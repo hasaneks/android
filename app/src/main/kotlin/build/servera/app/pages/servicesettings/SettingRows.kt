@@ -195,7 +195,7 @@ enum class Keys { Code, Name, Number }
 
 private fun keyboard(keys: Keys, action: ImeAction = ImeAction.Done) = KeyboardOptions(
     if (keys == Keys.Name) KeyboardCapitalization.Sentences else KeyboardCapitalization.None, autoCorrectEnabled = keys == Keys.Name,
-    keyboardType = when (keys) { Keys.Code -> KeyboardType.Ascii; Keys.Name -> KeyboardType.Text; Keys.Number -> KeyboardType.Number }, imeAction = action,
+    keyboardType = when (keys) { Keys.Code -> KeyboardType.Ascii; Keys.Name -> KeyboardType.Text; Keys.Number -> KeyboardType.Decimal }, imeAction = action,
 )
 
 /** What a field holds that is not saved yet. It outlives the row: what fails once that is gone is said in a toast. */
@@ -559,7 +559,7 @@ fun FormInput(
         if (!LocalSettings.current.canEdit) ReadInput(label, text, prompt, unit, mono)
         else if (long) TextArea(label, text, onChange, prompt, mono, 1..6, wrong != null, focusesFirst, modifier = watch)
         else Field(
-            label, text, onChange, prompt, mono, wrong = wrong != null, focusesFirst = focusesFirst, keyboard = when (keys) { Keys.Code -> KeyboardType.Ascii; Keys.Name -> KeyboardType.Text; Keys.Number -> KeyboardType.Number },
+            label, text, onChange, prompt, mono, wrong = wrong != null, focusesFirst = focusesFirst, keyboard = when (keys) { Keys.Code -> KeyboardType.Ascii; Keys.Name -> KeyboardType.Text; Keys.Number -> KeyboardType.Decimal },
             capitals = if (keys == Keys.Name) KeyboardCapitalization.Sentences else KeyboardCapitalization.None, modifier = watch,
             trail = unit?.let { { Text(it, Step.Body, ink = Inks.FgSubtle, modifier = Modifier.padding(end = 8.dp)) } },
         )
