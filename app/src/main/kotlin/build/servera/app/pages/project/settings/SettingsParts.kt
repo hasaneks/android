@@ -26,21 +26,18 @@ import build.servera.app.model.LocalHome
 import build.servera.app.model.LocalPlace
 import build.servera.core.Format
 import build.servera.core.ProjectGroup
-import build.servera.core.Tone
 import build.servera.design.ActionRow
 import build.servera.design.Hairline
 import build.servera.design.Icons
 import build.servera.design.Inks
 import build.servera.design.Pane
-import build.servera.design.PaneRow
-import build.servera.design.Scale
 import build.servera.design.Size
 import build.servera.design.Skeleton
 import build.servera.design.Step
 import build.servera.design.Text
-import build.servera.design.WorkButton
-import kotlinx.coroutines.delay
+import build.servera.design.UnreadRow
 import java.util.UUID
+import kotlinx.coroutines.delay
 
 /** The first eight, unless only one more would be left over. */
 fun <T> List<T>.firstOnes(all: Boolean): List<T> = if (all || size <= 9) this else take(8)
@@ -56,11 +53,6 @@ fun MenuFacts(lines: List<String>) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(4.dp)) { for (it in lines) Text(it, Step.Caption, ink = Inks.FgMuted) }
     Hairline(Modifier.padding(vertical = 4.dp))
 }
-
-/** A row in place of what could not be read, with its way to try again. */
-@Composable
-fun UnreadRow(title: String, why: String, retry: suspend () -> Unit) =
-    PaneRow(title, note = why, tone = Tone.Danger, trail = { WorkButton("Try Again", scale = Scale.Small, action = retry) })
 
 /** A group whose rows are not read yet, or cannot be: the rest of the page does without it. */
 @Composable

@@ -26,7 +26,6 @@ import build.servera.app.frame.WhileSeen
 import build.servera.app.model.LocalHome
 import build.servera.app.model.ProjectModel
 import build.servera.app.model.ServiceQuestion
-import build.servera.app.pages.project.settings.UnreadRow
 import build.servera.app.pages.service.does
 import build.servera.core.APIError
 import build.servera.core.CanvasService
@@ -61,6 +60,7 @@ import build.servera.design.Size
 import build.servera.design.Step
 import build.servera.design.Text
 import build.servera.design.Toasts
+import build.servera.design.UnreadRow
 import build.servera.design.WorkButton
 import build.servera.design.breaking
 import build.servera.design.largeType

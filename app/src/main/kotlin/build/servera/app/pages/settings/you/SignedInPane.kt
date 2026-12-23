@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import build.servera.app.model.FrameDialog
 import build.servera.app.model.LocalHome
-import build.servera.app.pages.project.settings.UnreadRow
 import build.servera.app.pages.settings.FactsMenu
 import build.servera.app.pages.settings.ListAction
 import build.servera.app.pages.settings.NamedRow
@@ -30,6 +29,7 @@ import build.servera.design.Icons
 import build.servera.design.MenuItem
 import build.servera.design.Pane
 import build.servera.design.QuestionFrame
+import build.servera.design.UnreadRow
 
 private const val FIRST = 5
 

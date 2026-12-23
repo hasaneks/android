@@ -36,6 +36,10 @@ import build.servera.app.model.InstallationHome
 import build.servera.app.model.LocalHome
 import build.servera.app.model.ProjectModel
 import build.servera.app.model.client
+import build.servera.app.pages.database.ConnectButton
+import build.servera.app.pages.database.ConnectionString
+import build.servera.app.pages.database.LostTables
+import build.servera.app.pages.database.RestoredFrom
 import build.servera.core.Attention
 import build.servera.core.CanvasService
 import build.servera.core.Deployment
@@ -126,9 +130,9 @@ fun ServiceOverviewPage(project: ProjectModel, item: CanvasService) {
             ServiceHead(project, item)
             ServiceFailure(project, item)
             if (attention.isNotEmpty()) Pane { for (a in attention) Needs(project, item, a) }
-            if (item.service.database?.engine == "postgres") LostTablesSlot(project, item)
-            if (item.service.restoredFrom != null || item.service.restoringTo != null) RestoredFromSlot(project, item)
-            if (item.service.kind == "database") ConnectionStringSlot(project, item) { ServiceReach(project, item) } else ServiceReach(project, item)
+            if (item.service.database?.engine == "postgres") LostTables(project, item)
+            if (item.service.restoredFrom != null || item.service.restoringTo != null) RestoredFrom(project, item)
+            if (item.service.kind == "database") ConnectionString(project, item) { ServiceReach(project, item) } else ServiceReach(project, item)
             // Nothing measures the runs of a cron job.
             if (serves && item.schedule == null) ServiceUsage(project, item)
             if (item.schedule != null) CronRunsPane(project, item)
@@ -206,7 +210,7 @@ fun ServiceHead(project: ProjectModel, item: CanvasService) {
     }) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             item.going?.let { going -> Button("View Log") { home.route.openDeployment(going.id) } }
-            ServiceLead(project, item) { if (item.service.kind == "database" && item.condition.serves) ConnectButtonSlot(project, item) }
+            ServiceLead(project, item) { if (item.service.kind == "database" && item.condition.serves) ConnectButton(project, item) }
         }
     }
 }
