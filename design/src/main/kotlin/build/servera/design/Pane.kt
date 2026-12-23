@@ -176,7 +176,7 @@ fun PaneRow(
                 if (note != null) Text(note, Step.Caption, ink = tone?.ink ?: Inks.FgMuted)
             }
             // Name and value share the line: a value is never more than what the name can spare.
-            if (!noteUnderBoth && value != null && !under) worth(Modifier.weight(1f, fill = false))
+            if (!noteUnderBoth && value != null && !under) worth(Modifier.weight(1f))
             end?.invoke()
         }
     }
