@@ -207,7 +207,7 @@ private fun SecretFrame(made: Made, dismiss: () -> Unit) {
     DialogFrame(
         "Copy the Signing Secret", "${if (made.arrived) "The test arrived. " else ""}Each request’s X-Servera-Signature is made with this secret, which is not shown again.", closes = false,
         actions = listOf({ MainButton("Done", leaves = true, enabled = settled, onClick = dismiss) }),
-    ) { CopyField(made.secret) }
+    ) { CopyField(made.secret, secret = true, open = true) }
 }
 
 @Composable

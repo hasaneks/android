@@ -14,6 +14,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
+import mockwebserver3.SocketEffect
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -85,6 +86,27 @@ class ClientTest {
         client.data("/logo")
         assertEquals("Bearer srv_test", server.takeRequest().headers["Authorization"])
         other.close()
+    }
+
+    /** The connection breaks after the server read it all: it may have been done, so it is not sent again. */
+    @Test fun uploadsOnce() = runBlocking {
+        val file = java.io.File.createTempFile("folder", ".tar.gz").apply { writeText("packed") }
+        val writes = listOf<suspend () -> Unit>(
+            { client.post("/services/1/deployments") },
+            { client.upload("PUT", "/me/avatar", "face".toByteArray(), "image/png") },
+            { client.upload("/plans", emptyMap(), file, "application/gzip") {} },
+        )
+        for (write in writes) {
+            // A connection that worked before is what the client would try again on.
+            answer("{}")
+            client.raw("/me")
+            val before = server.requestCount
+            server.enqueue(MockResponse.Builder().onResponseStart(SocketEffect.CloseSocket()).build())
+            try { write(); fail("it was sent again") } catch (_: java.io.IOException) {}
+            assertEquals(before + 1, server.requestCount)
+        }
+        file.delete()
+        Unit
     }
 
     @Test fun streams() = runBlocking {
