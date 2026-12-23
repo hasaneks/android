@@ -16,6 +16,12 @@ class CodeTest {
     private fun code(bundle: String, a: String, b: String) = FnCode("bun", "1.3", bundle, listOf(FnFile("index.ts", a), FnFile("lib.ts", b)))
 
     /** Two people write one function: what they changed in different files goes together, a file both changed is looked at. */
+    @Test fun movesLinesBack() {
+        assertEquals("a:\nb:\n  c" to 3..8, CodeText.outdent("a:\n  b:\n    c", 5, 12, 2))
+        assertEquals("b" to 0..0, CodeText.outdent(" b", 1, 1, 2))
+        assertEquals("b" to 1..1, CodeText.outdent("b", 1, 1, 2))
+    }
+
     @Test fun functionOfTwo() {
         val draft = FnDraft().following(code("1", "a", "b")).with("index.ts", FnEdit.Text("mine"))
         val other = code("2", "a", "theirs")

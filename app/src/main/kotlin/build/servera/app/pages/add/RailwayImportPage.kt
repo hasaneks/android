@@ -248,7 +248,7 @@ private fun ReviewQuestion(move: RailwayMove) {
     val what = remember(plan, move.left) { plan?.let { RailwayComing(it, move.left) } }
     val coming = what?.coming.orEmpty()
     val github by produceState<GitHub?>(null) { value = attempt { home.client.get<GitHub>("/github") } }
-    LaunchedEffect(move) { move.readPlan() }
+    LaunchedEffect(move, move.project?.id) { move.readPlan() }
 
     fun start(deploy: Boolean) = move.pressed.start {
         val here = home.route.place

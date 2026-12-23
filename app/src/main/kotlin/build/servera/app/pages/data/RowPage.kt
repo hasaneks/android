@@ -22,11 +22,13 @@ import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -178,7 +180,9 @@ fun RowPage(
         val first = if (!wide && row.state == DataRow.State.New && row.cells.all { it == GridValue.None }) row.blank.indexOf("required").takeIf { it >= 0 } ?: columns.indices.firstOrNull { edit?.can?.invoke(it) == true } else null
         val ground = if (LocalGround.current == Ground.Over) Ground.OverPane else Ground.Pane
         key(id) {
-            LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = if (wide) 32.dp else 20.dp, end = if (wide) 32.dp else 20.dp, top = if (wide) 8.dp else 4.dp, bottom = 96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            // The field that is to be written first is in view, and takes the keyboard once: not again when it is scrolled back to.
+            val begun = remember { mutableStateOf(first == null) }
+            LazyColumn(Modifier.fillMaxSize(), rememberLazyListState(first ?: 0), contentPadding = PaddingValues(start = if (wide) 32.dp else 20.dp, end = if (wide) 32.dp else 20.dp, top = if (wide) 8.dp else 4.dp, bottom = 96.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 items(columns.size, { it }) { col ->
                     val round = Corner.Card.dp
                     val shape = RoundedCornerShape(if (col == 0) round else 0.dp, if (col == 0) round else 0.dp, if (col == columns.lastIndex) round else 0.dp, if (col == columns.lastIndex) round else 0.dp)
@@ -191,7 +195,7 @@ fun RowPage(
                             val gone = row.state == DataRow.State.Removed
                             RowField(
                                 columns[col], value, row.blank.getOrNull(col).orEmpty(), cut, changed = col in row.changed || row.state == DataRow.State.New && row.cells[col] != GridValue.None, gone,
-                                edit.takeIf { !gone && !cut && edit?.can?.invoke(col) == true }, col, first == col, value.written?.takeIf { it.isNotEmpty() }?.let { refers(col, it) },
+                                edit.takeIf { !gone && !cut && edit?.can?.invoke(col) == true }, col, begun.takeIf { first == col }, value.written?.takeIf { it.isNotEmpty() }?.let { refers(col, it) },
                             )
                         }
                     }
@@ -202,7 +206,7 @@ fun RowPage(
 }
 
 @Composable
-private fun RowField(column: GridColumn, value: GridValue, blank: String, cut: Boolean, changed: Boolean, gone: Boolean, edit: RowEditing?, col: Int, starts: Boolean, refers: Refers?) {
+private fun RowField(column: GridColumn, value: GridValue, blank: String, cut: Boolean, changed: Boolean, gone: Boolean, edit: RowEditing?, col: Int, /** Whether the typing here began by itself; null where it does not. */ begun: MutableState<Boolean>?, refers: Refers?) {
     val wide = LocalWide.current
     val written = value.written
     val binary = remember(value, cut) { if (column.kind == ValueKind.Binary) written?.let { BinaryValue.of(it, cut) } else null }
@@ -231,7 +235,7 @@ private fun RowField(column: GridColumn, value: GridValue, blank: String, cut: B
         by?.set?.invoke(col, if (none) null else JSONText.rewrite(was, draft))
     }
     val leave by rememberUpdatedState(::end)
-    LaunchedEffect(Unit) { if (starts && choices == null) begin() }
+    LaunchedEffect(Unit) { if (begun?.value == false) { begun.value = true; if (choices == null) begin() } }
     // The page closed, went to the next row, or everything is applied, in the middle of it.
     if (editing) DisposableEffect(Unit) {
         val desk = by?.desk

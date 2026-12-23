@@ -73,7 +73,8 @@ class Route(place: Place = Place()) {
     fun settle(change: (Place) -> Place) { place = change(place) }
 
     private fun arrive(next: Place) {
-        if (next.page != place.page) work.clear()
+        // What was begun in Add belongs to the page it was opened over.
+        if (next.page != place.page) work.clear() else if (next.project != place.project || next.home != place.home) work.keys.removeAll { it.startsWith("add ") }
         escape = null
         place = next
     }

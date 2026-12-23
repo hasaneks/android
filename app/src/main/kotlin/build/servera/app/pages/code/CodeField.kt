@@ -36,6 +36,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
@@ -116,8 +117,8 @@ import kotlinx.coroutines.flow.first
  * - It draws no ground of its own: put it in a Pane, or on Modifier.fieldGround.
  */
 
-/** A key that may be meant for the page: Ctrl or ⌘ with Enter, Esc, Enter. */
-enum class CodeKey { Run, Leave, Enter }
+/** A key that may be meant for the page: Ctrl or ⌘ with Enter or with S, Esc, Enter. */
+enum class CodeKey { Run, Save, Leave, Enter }
 
 /** The way from a page to its editor. */
 @Stable
@@ -159,6 +160,8 @@ fun CodeField(
     text: String, onText: (String) -> Unit, grammar: CodeGrammar, label: String, modifier: Modifier = Modifier, prompt: String = "",
     handle: CodeHandle = remember { CodeHandle() },
     refusal: Refusal? = null,
+    /** The line that is wrong, from 1, where the words stand elsewhere: it is tinted, and comes into view. */
+    mark: Int? = null,
     /** A value beside others has their size; an editor by itself is a step larger. */
     small: Boolean = false,
     heights: ClosedRange<Dp> = 20.dp..400.dp, fills: Boolean = false, inset: PaddingValues = PaddingValues(0.dp), lineNumbers: Boolean = false,
@@ -167,6 +170,8 @@ fun CodeField(
     readOnly: Boolean = false,
     /** What the Tab key types, where it is code. */
     indent: String = "  ",
+    /** A line that ends with a colon holds the ones after it, a step further in. */
+    colonOpens: Boolean = false,
     onSelect: (Boolean) -> Unit = {}, onLeave: () -> Unit = {},
     /** Answers whether the key was meant for the page. */
     onKey: (CodeKey) -> Boolean = { false },
@@ -217,7 +222,7 @@ fun CodeField(
             CodeRole.Number -> Inks.SyntaxNumber
             CodeRole.Literal -> Inks.SyntaxLiteral
             CodeRole.Type -> Inks.SyntaxType
-            CodeRole.Heading -> Inks.Fg
+            CodeRole.Heading -> Inks.SyntaxLiteral
         }.color
     }
     val room = with(density) { tall.toSp() }
@@ -235,6 +240,15 @@ fun CodeField(
     }
 
     val starts = remember(text) { CodeText.starts(text) }
+    val tint = Inks.DangerSoft.color
+    // Whoever types there sees the line already.
+    LaunchedEffect(mark) {
+        if (mark == null || handle.focused) return@LaunchedEffect
+        withFrameNanos {}
+        val result = layout ?: return@LaunchedEffect
+        val top = result.getLineTop(result.getLineForOffset(starts.getOrNull(mark - 1)?.coerceAtMost(result.layoutInput.text.length) ?: return@LaunchedEffect))
+        if (top < scroll.value || top > scroll.value + scroll.viewportSize * 0.8f) scroll.animateScrollTo((top - scroll.viewportSize / 3).toInt().coerceAtLeast(0))
+    }
     val gutter = if (lineNumbers) (maxOf(2, starts.size.toString().length) * 8 + 22).dp else 0.dp
     val current = remember(starts, shown.selection) { CodeText.line(starts, shown.selection.start) }
     val number = type(Step.Micro).copy(fontSize = 11.sp, lineHeight = 14.sp, fontFeatureSettings = "tnum")
@@ -251,7 +265,7 @@ fun CodeField(
                 val at = if (before.text == next.text) null else CodeText.newLine(before.text, before.selection.min, before.selection.max, next.text)
                 if (at == null) change(next)
                 else if (!key(CodeKey.Enter)) {
-                    val step = CodeText.indent(before.text, at)
+                    val step = CodeText.indent(before.text, at) + if (colonOpens && before.text.substring(0, at).trimEnd(' ').endsWith(':')) indent else ""
                     change(if (step.isEmpty()) next else TextFieldValue(next.text.replaceRange(at + 1, at + 1, step), TextRange(at + 1 + step.length)))
                 }
             },
@@ -260,8 +274,16 @@ fun CodeField(
                 .onPreviewKeyEvent { press ->
                     val meant = when {
                         press.key == Key.Enter && (press.isCtrlPressed || press.isMetaPressed) -> CodeKey.Run
+                        press.key == Key.S && (press.isCtrlPressed || press.isMetaPressed) -> CodeKey.Save
                         press.key == Key.Escape -> CodeKey.Leave
-                        press.key == Key.Tab && !press.isShiftPressed && !grammar.isPlain && !readOnly -> { if (press.type == KeyEventType.KeyDown) handle.insert(indent); return@onPreviewKeyEvent true }
+                        press.key == Key.Tab && !grammar.isPlain && !readOnly -> {
+                            if (press.type == KeyEventType.KeyDown) {
+                                val now = handle.value
+                                if (!press.isShiftPressed) handle.insert(indent)
+                                else CodeText.outdent(now.text, now.selection.min, now.selection.max, indent.length).let { (text, at) -> change(TextFieldValue(text, TextRange(at.first, at.last))) }
+                            }
+                            return@onPreviewKeyEvent true
+                        }
                         else -> return@onPreviewKeyEvent false
                     }
                     press.type == KeyEventType.KeyDown && key(meant)
@@ -272,6 +294,11 @@ fun CodeField(
                 Box(
                     Modifier.padding(inset).drawBehind {
                         val result = layout ?: return@drawBehind
+                        if (mark != null) starts.getOrNull(mark - 1)?.takeIf { it <= result.layoutInput.text.length }?.let { from ->
+                            val top = result.getLineTop(result.getLineForOffset(from))
+                            val end = (starts.getOrNull(mark)?.minus(1) ?: text.length).coerceIn(from, result.layoutInput.text.length)
+                            drawRect(tint, Offset(0f, top), Size(size.width, result.getLineBottom(result.getLineForOffset(end)) - top))
+                        }
                         refusal?.at?.takeIf { it.first >= 0 && it.last < text.length }?.let { place -> dots(result, note?.shown(place.first) ?: place.first, note?.shown(place.last + 1) ?: (place.last + 1), gutter.toPx(), danger) }
                         if (!lineNumbers) return@drawBehind
                         // Only the numbers in view are written.
@@ -320,7 +347,7 @@ private class Painter(private val grammar: CodeGrammar, private val note: CodeNo
         val fits = note?.takeIf { room.value > 0 && it.at <= text.length }
         val out = AnnotatedString.Builder(fits?.room(text.text)?.toString() ?: text.text)
         fun at(place: Int) = fits?.shown(place) ?: place
-        for (span in grammar.spans(text.text)) out.addStyle(SpanStyle(inks.getValue(span.role), fontWeight = if (span.role == CodeRole.Heading) FontWeight.SemiBold else null), at(span.start), at(span.end))
+        for (span in grammar.spans(text.text)) out.addStyle(SpanStyle(inks.getValue(span.role), fontWeight = if (span.role == CodeRole.Heading) FontWeight.Medium else null), at(span.start), at(span.end))
         if (fits != null) out.addStyle(ParagraphStyle(lineHeight = room, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)), fits.at + 1, fits.at + 2)
         return TransformedText(out.toAnnotatedString(), if (fits == null) OffsetMapping.Identity else object : OffsetMapping {
             override fun originalToTransformed(offset: Int) = fits.shown(offset)

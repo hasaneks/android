@@ -35,6 +35,7 @@ import build.servera.core.Tone
 import build.servera.core.add.ComposePlan
 import build.servera.core.add.ComposeService
 import build.servera.core.add.ComposeValues
+import build.servera.core.add.ImportWords
 import build.servera.core.add.sentenceStart
 import build.servera.core.variables.Reference
 import build.servera.design.ActionRow
@@ -50,7 +51,6 @@ import build.servera.design.Step
 import build.servera.design.Switch
 import build.servera.design.Text
 import build.servera.design.pressRow
-import java.text.Collator
 import java.text.NumberFormat
 import java.util.Locale
 
@@ -124,7 +124,7 @@ private const val FIRST = 8
 @Composable
 private fun Variables(work: ComposeImport, s: ComposeService) {
     var all by remember { mutableStateOf(false) }
-    val list = remember(s.variables) { s.variables.toList().sortedWith(compareBy(Collator.getInstance(Locale.ENGLISH)) { it.first }) }
+    val list = remember(s.variables) { s.variables.toList().sortedWith { a, b -> ImportWords.compare(a.first, b.first) } }
     if (list.isEmpty()) return
     val shown = if (all || list.size <= FIRST + 4) list else list.take(FIRST)
     Pane("Variables") {

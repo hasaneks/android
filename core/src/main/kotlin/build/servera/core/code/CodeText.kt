@@ -27,6 +27,16 @@ object CodeText {
     fun indent(text: String, at: Int): String =
         text.substring(text.lastIndexOf('\n', at - 1) + 1, at).takeWhile { it == ' ' || it == '\t' }
 
+    /** The lines of a selection moved back by up to `by` spaces, and where the selection is then. */
+    fun outdent(text: String, from: Int, to: Int, by: Int): Pair<String, IntRange> {
+        val start = text.lastIndexOf('\n', from - 1) + 1
+        val end = text.indexOf('\n', to).takeIf { it >= 0 } ?: text.length
+        val lines = text.substring(start, end).split('\n')
+        val moved = lines.map { it.drop(minOf(by, it.length - it.trimStart(' ').length)) }
+        val first = maxOf(start, from - (lines[0].length - moved[0].length))
+        return text.replaceRange(start, end, moved.joinToString("\n")) to first..maxOf(first, to - (lines.sumOf { it.length } - moved.sumOf { it.length }))
+    }
+
     /** Whether the one thing that happened is a new line typed over what was selected: where it stands, or null. */
     fun newLine(before: String, start: Int, end: Int, after: String): Int? =
         start.takeIf { after.length == before.length - (end - start) + 1 && after.getOrNull(start) == '\n' && after.startsWith(before.substring(0, start)) && after.endsWith(before.substring(end)) }
