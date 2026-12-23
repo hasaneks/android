@@ -102,6 +102,6 @@ fun <T : Any> SettingsFrame(items: List<Pair<T, String>>, selection: T?, onSelec
             }
         }
         selection != null -> Page { key(selection) { content(selection) } }
-        else -> Page { Pane { for ((id, label) in items) PaneRow(label) { onSelect(id) } } }
+        else -> Page { Pane { for ((id, label) in items) PaneRow(label, onClick = { onSelect(id) }) } }
     }
 }
