@@ -30,7 +30,6 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
-import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okio.BufferedSink
 import okio.source
@@ -246,7 +245,7 @@ class APIClient(val server: String, val token: String?, private val http: OkHttp
 
     /** Raw bytes up (a logo): the body as given, with its type. */
     suspend fun upload(method: String, path: String, data: ByteArray, type: String) {
-        val answer = http.newCall(request(url(path)).method(method, data.toRequestBody(type.toMediaType())).build()).await()
+        val answer = http.newCall(request(url(path)).method(method, Once(data, type.toMediaType())).build()).await()
         if (answer.status !in 200..299) throw refusal(answer)
     }
 
@@ -255,6 +254,7 @@ class APIClient(val server: String, val token: String?, private val http: OkHttp
         val body = object : RequestBody() {
             override fun contentType(): MediaType = type.toMediaType()
             override fun contentLength() = file.length()
+            override fun isOneShot() = true
             override fun writeTo(sink: BufferedSink) {
                 val total = file.length().coerceAtLeast(1)
                 var done = 0L
