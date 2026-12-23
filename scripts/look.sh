@@ -3,7 +3,9 @@
 #   scripts/look.sh <folder> <name>=<address>[@show] …
 #   scripts/look.sh /tmp/shots map=/projects/storefront logs='/projects/storefront?service=api&tab=logs' add=/projects/storefront@add
 # LOOK=dark for the dark appearance, WIDE=1 for a tablet's width, TEXT=1.6 for larger words, SKIP=1 to not build,
-# TAP="x y" (in the picture's own pixels) presses there before each picture. DEVICE names the emulator.
+# TAP="x y" (in the picture's own pixels) presses there before each picture. DO="input swipe 1 2 3 4 500" runs a command there instead, for a
+# drag or a hold; it knows the picture as $name.
+# DEVICE names the emulator.
 cd "${0:h}/.." || exit 1
 A=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb; D=${DEVICE:-emulator-5580}
 [ -z "$LOCKED" ] && command -v lockf >/dev/null && { [ -n "$SKIP" ] || scripts/check.sh :app:assembleDebug || exit 1; LOCKED=1 exec lockf -k "${TMPDIR:-/tmp}/servera-android.$D.lock" "$0" "$@"; }
@@ -17,6 +19,7 @@ for one in "$@"; do
   $A -s $D shell "am start -n build.servera.app/.MainActivity --ez demo true --es at '$at' ${show:+--es show $show}" >/dev/null 2>&1
   sleep ${WAIT:-3}
   if [ -n "$TAP" ]; then $A -s $D shell input tap ${=TAP}; sleep 1.5; fi
+  if [ -n "$DO" ]; then $A -s $D shell "name=$name; $DO"; sleep 1.5; fi
   $A -s $D exec-out screencap -p > "$out/$name.png"; sips -Z ${SIZE:-1300} "$out/$name.png" >/dev/null
 done
 $A -s $D logcat -d -b crash | grep -E "FATAL|Exception|Error|at build.servera" | head -20
