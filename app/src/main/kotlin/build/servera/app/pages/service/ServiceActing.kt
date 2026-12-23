@@ -200,7 +200,7 @@ internal val ProjectModel.namesAsked: MutableIntState get() = keep("public names
 
 /** Whether variables are meant to be public, in every environment: then nothing is held back for them. */
 suspend fun ProjectModel.setPublic(names: List<String>, public: Boolean, service: UUID) {
-    try { for (name in names) client.send("POST", "/services/$service/public-variables", Meant(name, public)) } finally { namesAsked.intValue++ }
+    try { for (name in names) client.send("POST", "/services/$service/public-variables", Meant(name, public)) } finally { namesAsked.intValue++; loadServices() }
 }
 
 /** Says once and for good that everybody may read these, with the way back in the message; what was held back for them goes live. */

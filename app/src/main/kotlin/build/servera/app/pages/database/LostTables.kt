@@ -68,6 +68,7 @@ import build.servera.design.now
 import java.time.Instant
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -91,6 +92,14 @@ class Losses {
 
     /** Work goes on: look again soon. */
     val busy: Boolean get() = all.any { it.busy }
+
+    /** The installation looks for them. */
+    val looks: Boolean get() = known && !unknown
+
+    /** Read along with an environment's services: a database's page has them above its address, and later than the page they would push it down. */
+    fun begin(project: ProjectModel, scope: CoroutineScope) {
+        if (project.environmentID != environment) scope.launch { load(project) }
+    }
 
     /** `changed` hears what was known before and what is now. */
     suspend fun load(project: ProjectModel, changed: (List<DataLoss>, List<DataLoss>) -> Unit = { _, _ -> }) {

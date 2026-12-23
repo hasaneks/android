@@ -78,6 +78,8 @@ class InstallationModel(val installation: Installation, val client: APIClient, p
         private set
     /** Called when the installation no longer knows this device. */
     var signedOut: () -> Unit = {}
+    /** Told of what was deleted here: a service, a volume, an environment or a project. */
+    var dropped: (UUID) -> Unit = {}
     /** Told of every fresh list of what needs someone. */
     var told: (NeedsList) -> Unit = {}
     /** The projects that were opened here: coming back to one shows it at once, as it was. */
@@ -204,6 +206,7 @@ class InstallationModel(val installation: Installation, val client: APIClient, p
 
     /** Says that something is gone, with the way back beside it. */
     fun sayDeleted(id: UUID, name: String, keeps: Boolean = true, toasts: Toasts) {
+        dropped(id)
         if (!keeps) { toasts.show("$name deleted", Tone.Neutral); return }
         toasts.show("$name deleted", Tone.Neutral, lasts = 20_000, action = "Put Back") { scope.launch { putBack(id, name, toasts) } }
     }
