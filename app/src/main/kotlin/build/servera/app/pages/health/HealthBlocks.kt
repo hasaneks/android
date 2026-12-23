@@ -55,6 +55,7 @@ import build.servera.design.Chevron
 import build.servera.design.Inks
 import build.servera.design.LocalWide
 import build.servera.design.Medium
+import build.servera.design.PaneColumn
 import build.servera.design.Scale
 import build.servera.design.Semibold
 import build.servera.design.Series
@@ -64,7 +65,6 @@ import build.servera.design.Text
 import build.servera.design.TimeChart
 import build.servera.design.WorkButton
 import build.servera.design.largeType
-import build.servera.design.onPane
 import build.servera.design.pressRow
 import build.servera.design.type
 
@@ -119,7 +119,7 @@ fun HealthBlockView(block: HealthBlock, view: HealthView, model: HealthModel, ed
     val route = LocalHome.current.route
     val ask = remember(block) { HealthAsk.of(block) }
     val shown = model.shown[ask]
-    Column(modifier.fillMaxWidth().onPane().semantics { isTraversalGroup = true; contentDescription = block.shownTitle }) {
+    PaneColumn(modifier.fillMaxWidth().semantics { isTraversalGroup = true; contentDescription = block.shownTitle }) {
         Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 12.dp), Arrangement.spacedBy(2.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.weight(1f)) {

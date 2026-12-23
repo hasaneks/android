@@ -29,7 +29,6 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,6 +79,7 @@ import build.servera.design.MenuButton
 import build.servera.design.Motion
 import build.servera.design.Page
 import build.servera.design.Pane
+import build.servera.design.PaneColumn
 import build.servera.design.PaneRow
 import build.servera.design.Scale
 import build.servera.design.Semibold
@@ -91,7 +91,6 @@ import build.servera.design.Text
 import build.servera.design.WorkButton
 import build.servera.design.ink
 import build.servera.design.largeType
-import build.servera.design.onPane
 import build.servera.design.pressRow
 import build.servera.design.type
 import kotlinx.coroutines.CancellationException
@@ -110,7 +109,6 @@ fun ServerView(
 ) {
     val home = LocalHome.current
     val wide = LocalWide.current
-    val scope = rememberCoroutineScope()
     // The meter whose day is open, and what the list under it is sorted by: until one is chosen it follows the trouble.
     var chosen by remember { mutableStateOf<ServerMeasure?>(null) }
     var by by remember { mutableStateOf<ServerMeasure?>(null) }
@@ -128,7 +126,8 @@ fun ServerView(
         if (chosen != null) chosen = ServerMeasure.Disk
         by = ServerMeasure.Disk
         freeing = true
-        scope.launch {
+        // Work on a server goes on when its page is left.
+        home.scope.launch {
             try { freed = servers.freeSpace(node) } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) }
             freeing = false
             if (freed != null) { delay(8000); freed = null }
@@ -142,7 +141,7 @@ fun ServerView(
             Head(node, now, wide || !pushed, if (wide && pushed && others.isNotEmpty()) { { home.route.farther() } } else null) {
                 ServerMenuItems(
                     node, others.isNotEmpty(), canMove, servers.behind(node), ask = { asking = it }, add = others.isEmpty(), free = ::free,
-                    take = { new -> scope.launch { try { servers.take(node, new) } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) } } },
+                    take = { new -> home.scope.launch { try { servers.take(node, new) } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) } } },
                 )
             }
             if (node.joining) Joining(node, servers) else {
@@ -262,7 +261,7 @@ private fun Meters(node: ServerNode, servers: ServersModel, answers: Boolean, fo
     // What was open stays while it closes.
     var last by remember { mutableStateOf(ServerMeasure.Memory) }
     if (chosen != null) last = chosen
-    Column(Modifier.fillMaxWidth().onPane().semantics { contentDescription = "Usage" }) {
+    PaneColumn(Modifier.fillMaxWidth().semantics { contentDescription = "Usage" }) {
         if (largeType) ServerMeasure.entries.forEachIndexed { i, measure ->
             if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Inks.Border.color))
             MeterCell(node, measure, answers, found, chosen, Modifier.fillMaxWidth(), choose)

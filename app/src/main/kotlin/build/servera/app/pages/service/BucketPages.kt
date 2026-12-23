@@ -84,7 +84,6 @@ import build.servera.design.SwitchRow
 import build.servera.design.Text
 import build.servera.design.WorkButton
 import build.servera.design.now
-import build.servera.design.onPane
 import build.servera.design.path
 import java.time.Duration
 import java.util.UUID
@@ -216,14 +215,14 @@ private fun BucketLost(bucket: BucketModel, item: CanvasService, info: BucketInf
     val session = LocalHome.current.session
     val kept = info.backup?.kept ?: 0
     BucketState(bucket.project, item, Tone.Danger, word = Words.service("down").label)
-    Column(Modifier.fillMaxWidth().onPane().padding(20.dp), Arrangement.spacedBy(16.dp)) {
+    Pane { Column(Modifier.fillMaxWidth().padding(20.dp), Arrangement.spacedBy(16.dp)) {
         Text(
             if (kept > 0) "The storage no longer has this bucket. Its backup, made ${Format.ago(info.backup?.mirroredAt)}, has ${Format.plural(kept, "object")}." else "The storage no longer has this bucket, and there is no backup of it.",
             Step.Lead, ink = Inks.Fg,
         )
         if (kept > 0) { if (session.administers(bucket.project)) WorkButton("Restore", Kind.Primary) { bucket.restore() } }
         else if (session.deploys(bucket.project)) WorkButton("Create Again", Kind.Primary, goesOn = bucket.creating(item)) { bucket.create() }
-    }
+    } }
 }
 
 /** What any S3 client asks for, ready to copy: as it is, or as the variables of a service here say it. */
