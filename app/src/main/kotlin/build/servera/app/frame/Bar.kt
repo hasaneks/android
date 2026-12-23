@@ -174,8 +174,10 @@ fun PathLabel(
     with(density) {
         val sides = if (tight) 6.dp else 10.dp
         val base = maxOf(if (most == Dp.Infinity) words else minOf(words, most.roundToPx()), below) + 2 * sides.roundToPx() + if (news) 12.dp.roundToPx() else 0
-        val picture = if (image == null) 0 else 26.dp.roundToPx()
-        val arrow = if (menu) 20.dp.roundToPx() else 0
+        // Icons grow with the text, so both are counted as large as they get.
+        val grown = density.fontScale.coerceIn(1f, 1.4f)
+        val picture = if (image == null) 0 else (20.dp * grown + 6.dp).roundToPx() + 1
+        val arrow = if (menu) (14.dp * grown + 6.dp).roundToPx() + 1 else 0
         ByRoom(base + picture + arrow, 36.dp.roundToPx()) { room ->
             // With little room the arrow goes before the name does, and on a phone the picture after it.
             val points = menu && (room >= base + picture + arrow || wide && !tight)
