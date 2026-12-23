@@ -8,7 +8,8 @@ import build.servera.core.Time
 import build.servera.core.push.PhoneNotifications
 import build.servera.core.service.listed
 import kotlinx.serialization.Serializable
-import java.net.URI
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /** GET /settings/notifications: who is told, and of what. */
 @Serializable
@@ -56,7 +57,7 @@ enum class ChannelKind {
             Slack, Discord -> null
             Telegram -> target.chatName
             Email -> target.email
-            Webhook -> runCatching { URI(target.url.orEmpty()) }.getOrNull()?.let { u -> u.host?.let { if (u.port > 0) "$it:${u.port}" else it } }
+            Webhook -> target.url.orEmpty().toHttpUrlOrNull()?.let { if (it.port == HttpUrl.defaultPort(it.scheme)) it.host else "${it.host}:${it.port}" }
         }
         val name = place?.ifEmpty { null } ?: this.name
         return if (name !in taken) name else generateSequence(2) { it + 1 }.map { "$name $it" }.first { it !in taken }

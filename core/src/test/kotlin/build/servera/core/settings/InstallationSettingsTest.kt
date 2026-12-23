@@ -147,6 +147,14 @@ class InstallationSettingsTest {
     /** What the person is told, not the field of the same name. */
     private fun Throwable.said(): String = said
 
+    @Test fun cloudflare() {
+        val place = """"projectId":"0b7c1a52-6f0e-4a53-9a9b-3c0f6b8b7a01","projectName":"shop","environmentId":"0b7c1a52-6f0e-4a53-9a9b-3c0f6b8b7a02","environmentName":"staging","serviceId":"0b7c1a52-6f0e-4a53-9a9b-3c0f6b8b7a03","serviceName":"web""""
+        val found: Cloudflare = read("""{"connected":true,"zones":["acme.dev"],"domains":[{"hostname":"a.acme.dev","zone":"acme.dev","dnsState":"proxied","setUpByServera":true,$place},{"hostname":"b.acme.dev","zone":"acme.dev","dnsState":"elsewhere","setUpByServera":false,$place}]}""")
+        assertEquals("acme.dev", found.value)
+        assertEquals("shop / web · staging", found.domains!![0].place)
+        assertEquals(listOf(null, "Points elsewhere"), found.domains.map { it.note })
+    }
+
     @Test fun domains() {
         assertEquals(DomainNames("servera.acme.dev", "apps.acme.dev"), DomainNames.under("https://Acme.dev/"))
         assertEquals("acme.dev", DomainNames.shared(listOf("servera.acme.dev", "*.apps.acme.dev")))

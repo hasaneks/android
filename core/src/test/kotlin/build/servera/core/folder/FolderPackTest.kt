@@ -148,6 +148,13 @@ class FolderPackTest {
         assertTrue(told.any { it is PackedFolder.Step.Pack })
     }
 
+    /** A phone's documents do not say what can run. */
+    @Test fun aScriptCanRunWhateverItsFolderSays() {
+        val packed = pack(made(mapOf("start" to "#!/bin/sh\n", "index.js" to "x")))
+        assertEquals(listOf(0b111_101_101, 0b110_100_100), listOf("start", "index.js").map { unpack(packed.file).getValue(it).mode })
+        packed.close()
+    }
+
     @Test fun packsALargeFileWholeAndCleansUp() {
         val packed = pack(made(mapOf("big.txt" to "x".repeat(9_000_001))))
         assertEquals(9_000_001, unpack(packed.file).getValue("big.txt").text.length)

@@ -155,9 +155,11 @@ suspend fun APIClient.retireAddresses(proof: Identity, name: String): Installati
 data class Cloudflare(val connected: Boolean = false, val zones: List<String> = emptyList(), val domains: List<Domain>? = null, val error: String? = null) {
     @Serializable
     data class Domain(
-        val id: String, val hostname: String, val projectId: build.servera.core.Id, val projectName: String = "", val environmentId: build.servera.core.Id, val environmentName: String = "",
-        val serviceId: build.servera.core.Id, val serviceName: String = "", val zone: String? = null, val setUpByServera: Boolean = false, val dnsState: String = "", val live: Boolean = false,
+        val hostname: String, val projectId: build.servera.core.Id, val projectName: String = "", val environmentId: build.servera.core.Id, val environmentName: String = "",
+        val serviceId: build.servera.core.Id, val serviceName: String = "", val zone: String? = null, val setUpByServera: Boolean = false, val dnsState: String = "",
     ) {
+        /** Visitors reach the service through it. */
+        val live: Boolean get() = dnsState in setOf("live", "ready", "proxied")
         val place: String get() = "$projectName / $serviceName${if (environmentName == "production") "" else " · $environmentName"}"
         val note: String? get() = if (live) null else if (setUpByServera) "Set up by Servera, waiting for DNS" else when (dnsState) {
             "elsewhere" -> "Points elsewhere"

@@ -97,7 +97,7 @@ private inline fun InputStream.pieces(take: (ByteArray, Int) -> Unit) {
 /** Goes through a folder and keeps what an app is made of. */
 private class FolderReader(private val most: PackedFolder.Most, private val going: () -> Unit, private val tell: (PackedFolder.Step) -> Unit) {
     /** `content` is sent in place of what the file holds. */
-    class Found(val path: String, val from: FolderNode, val size: Long, val content: ByteArray? = null)
+    class Found(val path: String, val from: FolderNode, val size: Long, val content: ByteArray? = null, val runs: Boolean = false)
 
     val files = ArrayList<Found>()
     val left = ArrayList<PackedFolder.Left>()
@@ -152,13 +152,16 @@ private class FolderReader(private val most: PackedFolder.Most, private val goin
             keep(if (at == "config") "" else at.removeSuffix("/config"), ".env", "RAILS_MASTER_KEY", text(node, path).trim())
         }
         if (why == null && ignore.has(path, dir = false)) why = FolderWhy.Ignored
+        // A phone's documents say nothing of whether they can run; a script says so in its first line.
+        var runs = node.executable
         if (why == null && small) {
             val holds = FolderRules.mayHoldKey(path)
             val start = text(node, path, if (holds) null else 256)
             if (FolderRules.startsAsKey(start.take(256)) || holds && FolderRules.holdsKey(start)) why = FolderWhy.Secret
+            runs = runs || start.startsWith("#!")
         }
         if (why != null) { left += PackedFolder.Left(path, why); return }
-        files += Found(path, node, size)
+        files += Found(path, node, size, runs = runs)
         weigh(path, size)
         if (files.size % 50 == 0) { going(); tell(PackedFolder.Step.Read(files.size)) }
     }
@@ -208,7 +211,7 @@ private class FolderReader(private val most: PackedFolder.Most, private val goin
             }
             val from = try { file.from.open() } catch (_: IOException) { throw changed(file.path) }
             from.use {
-                archive.begin(file.path, file.size, file.from.executable, file.from.modified)
+                archive.begin(file.path, file.size, file.runs, file.from.modified)
                 // Exactly as much as the header says: a log that grows meanwhile is cut.
                 var missing = file.size
                 val piece = ByteArray(1 shl 16)
