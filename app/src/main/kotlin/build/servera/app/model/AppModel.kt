@@ -121,6 +121,8 @@ class AppModel {
         val gone = installations.firstOrNull { it.id == id } ?: return
         scope.launch { leaving(gone) }
         Vault.deleteToken(id)
+        // What was kept of it goes too: the statements someone ran may hold what nobody else should read.
+        Store.settings.edit { for (key in Store.settings.all.keys) if (id.toString() in key) remove(key) }
         installations = installations.filter { it.id != id }
         if (home?.installation?.id == id) { home?.close(); home = null }
         if (currentID == id) currentID = installations.firstOrNull()?.id

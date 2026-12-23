@@ -50,8 +50,8 @@ class QueryDesk(private val desk: DataDesk, environment: String) {
         private set
     val editor = CodeHandle()
 
-    private val asked = "servera.query.${desk.service}.$environment"
-    private val named = "servera.query-db.${desk.service}.$environment"
+    private val asked = "servera.query.${desk.key}"
+    private val named = "servera.query-db.${desk.key}"
     private val strings = ListSerializer(String.serializer())
     var history by mutableStateOf(Store.settings.getString(asked, null)?.let { try { Json.api.decodeFromString(strings, it) } catch (_: SerializationException) { null } }.orEmpty())
         private set

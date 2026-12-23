@@ -59,8 +59,8 @@ class DataDesk private constructor(home: InstallationHome, val service: UUID, en
     /** What is begun here ends with the installation, not with the page it was begun on: a write is never cut short. */
     val scope: CoroutineScope = home.scope
     val calls = DataCalls(home.client, service, environment)
-    /** For what is kept on this device. */
-    val key = "$service.${environment["environment"].orEmpty()}"
+    /** For what is kept on this device. It names the installation, so that it goes with it (AppModel.forget). */
+    val key = "${home.installation.id}.$service.${environment["environment"].orEmpty()}"
 
     var engine by mutableStateOf<String?>(null)
     var asked by mutableStateOf(false)
