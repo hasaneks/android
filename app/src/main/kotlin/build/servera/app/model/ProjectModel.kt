@@ -142,7 +142,7 @@ class ProjectModel(val installation: Installation, val client: APIClient, val id
 
     /** A card let go somewhere new: its place is the service's, in every environment and on every screen. */
     suspend fun move(service: UUID, x: Double, y: Double) {
-        client.send("PATCH", "/services/$service", mapOf("canvasX" to x, "canvasY" to y))
+        client.send("PATCH", "/services/$service", body = mapOf("canvasX" to x, "canvasY" to y))
         loadServices()
     }
 }

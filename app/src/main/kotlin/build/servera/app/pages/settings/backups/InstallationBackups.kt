@@ -108,7 +108,7 @@ class InstallationBackups(private val client: APIClient) {
         if (making != null) return
         asking = true
         making = Instant.now()
-        val asked = try { answer { client.send("POST", OWN, query = mapOf("wait" to "false")) } } finally { asking = false }
+        val asked = try { answer { client.post(OWN, mapOf("wait" to "false")) } } finally { asking = false }
         load()
         // One that was already being made is what was asked for.
         val why = asked.exceptionOrNull() ?: return

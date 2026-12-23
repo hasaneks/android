@@ -85,7 +85,7 @@ class Upgrades(private val client: APIClient) {
             decided = true
             greets = v.justUpgraded(u)
             if (!v.updateAvailable && v.upgradedAt != null && !Version.same(v.notice?.seen, v.current)) {
-                attempt { client.call<RunningVersion, Map<String, String>>("POST", "/system/version/notice", mapOf("seen" to v.current)) }?.let { version = it }
+                attempt { client.call<RunningVersion, Map<String, String>>("POST", "/system/version/notice", body = mapOf("seen" to v.current)) }?.let { version = it }
             }
             if (greets) changed()
         }
@@ -103,7 +103,7 @@ class Upgrades(private val client: APIClient) {
             coroutineScope {
                 // Long enough to be seen when the answer comes at once.
                 launch { delay(600) }
-                now = client.call("POST", "/system/version/check")
+                now = client.act("POST", "/system/version/check")
             }
             val other = now?.latest?.version != version?.latest?.version
             version = now

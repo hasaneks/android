@@ -71,15 +71,15 @@ class ServerCalls(private val client: APIClient) {
     suspend fun contents(id: UUID): ServerContents = client.get("/nodes/$id/services")
     suspend fun metrics(id: UUID, hours: Int): ServerMetrics = client.get("/nodes/$id/metrics", mapOf("since" to "${hours}h"))
 
-    suspend fun take(id: UUID, new: Boolean) = client.send("PATCH", "/nodes/$id", mapOf("schedulable" to new))
+    suspend fun take(id: UUID, new: Boolean) = client.send("PATCH", "/nodes/$id", body = mapOf("schedulable" to new))
     /** Everything that can move by itself goes to the other servers, and nothing new comes here. */
-    suspend fun moveAway(id: UUID): ServerMoved = client.call("POST", "/nodes/$id/drain")
+    suspend fun moveAway(id: UUID): ServerMoved = client.act("POST", "/nodes/$id/drain")
     suspend fun add(name: String, behindRouter: Boolean): ServerJoin {
         @Serializable class New(val name: String, val noPublicAddress: Boolean)
         return client.call("POST", "/nodes", New(name, behindRouter))
     }
     /** A new command to join with; the one before it stops working. */
-    suspend fun newCommand(id: UUID): ServerJoin = client.call("POST", "/nodes/$id/token")
+    suspend fun newCommand(id: UUID): ServerJoin = client.act("POST", "/nodes/$id/token")
     suspend fun remove(id: UUID) = client.delete("/nodes/$id")
 
     @Serializable private class Outcome(val node: String = "", val bytes: Double? = null, val error: String? = null)
@@ -87,7 +87,7 @@ class ServerCalls(private val client: APIClient) {
     /** Removes at once what Servera removes by itself in time: old images, and volumes nobody can put back. Says how much that was. */
     suspend fun freeSpace(name: String): Double {
         var freed = 0.0
-        for (what in listOf("volume-gc", "image-gc")) for (outcome in client.call<List<Outcome>?>("POST", "/system/$what").orEmpty()) {
+        for (what in listOf("volume-gc", "image-gc")) for (outcome in client.act<List<Outcome>?>("POST", "/system/$what").orEmpty()) {
             if (outcome.node != name) continue
             if (!outcome.error.isNullOrEmpty()) throw APIError(0, outcome.error)
             freed += outcome.bytes ?: 0.0

@@ -95,7 +95,7 @@ fun SignInPane() {
 
     /** The provider then adds people, switches them off and keeps their groups, with a token that is shown once. Nothing happens until it has both. */
     suspend fun scim(p: SignInProvider) {
-        val made = proof.run { client.call<ScimToken>("POST", "${path(p)}/scim-token") }
+        val made = proof.run { client.act<ScimToken>("POST", "${path(p)}/scim-token") }
         locked = true
         asking = Ask.Made(p.name, made)
         load()
@@ -103,7 +103,7 @@ fun SignInPane() {
     fun choose(only: Boolean) = home.act {
         choosing = only
         try {
-            proof.run { client.send("PUT", "/settings/sign-in/policy", mapOf("providersOnly" to only)) }
+            proof.run { client.send("PUT", "/settings/sign-in/policy", body = mapOf("providersOnly" to only)) }
             load()
         } finally { choosing = null }
     }

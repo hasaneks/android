@@ -113,7 +113,7 @@ fun DomainsPane() {
     suspend fun load() {
         try {
             var d: InstallationDomains = client.get("/settings/domains")
-            if (asking is Ask.Change && d.move?.proven == false) d = attempt { client.call<InstallationDomains>("POST", "/settings/domains/move/check") } ?: d
+            if (asking is Ask.Change && d.move?.proven == false) d = attempt { client.act<InstallationDomains>("POST", "/settings/domains/move/check") } ?: d
             loadPublishing()
             found = d
             failure = null

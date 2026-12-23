@@ -116,7 +116,7 @@ fun YouPane() {
                     NewPicture.Gone -> client.delete("/me/avatar")
                     is NewPicture.New -> client.upload("PUT", "/me/avatar", picture.data, "image/jpeg")
                 }
-                if (name != null) client.send("PATCH", "/me", mapOf("name" to name))
+                if (name != null) client.send("PATCH", "/me", body = mapOf("name" to name))
                 session.load()
             }
             YouAsk.Password -> PasswordDialog(passkeys.value?.passkeys.orEmpty().isNotEmpty()) {

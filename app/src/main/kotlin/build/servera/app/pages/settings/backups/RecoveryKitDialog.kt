@@ -56,7 +56,7 @@ fun RecoveryKitDialog(savedAt: Instant?, target: StorageTarget?, saved: (Instant
                 add { WorkButton(if (again) "Download Again" else "Download", if (again) Kind.Secondary else Kind.Primary) { get() } }
                 if (has) add {
                     WorkButton("I’ve Saved It", Kind.Primary) {
-                        saved(home.client.call<KitSaved>("POST", "/settings/recovery-key/saved").kitSavedAt)
+                        saved(home.client.act<KitSaved>("POST", "/settings/recovery-key/saved").kitSavedAt)
                         dismiss()
                     }
                 }

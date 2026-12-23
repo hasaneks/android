@@ -157,7 +157,7 @@ private fun DeleteVolumeQuestion(project: ProjectModel, item: CanvasService, vol
     val loses = if (volume.nodeId == null) "Nothing is stored on it yet." else "${item.service.name} starts without what it stored at ${volume.mountPath ?: "its path"}."
     QuestionFrame("Delete $name?", "Delete", "$loses ${back.words}", typing = if (back == WayBack.None) name else null) {
         val id = volume.id ?: return@QuestionFrame
-        home.model.deleting(id) { project.client.send("DELETE", "/services/${item.id}/volumes/$id", project.query) }
+        home.model.deleting(id) { project.client.delete("/services/${item.id}/volumes/$id", project.query) }
         dismiss()
         home.route.settle { it.leavingService() }
         home.model.sayDeleted(id, name, back != WayBack.None, home.toasts)

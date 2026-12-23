@@ -185,7 +185,7 @@ fun LossRow(project: ProjectModel, loss: DataLoss, onCopy: Boolean = false) {
         try {
             // The copy's name says its time as this row does. An installation that names it itself ignores it.
             val body = if (what == "reopen") mapOf("name" to Clocks.restoredName(loss.service, loss.happenedAt)) else emptyMap()
-            project.losses.put(project.client.call("POST", "/losses/${loss.id}/$what", body))
+            project.losses.put(project.client.call("POST", "/losses/${loss.id}/$what", body = body))
             home.scope.launch { home.model.loadNeeds() }
         } catch (e: CancellationException) { throw e
         } catch (e: Exception) {

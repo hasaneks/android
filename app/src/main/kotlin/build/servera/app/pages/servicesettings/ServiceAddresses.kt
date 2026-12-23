@@ -68,7 +68,7 @@ class ServiceAddresses(val settings: ServiceSettings) {
     suspend fun addDomain(body: JSONValue = JSONValue.obj()): ServiceDomain =
         settings.client.call<ServiceDomain, JSONValue>("POST", "${settings.path}/domains", body, settings.query).also(::put)
     suspend fun addPort(body: JSONValue = JSONValue.obj()) = put(settings.client.call<ServicePort, JSONValue>("POST", "${settings.path}/tcp-proxies", body, settings.query))
-    suspend fun requireTLS(port: ServicePort, on: Boolean) = put(settings.client.call<ServicePort, Map<String, Boolean>>("PATCH", "/tcp-proxies/${port.id}", mapOf("requireTls" to on)))
+    suspend fun requireTLS(port: ServicePort, on: Boolean) = put(settings.client.call<ServicePort, Map<String, Boolean>>("PATCH", "/tcp-proxies/${port.id}", body = mapOf("requireTls" to on)))
 }
 
 val LocalAddresses = staticCompositionLocalOf<ServiceAddresses> { error("no addresses") }

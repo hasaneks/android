@@ -71,4 +71,4 @@ data class Publishing(
 /** For the value of a query: everything but letters and digits as its bytes. */
 internal fun escaped(text: String): String = text.toByteArray().joinToString("") { b -> b.toInt().toChar().takeIf { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' }?.toString() ?: "%%%02X".format(b.toInt() and 0xff) }
 
-suspend fun APIClient.publish(choice: Publishing.Choice): Publishing = call("POST", "/settings/publish", listOfNotNull("domain" to choice.name, choice.account?.let { "account" to it }).toMap())
+suspend fun APIClient.publish(choice: Publishing.Choice): Publishing = call("POST", "/settings/publish", body = listOfNotNull("domain" to choice.name, choice.account?.let { "account" to it }).toMap())

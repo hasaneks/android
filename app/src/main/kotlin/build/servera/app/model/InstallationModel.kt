@@ -211,7 +211,7 @@ class InstallationModel(val installation: Installation, val client: APIClient, p
     @Serializable private data class Restored(val notes: List<String>? = null, val starting: Int? = null)
     suspend fun putBack(id: UUID, name: String, toasts: Toasts) {
         try {
-            val answer: Restored = client.call("POST", "/deleted/$id/restore")
+            val answer: Restored = client.act("POST", "/deleted/$id/restore")
             // Deleted once more, by someone else, it is news.
             own -= id
             // What ran starts again, and that takes a while: its page and its card say when it is online.

@@ -78,7 +78,7 @@ fun AlertSettings() {
                     RowMenu("More for ${alert.title}") {
                         MenuItem("Edit…") { edited = EditedAlert(alert) }
                         MenuItem(if (alert.enabled) "Pause" else "Resume") {
-                            home.does { val saved: Alert = settings.client.call("PATCH", "/monitors/${alert.id}", mapOf("enabled" to !alert.enabled)); put { it.with(saved) } }
+                            home.does { val saved: Alert = settings.client.call("PATCH", "/monitors/${alert.id}", body = mapOf("enabled" to !alert.enabled)); put { it.with(saved) } }
                         }
                         MenuSection { MenuItem("Delete", danger = true) { home.does { delete(alert) } } }
                     }

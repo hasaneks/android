@@ -64,7 +64,7 @@ suspend fun arrangeMap(home: InstallationHome, project: ProjectModel) {
     if (look.arranging) return
     look.arranging = true
     try {
-        val answer: Arranged = project.client.call("POST", "/projects/${project.id}/arrange", project.query)
+        val answer: Arranged = project.client.act("POST", "/projects/${project.id}/arrange", project.query)
         project.loadServices()
         look.refit++
         home.toasts.show("Arranged", action = "Put Back") {

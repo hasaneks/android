@@ -1,5 +1,7 @@
 package build.servera.core
 
+import build.servera.core.settings.saveCloudflare
+import build.servera.core.settings.telegram
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -38,6 +40,20 @@ class ClientTest {
         val asked = server.takeRequest()
         assertEquals("/api/v1/nodes/1?q=a%2Bb%20c", asked.target)
         assertEquals("Bearer srv_test", asked.headers["Authorization"])
+    }
+
+    /** What someone typed is sent, never written into the address: that is kept by every log on the way. */
+    @Test fun keepsSecretsOutOfTheAddress() = runBlocking {
+        answer("{}"); answer("{}"); answer("{}"); answer("{}")
+        client.saveCloudflare("cf-secret")
+        client.telegram("123:bot-secret", null)
+        client.send("PATCH", "/git/connections/1", body = mapOf("token" to "git-secret"))
+        client.post("/services/1/deployments", mapOf("environment" to "e"))
+        val (cloudflare, telegram, git, action) = (0 until 4).map { server.takeRequest() }
+        assertEquals(listOf("PUT", "/api/v1/settings/cloudflare", """{"token":"cf-secret"}"""), listOf(cloudflare.method, cloudflare.target, cloudflare.body?.utf8()))
+        assertEquals(listOf("/api/v1/settings/notifications/telegram", """{"botToken":"123:bot-secret"}"""), listOf(telegram.target, telegram.body?.utf8()))
+        assertEquals(listOf("/api/v1/git/connections/1", """{"token":"git-secret"}"""), listOf(git.target, git.body?.utf8()))
+        assertEquals("/api/v1/services/1/deployments?environment=e", action.target)
     }
 
     @Test fun refuses() = runBlocking {

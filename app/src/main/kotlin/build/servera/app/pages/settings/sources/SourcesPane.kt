@@ -135,12 +135,12 @@ fun SourcesPane() {
 
     /** Leaves for GitHub, to choose an account and its repositories for the app there is. */
     suspend fun install() {
-        val link: Link = client.call("POST", "/github/install")
+        val link: Link = client.act("POST", "/github/install")
         known = github?.installations.orEmpty().map { it.id }.toSet()
         asking = null
         open(link.url)
     }
-    suspend fun approve(account: String) { client.send("POST", "/github/approve", mapOf("account" to account)); load() }
+    suspend fun approve(account: String) { client.send("POST", "/github/approve", body = mapOf("account" to account)); load() }
 
     val list = remember(github, servers, registries) { CodeSource.all(github, servers.orEmpty(), registries.orEmpty()) }
     if (!asked) return if (session.user == null) UnknownPerson() else SkeletonRows(3, marks = true)
@@ -276,7 +276,7 @@ private fun WorkspacesDialog(source: CodeSource, workspaces: List<GitHubStatus.W
                 val changed = had.filter { (it.id in on) != CodeSource.mayUse(it.accounts, account) }
                 if (changed.isEmpty()) return@WorkButton dismiss()
                 try {
-                    for (w in changed) client.send("PUT", "/workspaces/${w.id}/github", mapOf("accounts" to CodeSource.accounts(w.accounts, every, account, w.id in on)))
+                    for (w in changed) client.send("PUT", "/workspaces/${w.id}/github", body = mapOf("accounts" to CodeSource.accounts(w.accounts, every, account, w.id in on)))
                     dismiss()
                 } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = e.said }
                 saved()

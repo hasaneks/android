@@ -124,7 +124,7 @@ private fun WebhookRow(project: ProjectModel, webhook: Webhook, gets: String, ad
         if (testing) return
         testing = true
         try {
-            val delivery: Webhook.Delivery = project.client.call("POST", "/webhooks/${webhook.id}/test")
+            val delivery: Webhook.Delivery = project.client.act("POST", "/webhooks/${webhook.id}/test")
             // The list knows by then why it failed, and the row says it.
             reload()
             missed = delivery.error.isNotEmpty()
@@ -139,7 +139,7 @@ private fun WebhookRow(project: ProjectModel, webhook: Webhook, gets: String, ad
         val next = !webhook.enabled
         wanted = next
         try {
-            project.client.send("PATCH", "/webhooks/${webhook.id}", mapOf("enabled" to next))
+            project.client.send("PATCH", "/webhooks/${webhook.id}", body = mapOf("enabled" to next))
             reload()
         } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) } finally { wanted = null }
     }

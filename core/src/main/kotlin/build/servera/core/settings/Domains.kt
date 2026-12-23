@@ -179,4 +179,4 @@ data class Cloudflare(val connected: Boolean = false, val zones: List<String> = 
     }
 }
 
-suspend fun APIClient.saveCloudflare(token: String): Cloudflare = call("PUT", "/settings/cloudflare", mapOf("token" to token.trim()))
+suspend fun APIClient.saveCloudflare(token: String): Cloudflare = call("PUT", "/settings/cloudflare", body = mapOf("token" to token.trim()))

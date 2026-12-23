@@ -59,7 +59,7 @@ class PreviewsModel(private val project: ProjectModel) {
 
     /** Lets a fork's pull request run at the commit that was shown, never "whatever is newest" (ADR 0059). */
     suspend fun approve(request: Previews.Request) {
-        previews = project.client.call("POST", "$path/${request.id}/approve", mapOf("sha" to request.headSha))
+        previews = project.client.call("POST", "$path/${request.id}/approve", body = mapOf("sha" to request.headSha))
         project.load()
     }
 }

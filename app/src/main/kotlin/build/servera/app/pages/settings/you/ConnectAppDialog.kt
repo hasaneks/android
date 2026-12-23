@@ -55,7 +55,7 @@ fun ConnectAppDialog(before: Set<UUID>, arrived: (AccountDevice) -> Unit) {
 
     suspend fun make() {
         failure = null
-        try { code = proof.run { client.call("POST", "/account/devices/pairing") } }
+        try { code = proof.run { client.act("POST", "/account/devices/pairing") } }
         catch (e: CancellationException) { currentCoroutineContext().ensureActive(); failure = APIError(0, "The code needs your password.") }
         catch (e: Exception) { failure = e }
     }

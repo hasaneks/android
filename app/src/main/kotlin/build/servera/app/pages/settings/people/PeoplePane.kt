@@ -104,7 +104,7 @@ private fun PeopleList(workspace: Me.Workspace) {
     WhileSeen(workspace.id) { load() }
     ReadsAgain { session.load(); load() }
 
-    fun give(role: String, member: Member) = home.act { try { client.send("PATCH", "$path/members/${member.userId}", mapOf("role" to role)) } finally { load() } }
+    fun give(role: String, member: Member) = home.act { try { client.send("PATCH", "$path/members/${member.userId}", body = mapOf("role" to role)) } finally { load() } }
     fun withdraw(invite: Invite) = home.act { try { client.delete("$path/invites/${invite.id}") } finally { load() } }
     fun again(invite: Invite) = home.act {
         renewing = invite.id
@@ -226,7 +226,7 @@ private fun WorkspaceRows(workspace: Me.Workspace) {
                 NewPicture.Gone -> home.client.delete("$path/logo")
                 is NewPicture.New -> home.client.upload("PUT", "$path/logo", picture.data, "image/png")
             }
-            if (name != null) home.client.send("PATCH", path, mapOf("name" to name))
+            if (name != null) home.client.send("PATCH", path, body = mapOf("name" to name))
             session.load()
         }
     }

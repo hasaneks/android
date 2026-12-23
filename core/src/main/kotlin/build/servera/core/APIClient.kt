@@ -102,6 +102,8 @@ object Http {
     }
 }
 
+private const val EITHER = "Say which it is: body = … for what is sent, act() or post() for a query."
+
 /**
  * Servera's API (`/api/v1`), as one installation answers it. The contract is the OpenAPI document each
  * release publishes; this client reads only what the app shows.
@@ -111,8 +113,18 @@ class APIClient(val server: String, val token: String?, private val http: OkHttp
         decode(serializer<T>(), ask("GET", path, query))
 
     /** A call with no body whose answer is read: an action that returns what it made. */
-    suspend inline fun <reified T> call(method: String, path: String, query: Map<String, String> = emptyMap()): T =
+    suspend inline fun <reified T> act(method: String, path: String, query: Map<String, String> = emptyMap()): T =
         decode(serializer<T>(), ask(method, path, query))
+
+    // A map of strings could be meant as either. Taken for the query, it would write a password into the address,
+    // where every log on the way keeps it: so nobody may leave it open.
+    @Deprecated(EITHER, level = DeprecationLevel.ERROR)
+    @Suppress("unused", "UNUSED_PARAMETER")
+    suspend fun <T> call(method: String, path: String, either: Map<String, String>): T = error(EITHER)
+
+    @Deprecated(EITHER, level = DeprecationLevel.ERROR)
+    @Suppress("unused", "UNUSED_PARAMETER")
+    suspend fun send(method: String, path: String, either: Map<String, String>): Unit = error(EITHER)
 
     /** Any call with a JSON body and a JSON answer. */
     suspend inline fun <reified T, reified B> call(method: String, path: String, body: B, query: Map<String, String> = emptyMap()): T =
@@ -124,11 +136,12 @@ class APIClient(val server: String, val token: String?, private val http: OkHttp
     }
 
     /** A call with no body whose answer the caller does not need (a DELETE, an action). */
-    suspend fun send(method: String, path: String, query: Map<String, String> = emptyMap()) { ask(method, path, query) }
+    suspend fun send(method: String, path: String) { ask(method, path) }
 
-    suspend fun post(path: String, query: Map<String, String> = emptyMap()) = send("POST", path, query)
+    /** An action: what it is about is in its address. `query` is never a place for what someone typed. */
+    suspend fun post(path: String, query: Map<String, String> = emptyMap()) { ask("POST", path, query) }
     suspend fun put(path: String) = send("PUT", path)
-    suspend fun delete(path: String) = send("DELETE", path)
+    suspend fun delete(path: String, query: Map<String, String> = emptyMap()) { ask("DELETE", path, query) }
 
     /** The answer as it came, for a page that reads it itself. */
     suspend fun raw(path: String, query: Map<String, String> = emptyMap()): Answer = ask("GET", path, query)

@@ -87,7 +87,7 @@ private fun SetUpTwoStep(done: (List<String>) -> Unit) {
 
     suspend fun start() {
         starting = null
-        try { setup = proof.run { home.client.call("POST", "/me/two-step/setup") } }
+        try { setup = proof.run { home.client.act("POST", "/me/two-step/setup") } }
         catch (e: CancellationException) { currentCoroutineContext().ensureActive(); dismiss() }
         catch (e: Exception) { starting = e }
     }
@@ -96,7 +96,7 @@ private fun SetUpTwoStep(done: (List<String>) -> Unit) {
         if (digits.length != 6 || enabling) return
         enabling = true
         refused = null
-        try { done(proof.run { home.client.call<RecoveryCodes, Map<String, String>>("POST", "/me/two-step/enable", mapOf("code" to digits)) }.recoveryCodes) }
+        try { done(proof.run { home.client.call<RecoveryCodes, Map<String, String>>("POST", "/me/two-step/enable", body = mapOf("code" to digits)) }.recoveryCodes) }
         catch (e: CancellationException) { throw e } catch (e: Exception) { refused = e } finally { enabling = false }
     }
     LaunchedEffect(Unit) { if (setup == null) start() }

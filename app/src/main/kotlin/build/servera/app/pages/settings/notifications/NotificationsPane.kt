@@ -141,7 +141,7 @@ private fun ChannelRow(channel: Channel, scope: ChannelScope, modifier: Modifier
         home.act {
             try {
                 // The list knows by then why it failed, and the row says it.
-                delivered = home.client.call<CheckResult>("POST", "$path/test").error.isEmpty()
+                delivered = home.client.act<CheckResult>("POST", "$path/test").error.isEmpty()
             } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) } finally { testing = false }
             reload()
             delay(2400)
@@ -161,7 +161,7 @@ private fun ChannelRow(channel: Channel, scope: ChannelScope, modifier: Modifier
         RowMenu("More for ${channel.name}") {
             MenuItem("Send a Test", enabled = channel.enabled && !testing) { test() }
             MenuItem("Edit…") { ask(Ask.Edit(channel)) }
-            MenuItem(if (channel.enabled) "Pause" else "Resume") { home.act { home.client.send("PATCH", path, mapOf("enabled" to !channel.enabled)); reload() } }
+            MenuItem(if (channel.enabled) "Pause" else "Resume") { home.act { home.client.send("PATCH", path, body = mapOf("enabled" to !channel.enabled)); reload() } }
             MenuSection { MenuItem("Delete…", danger = true) { ask(Ask.Delete(channel)) } }
         }
     }

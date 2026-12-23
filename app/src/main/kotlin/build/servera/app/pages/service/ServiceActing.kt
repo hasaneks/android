@@ -91,7 +91,7 @@ suspend fun ProjectModel.perform(action: ServiceAction, item: CanvasService, rou
         }
         ServiceAction.Deploy -> {
             if (!OwnerCheck.confirm("Deploy $name")) return
-            began(client.call<Deployment>("POST", "$path/deployments", query), item)
+            began(client.act<Deployment>("POST", "$path/deployments", query), item)
         }
         ServiceAction.Redeploy, ServiceAction.Start -> {
             val deployment = item.deployment ?: item.failed ?: return
@@ -179,9 +179,9 @@ suspend fun ProjectModel.act(act: DeployAct, deployment: Deployment?, item: Canv
 }
 
 /** Deploys the newest of it. Whoever calls has asked the phone's owner. */
-suspend fun ProjectModel.begin(item: CanvasService): Deployment = shown(client.call("POST", "/services/${item.id}/deployments", query), item)
+suspend fun ProjectModel.begin(item: CanvasService): Deployment = shown(client.act("POST", "/services/${item.id}/deployments", query), item)
 
-private suspend fun ProjectModel.again(deployment: Deployment, how: Map<String, String>): Deployment = client.call("POST", "/deployments/${deployment.id}/redeploy", how)
+private suspend fun ProjectModel.again(deployment: Deployment, how: Map<String, String>): Deployment = client.act("POST", "/deployments/${deployment.id}/redeploy", how)
 
 private suspend fun ProjectModel.shown(deployment: Deployment, item: CanvasService): Deployment {
     began(deployment, item)

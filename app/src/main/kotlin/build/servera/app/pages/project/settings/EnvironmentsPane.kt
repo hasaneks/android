@@ -95,7 +95,7 @@ private fun BuildLogs(project: ProjectModel, on: Boolean, admin: Boolean) {
     suspend fun set(next: Boolean) {
         wanted = next
         try {
-            project.client.send("PATCH", "/projects/${project.id}", mapOf("githubBuildLogs" to next))
+            project.client.send("PATCH", "/projects/${project.id}", body = mapOf("githubBuildLogs" to next))
             project.load()
         } finally { wanted = null }
     }

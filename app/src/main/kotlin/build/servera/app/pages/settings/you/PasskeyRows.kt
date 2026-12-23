@@ -91,7 +91,7 @@ private fun RenamePasskey(key: AccountPasskeys.Passkey, changed: suspend () -> U
             WorkButton("Rename", Kind.Primary) {
                 if (typed == key.name) return@WorkButton dismiss()
                 try {
-                    client.send("PATCH", "/account/passkeys/${key.id}", mapOf("name" to typed))
+                    client.send("PATCH", "/account/passkeys/${key.id}", body = mapOf("name" to typed))
                     dismiss()
                 } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = e.said; return@WorkButton }
                 changed()

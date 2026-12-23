@@ -94,7 +94,7 @@ class RestoringTest {
                 server.enqueue(broken)
                 server.enqueue(MockResponse(body = "{}"))
                 client.raw("/warm")
-                val error = try { client.send("POST", "/backups/b1/restore", mapOf("wait" to "false")); null } catch (e: IOException) { e }
+                val error = try { client.post("/backups/b1/restore", mapOf("wait" to "false")); null } catch (e: IOException) { e }
                 assertTrue("$error", error != null && Restoring.isCut(error))
                 assertEquals(2, server.requestCount)
                 assertEquals("/api/v1/warm", server.takeRequest().target)

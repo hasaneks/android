@@ -230,7 +230,7 @@ class BackupKeeper(subject: BackupSubject, private val home: InstallationHome) {
     suspend fun test() {
         if (testing) return
         testAsked = TestAsked(Instant.now(), null)
-        try { project.client.call<TestBegun>("POST", "$path/backups/drills", query).id?.let { testAsked = TestAsked(Instant.now(), it) }
+        try { project.client.act<TestBegun>("POST", "$path/backups/drills", query).id?.let { testAsked = TestAsked(Instant.now(), it) }
         } catch (e: CancellationException) { throw e } catch (e: Exception) {
             testAsked = null
             // Somebody else's runs already.
@@ -255,7 +255,7 @@ class BackupKeeper(subject: BackupSubject, private val home: InstallationHome) {
     private val once by lazy { Restoring.once(project.client) }
     private val unwaited = query + ("wait" to "false")
 
-    fun restore(backup: KeptBackup, subject: BackupSubject) = bring("backup", backup.createdAt, subject, { once.call("POST", "/backups/${backup.id}/restore", mapOf("wait" to "false")) }) {
+    fun restore(backup: KeptBackup, subject: BackupSubject) = bring("backup", backup.createdAt, subject, { once.act("POST", "/backups/${backup.id}/restore", mapOf("wait" to "false")) }) {
         home.toasts.show("${subject.name} is back to ${BackupTime.inSentence(backup.createdAt)}")
     }
 

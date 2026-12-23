@@ -110,7 +110,7 @@ suspend fun APIClient.approval(id: UUID): Approval = get("/approvals/$id")
 suspend fun APIClient.approvals(): List<Approval> = get("/approvals")
 
 /** A no also takes back a yes that was not used. */
-suspend fun APIClient.answer(id: UUID, allow: Boolean): Approval = call("POST", "/approvals/$id/${if (allow) "allow" else "refuse"}")
+suspend fun APIClient.answer(id: UUID, allow: Boolean): Approval = act("POST", "/approvals/$id/${if (allow) "allow" else "refuse"}")
 
 /** The notifications that ask for a yes, which are taken away once nobody waits for the answer. */
 object ApprovalNotices {

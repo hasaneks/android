@@ -95,7 +95,7 @@ private fun InvitationDialog(invitation: Me.Invitation) {
         answering = true
         try {
             if (join) {
-                val accepted: Accepted = home.client.call("POST", "/me/invites/${invitation.id}/accept")
+                val accepted: Accepted = home.client.act("POST", "/me/invites/${invitation.id}/accept")
                 home.session.load()
                 home.session.workspaceID = accepted.workspaceId
                 home.model.load()

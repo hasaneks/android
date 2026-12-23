@@ -130,7 +130,7 @@ private class BucketModel(val project: ProjectModel, val id: UUID, private val h
         asking = true
         home.scope.launch {
             try {
-                project.client.call<Deployment>("POST", "/services/$id/deployments", project.query)
+                project.client.act<Deployment>("POST", "/services/$id/deployments", project.query)
                 // Its state is the one before this until it is read again.
                 project.loadServices()
                 asked = true
@@ -344,7 +344,7 @@ fun BucketSettingsPage(project: ProjectModel, item: CanvasService) {
         "Reset the Keys of ${item.service.name}?", "Reset", { asks = false },
         "The keys it has now stop working at once. The services here that use it are deployed again with the new ones; anything elsewhere needs them from you.",
     ) {
-        val answer = try { project.client.call<NewKeys>("POST", "${bucket.path}/credentials", project.query) } catch (e: CancellationException) { throw e } catch (e: Exception) { refused = e.words; null }
+        val answer = try { project.client.act<NewKeys>("POST", "${bucket.path}/credentials", project.query) } catch (e: CancellationException) { throw e } catch (e: Exception) { refused = e.words; null }
         if (answer != null) {
             refused = null
             bucket.load()

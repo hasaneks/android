@@ -60,7 +60,7 @@ class AddMaker(
     // Databases, buckets and templates deploy themselves.
     suspend fun database(database: AddDatabase, version: String?) = put(database.name) { AddFilled(add(listOf(AddNewService(database.name, template = database.key, version = version)), it)) }
     suspend fun bucket() = put("storage") { AddFilled(add(listOf(AddNewService("Bucket", template = "bucket")), it)) }
-    suspend fun template(template: AddTemplate) = put(template.name) { deploying(client.call("POST", "/projects/${it.project}/stacks/${template.key}"), it) }
+    suspend fun template(template: AddTemplate) = put(template.name) { deploying(client.act("POST", "/projects/${it.project}/stacks/${template.key}"), it) }
     suspend fun compose(name: String, content: String) = put(name) { deploying(client.call("POST", "/projects/${it.project}/compose", body = mapOf("content" to content)), it) }
 
     /** An empty service in a project; at home, an empty project. */
@@ -144,7 +144,7 @@ class AddMaker(
         var deployment: UUID? = null
         var failure: Exception? = null
         for ((i, service) in made.withIndex()) try {
-            val begun: Begun = client.call("POST", "/services/${service.id}/deployments", at.query)
+            val begun: Begun = client.act("POST", "/services/${service.id}/deployments", at.query)
             if (i == 0 && place == ServicePlace.Deployments) deployment = begun.id
         } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = failure ?: e }
         failure?.let { fail("${if (made.size == 1) made[0].name ?: "It" else "Everything"} was created, but could not be deployed: ${it.words}") }

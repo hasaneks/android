@@ -181,7 +181,7 @@ private val botToken = Regex("""\d{3,20}:[A-Za-z0-9_-]{20,}""")
 fun isBotToken(text: String): Boolean = botToken.matches(text)
 
 suspend fun APIClient.telegram(token: String, channel: String?): TelegramLookup =
-    call("POST", "/settings/notifications/telegram", if (token.isEmpty()) mapOf("channelId" to channel.orEmpty()) else mapOf("botToken" to token))
+    call("POST", "/settings/notifications/telegram", body = if (token.isEmpty()) mapOf("channelId" to channel.orEmpty()) else mapOf("botToken" to token))
 
 /** A Slack app that does nothing but post here: made from this, it asks for the channel by itself. */
 val slackApp: String = "https://api.slack.com/apps?new_app=1&manifest_json=" + escaped(

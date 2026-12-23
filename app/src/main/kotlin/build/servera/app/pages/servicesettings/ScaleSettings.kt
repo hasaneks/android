@@ -165,7 +165,7 @@ private fun ScaleMove(server: ServerChoice, from: String, deployed: Boolean, ref
     val router = if (server.isBehindRouter) " ${server.name} is behind a router: while it is off, ${settings.name} is down, and it does not move by itself." else ""
     QuestionFrame(if (deployed) "Move ${settings.name} to ${server.name}?" else "Run ${settings.name} on ${server.name}?", if (deployed) "Move" else "Choose", what + router, danger = false) {
         try {
-            settings.client.send("POST", "${settings.path}/move", mapOf("nodeId" to server.id.toString()), settings.query)
+            settings.client.send("POST", "${settings.path}/move", body = mapOf("nodeId" to server.id.toString()), settings.query)
             // Nothing is deployed that could show where it went.
             if (!deployed) settings.home.toasts.show("${settings.name} will run on ${server.name}")
             settings.project.loadServices()

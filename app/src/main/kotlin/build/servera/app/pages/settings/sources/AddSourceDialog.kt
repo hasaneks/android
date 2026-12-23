@@ -170,7 +170,7 @@ fun ReplaceToken(server: GitConnection, saved: suspend () -> Unit) {
         {
             WorkButton("Replace", Kind.Primary) {
                 failure = null
-                try { client.send("PATCH", "/git/connections/${server.id}", mapOf("token" to token.trim())) }
+                try { client.send("PATCH", "/git/connections/${server.id}", body = mapOf("token" to token.trim())) }
                 catch (e: CancellationException) { throw e } catch (e: Exception) {
                     // An installation from before this could be done.
                     failure = if (e is APIError && e.status in listOf(404, 405)) "This Servera cannot replace a token yet. Update it, or remove the server and add it again." else (e as Throwable).said

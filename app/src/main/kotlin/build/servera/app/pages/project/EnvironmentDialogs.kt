@@ -74,7 +74,7 @@ fun RenameEnvironmentDialog(project: ProjectModel, environment: EnvironmentInfo,
         WorkButton("Rename", Kind.Primary) {
             if (name.trim() == environment.name) return@WorkButton dismiss()
             try {
-                project.client.send("PATCH", "/projects/${project.id}/environments/${environment.id}", mapOf("name" to name.trim().take(60)))
+                project.client.send("PATCH", "/projects/${project.id}/environments/${environment.id}", body = mapOf("name" to name.trim().take(60)))
                 project.load()
                 dismiss()
                 renamed()

@@ -92,7 +92,7 @@ fun AgentsPane() {
         before = null
     }
     suspend fun end(key: AccountKey) = try { for (token in key.tokens) client.delete("/tokens/${token.id}") } finally { load() }
-    suspend fun asks(key: AccountKey, first: Boolean) = try { for (token in key.tokens) client.send("PATCH", "/tokens/${token.id}", mapOf("asks" to first)) } finally { load() }
+    suspend fun asks(key: AccountKey, first: Boolean) = try { for (token in key.tokens) client.send("PATCH", "/tokens/${token.id}", body = mapOf("asks" to first)) } finally { load() }
 
     @Composable fun row(key: AccountKey) {
         val state = key.state()

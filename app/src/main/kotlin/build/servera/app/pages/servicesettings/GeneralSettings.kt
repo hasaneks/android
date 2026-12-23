@@ -55,7 +55,7 @@ import kotlinx.serialization.Serializable
 fun NameSetting() {
     val settings = LocalSettings.current
     SettingField("Name", settings.name, check = { if (it.isEmpty()) "It needs a name." else if (it.length > 64) "Use at most 64 letters." else null }, keys = Keys.Name, modifier = Modifier.anchored("name")) { name ->
-        settings.client.send("PATCH", settings.path, mapOf("name" to name))
+        settings.client.send("PATCH", settings.path, body = mapOf("name" to name))
         settings.project.loadServices()
     }
 }
@@ -101,7 +101,7 @@ fun IconSetting() {
             Text(logo.name, Step.Body, ink = Inks.Fg, lines = 1)
         }) { logo ->
             if (logo.icon == now?.icon.orEmpty()) return@SearchList
-            settings.client.send("PATCH", settings.path, mapOf("icon" to logo.icon))
+            settings.client.send("PATCH", settings.path, body = mapOf("icon" to logo.icon))
             settings.project.loadServices()
         }
     }
