@@ -16,9 +16,11 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -53,15 +55,17 @@ import androidx.core.content.edit
 import build.servera.app.frame.Cards
 import build.servera.app.frame.ProjectLogo
 import build.servera.app.frame.card
-import build.servera.app.frame.mayAdd
 import build.servera.app.model.FrameDialog
 import build.servera.app.model.LocalHome
-import build.servera.app.model.LocalPlace
 import build.servera.app.model.Store
+import build.servera.app.pages.add.ADD_HEIGHT
+import build.servera.app.pages.add.AddSurface
+import build.servera.app.pages.add.mayAddTo
 import build.servera.core.ProjectNote
 import build.servera.core.ProjectSummary
 import build.servera.core.held
 import build.servera.design.Button
+import build.servera.design.Corner
 import build.servera.design.Dot
 import build.servera.design.Icons
 import build.servera.design.Inks
@@ -74,7 +78,6 @@ import build.servera.design.Motion
 import build.servera.design.PageError
 import build.servera.design.PageWidth
 import build.servera.design.Refreshes
-import build.servera.design.Scale
 import build.servera.design.Semibold
 import build.servera.design.Skeleton
 import build.servera.design.Step
@@ -239,12 +242,12 @@ private fun Star() {
 fun FirstApp(workspace: String?) {
     val home = LocalHome.current
     val wide = LocalWide.current
-    val adds = mayAdd(LocalPlace.current, home.session, home.model)
-    Column(Modifier.fillMaxWidth().padding(vertical = if (wide) 160.dp else 120.dp), Arrangement.spacedBy(if (wide) 32.dp else 24.dp), Alignment.CenterHorizontally) {
+    val adds = mayAddTo(null, home)
+    Column(Modifier.fillMaxWidth().padding(vertical = if (adds) 0.dp else if (wide) 160.dp else 120.dp), Arrangement.spacedBy(if (wide) 32.dp else 24.dp), Alignment.CenterHorizontally) {
         Text(
             workspace?.let { "Nothing in $it yet" } ?: if (adds) "Put your first app online" else "No projects yet",
             if (wide) Step.Display else Step.Heading, Semibold, Inks.Fg, align = TextAlign.Center, header = true,
         )
-        if (adds) Button("Add", Kind.Primary, Scale.Tall, Icons.Plus) { home.route.add() }
+        if (adds) Box(Modifier.widthIn(max = 640.dp).fillMaxWidth().height(ADD_HEIGHT).onPane(Corner.Dialog)) { AddSurface(null) }
     }
 }
