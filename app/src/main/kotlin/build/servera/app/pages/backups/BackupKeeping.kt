@@ -157,5 +157,5 @@ private fun CopiesElsewhere(project: ProjectModel, recovery: RecoveryState?) {
         target == null -> "None"
         LocalWide.current -> "${target.name}, encrypted"
         else -> target.short
-    }) { home.route.openSettings(SettingsPane.Backups) }
+    }, onClick = { home.route.openSettings(SettingsPane.Backups) })
 }

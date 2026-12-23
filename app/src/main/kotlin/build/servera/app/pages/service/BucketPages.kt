@@ -291,7 +291,7 @@ private fun BucketBackup(bucket: BucketModel, name: String, info: BucketInfo, ba
     val would = info.emptied || info.unfinished
     val back = mend != BucketWords.Mend.Restore && backup.kept > 0
     Pane {
-        if (!backup.elsewhere && home.session.isAdmin && words.problem == null) PaneRow("Backup", value = words.value) { home.route.openSettings(SettingsPane.Backups) }
+        if (!backup.elsewhere && home.session.isAdmin && words.problem == null) PaneRow("Backup", value = words.value, onClick = { home.route.openSettings(SettingsPane.Backups) })
         else PaneRow("Backup", note = words.problem, tone = Tone.Danger, value = if (words.busy) null else words.value, whole = true, trail = if (words.busy) { {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) { Spinner(); Text(words.value.orEmpty(), Step.Body, ink = Inks.FgMuted) }
         } } else if (home.session.administers(bucket.project) && backup.elsewhere) { {

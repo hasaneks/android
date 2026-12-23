@@ -199,7 +199,7 @@ fun FunctionRequests(project: ProjectModel, item: CanvasService) {
     val now = now(Duration.ofSeconds(10))
     Pane {
         val error = read.lastError
-        if (!error.isNullOrEmpty()) PaneRow("Its last start failed", lead = { Dot(Tone.Danger) }, note = ownWords(error) ?: error.asSentence, tone = Tone.Danger) { home.route.openService(item.id, ServicePlace.Logs) }
+        if (!error.isNullOrEmpty()) PaneRow("Its last start failed", lead = { Dot(Tone.Danger) }, note = ownWords(error) ?: error.asSentence, tone = Tone.Danger, onClick = { home.route.openService(item.id, ServicePlace.Logs) })
         for (row in shown) key(row.key) { RequestRow(project, item, row, now) }
         if (rows.size > shown.size) OlderRow("Show ${rows.size - shown.size} More") { all = true }
         if (rows.isEmpty()) EmptyRow("No recent requests") {

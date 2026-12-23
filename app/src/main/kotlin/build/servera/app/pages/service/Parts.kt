@@ -64,12 +64,11 @@ import build.servera.design.pressRow
 /** The first of these that is not wider than its room; the last one whatever its width. */
 @Composable
 fun FirstFit(modifier: Modifier = Modifier, vararg ways: @Composable () -> Unit) = SubcomposeLayout(modifier) { room ->
-    var chosen = ways.lastIndex
-    for (i in 0 until ways.lastIndex) {
-        val wants = subcompose(i, ways[i]).maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) } ?: 0
-        if (wants <= room.maxWidth) { chosen = i; break }
+    // A way is composed once: it is asked for its width, and measured only if it fits.
+    val fitting = (0 until ways.lastIndex).firstNotNullOfOrNull { i ->
+        subcompose(i, ways[i]).takeIf { way -> (way.maxOfOrNull { it.maxIntrinsicWidth(Constraints.Infinity) } ?: 0) <= room.maxWidth }
     }
-    val parts = subcompose(chosen, ways[chosen]).map { it.measure(room.copy(minHeight = 0)) }
+    val parts = (fitting ?: subcompose(ways.lastIndex, ways.last())).map { it.measure(room.copy(minHeight = 0)) }
     layout(parts.maxOfOrNull { it.width } ?: 0, parts.maxOfOrNull { it.height } ?: 0) { parts.forEach { it.place(0, 0) } }
 }
 

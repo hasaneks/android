@@ -99,7 +99,7 @@ private fun VolumeSettings(project: ProjectModel, item: CanvasService, volume: V
         Groups {
             Pane {
                 PaneRow("Mounted at") { SelectionContainer { Text(volume.mountPath.orEmpty(), Step.Body, ink = Inks.FgMuted, mono = true, lines = 1, overflow = TextOverflow.MiddleEllipsis) } }
-                PaneRow("Service", value = item.service.name) { home.route.openService(item.id) }
+                PaneRow("Service", value = item.service.name, onClick = { home.route.openService(item.id) })
                 PaneRow("Server") {
                     if (move != null) {
                         val to = servers.firstOrNull { it.id == move.nodeId }?.name ?: "another server"
