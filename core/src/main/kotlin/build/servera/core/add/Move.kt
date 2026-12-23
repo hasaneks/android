@@ -1,5 +1,7 @@
 package build.servera.core.add
 
+import build.servera.core.APIClient
+import build.servera.core.APIError
 import build.servera.core.CanvasService
 import build.servera.core.DomainSummary
 import build.servera.core.Format
@@ -233,4 +235,21 @@ data class SwitchPlan(
             return if (minutes <= 1) "about a minute" else if (minutes < 90) "about $minutes minutes" else "about ${(minutes / 60.0).roundToInt()} hours"
         }
     }
+}
+
+/** What a move is asked for and told. Every change answers with the whole move; `query` names the environment in view. */
+class MoveCalls(private val client: APIClient, project: UUID, private val query: Map<String, String>) {
+    private val path = "/projects/$project/migration"
+
+    @Serializable private data class Token(val serviceId: Id? = null, val token: String? = null)
+    @Serializable private data class Begin(val pause: Boolean, val hashes: Map<String, String>, val token: String?)
+
+    /** Null where nothing was moved. */
+    suspend fun read(): Migration? = try { client.get(path) } catch (e: APIError) { if (e.status == 404) null else throw e }
+    /** One database, or all of them. */
+    suspend fun copy(service: UUID?, token: String?): Migration = client.call("POST", "$path/copy", Token(service, token), query)
+    suspend fun moveBack(token: String?): Migration = client.call("POST", "$path/move-back", Token(token = token), query)
+    suspend fun finish(): Migration = client.call("POST", "$path/finish", Token(), query)
+    suspend fun plan(): SwitchPlan = client.get("$path/cutover", query)
+    suspend fun begin(plan: SwitchPlan, pause: Boolean, token: String?): Migration = client.call("POST", "$path/cutover", Begin(pause, plan.reviewed, token), query)
 }
