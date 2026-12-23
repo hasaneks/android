@@ -2,7 +2,6 @@ package build.servera.core.glance
 
 import build.servera.core.APIClient
 import build.servera.core.APIError
-import build.servera.core.Format
 import build.servera.core.Installation
 import build.servera.core.NeedsList
 import build.servera.core.ProjectSummary
@@ -13,7 +12,6 @@ import build.servera.core.attempt
 import build.servera.core.isDemo
 import java.io.IOException
 import java.net.URLEncoder
-import java.time.Instant
 import java.util.UUID
 
 /**
@@ -57,10 +55,6 @@ data class Glance(
             State.Needs -> if (count == 1) listOfNotNull(needs.firstOrNull()?.reason, needs.firstOrNull()?.place).filter { it.isNotEmpty() } else needs.take(2).map { it.title }
             State.Unknown, State.NotConnected -> listOfNotNull(why)
         }
-
-    /** The same some time later, when nothing newer came: what was true then is not claimed any more. */
-    fun stale(since: Instant): Glance =
-        if (state != State.Fine && state != State.Needs) this else Glance(State.Unknown, installation, name, why = "Last seen at ${Format.time(since, seconds = false)}")
 
     /** Opens what it speaks of: the one thing, or the list. */
     val link: String get() = needs.firstOrNull()?.takeIf { state == State.Needs && count == 1 }?.let(::link) ?: link(if (state == State.Needs) "&show=state" else "")

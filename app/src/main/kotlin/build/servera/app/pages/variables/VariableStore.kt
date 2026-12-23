@@ -290,13 +290,6 @@ class VariableStore(
         if (back == null) home.toasts.show(words) else home.toasts.show(words, action = "Put Back") { tries { edit(back) } }
     }
 
-    /** Text that was pasted anywhere on the page; false when it is not a .env file. */
-    fun paste(text: String): Boolean {
-        if (list == null) return false
-        paste(Dotenv.pasted(text) ?: return false)
-        return true
-    }
-
     fun paste(env: Dotenv.Parsed) {
         val list = list ?: return
         val set = list.news(env.values)
