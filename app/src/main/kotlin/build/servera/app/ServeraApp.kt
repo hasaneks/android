@@ -1,5 +1,7 @@
 package build.servera.app
 
+import java.io.File
+import kotlin.concurrent.thread
 import android.app.Application
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
@@ -16,6 +18,8 @@ class ServeraApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Store.open(this)
+        // A folder that was being sent when the system ended the app: nothing sends it any more.
+        thread { File(cacheDir, "folders").deleteRecursively() }
         val network = getSystemService(ConnectivityManager::class.java)
         Unread.isOffline = { network.getNetworkCapabilities(network.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) != true }
     }
