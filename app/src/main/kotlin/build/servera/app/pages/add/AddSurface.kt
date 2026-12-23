@@ -91,7 +91,7 @@ fun AddSurface(project: ProjectModel?, start: String = "", modifier: Modifier = 
     val route = home.route
     val context = LocalContext.current
     // A phone that is folded or turned makes the page anew: what was begun goes on there.
-    val place = "add ${if (route.place.page != null) "page" else if (route.adding != null) "over" else "in ${project?.id}"}"
+    val place = if (route.place.page != null) "add page" else if (route.adding != null) overPlace(project) else "add in ${project?.id}"
     val finished = rememberUpdatedState(done)
     val add = remember(home, place) { route.work(place) { AddModel(project, home).apply { begin(start) } } }
     add.done = { route.work.remove(place); finished.value() }

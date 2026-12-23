@@ -68,12 +68,15 @@ fun AddField(add: AddModel, view: AddView, leave: () -> Unit, modifier: Modifier
     val keyboard = LocalSoftwareKeyboardController.current
     val step = if (LocalWide.current) Step.Title else Step.Subtitle
     // A file stands in the field as what it is.
-    val shown = add.frame.file?.let { val lines = it.trim().lines().size; "A Compose file of $lines ${if (lines == 1) "line" else "lines"}" } ?: add.frame.text
+    fun standing() = add.frame.file?.let { val lines = it.trim().lines().size; "A Compose file of $lines ${if (lines == 1) "line" else "lines"}" } ?: add.frame.text
+    val shown = standing()
     var held by remember { mutableStateOf(TextFieldValue(shown, TextRange(shown.length))) }
     if (held.text != shown) held = TextFieldValue(shown, TextRange(shown.length))
     LaunchedEffect(add.focuses) { if (add.focuses > 0) { runCatching { focus.requestFocus() }; keyboard?.show() } }
 
     fun write(now: TextFieldValue) {
+        // Two letters can come between two pictures: what stands there is asked for, not remembered.
+        val shown = standing()
         val lines = pasted(shown, now.text)
         when {
             lines != null -> if (add.frame.file == null) add.paste(lines.first, lines.second, lines.third) else add.paste(lines.first)
