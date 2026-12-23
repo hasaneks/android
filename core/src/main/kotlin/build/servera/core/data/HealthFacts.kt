@@ -2,11 +2,10 @@ package build.servera.core.data
 
 import build.servera.core.Format
 import build.servera.core.servers.natural
-import build.servera.core.service.upper
 import java.time.Instant
 
 /** One line of the numbers. */
-data class HealthFact(val name: String, val value: String? = null, /** What the number means. */ val hint: String? = null, val opens: DataPlace.Listing? = null)
+data class HealthFact(val name: String, val value: String? = null, val opens: DataPlace.Listing? = null)
 
 /** Tables, queries or commands with all their numbers. */
 class HealthTable private constructor(val columns: List<GridColumn>, /** The order it opens in. */ val sort: DataSort, val rows: List<Line>) {
@@ -53,7 +52,7 @@ val DBHealth.facts: List<HealthFact> get() = when (this) {
         HealthFact("Tables", "${Format.count(tables.size)} · ${Format.bytes(databaseBytes)}", opens = if (tables.isEmpty()) null else DataPlace.Listing.Tables),
     )
     is DBHealth.Engine -> listOf(HealthFact(if (engine == "mongo") "Collections" else "Tables", "${Format.count(objects.size)} · ${Format.bytes(sizeBytes)}", opens = if (objects.isEmpty()) null else DataPlace.Listing.Tables)) +
-        numbers.filter { it.label !in said }.map { HealthFact(it.label, it.value, it.hint?.let(::upper)) }
+        numbers.filter { it.label !in said }.map { HealthFact(it.label, it.value) }
     is DBHealth.Redis -> redis(info)
 }
 
@@ -73,15 +72,14 @@ private fun redis(info: Map<String, Map<String, String>>): List<HealthFact> {
     val used = n("memory", "used_memory")
     val most = n("memory", "maxmemory")
     val saved = n("persistence", "rdb_last_save_time")
-    val policy = info["memory"]?.get("maxmemory_policy").orEmpty()
     val appends = info["persistence"]?.get("aof_enabled") == "1"
     val databases = info["keyspace"].orEmpty().toSortedMap()
     return buildList {
-        add(if (most > 0) HealthFact("Memory", "${Format.bytes(used)} of ${Format.bytes(most)}", if (policy == "noeviction") "At the limit new writes fail (noeviction)" else "At the limit keys are evicted ($policy)") else HealthFact("Memory", Format.bytes(used)))
+        add(if (most > 0) HealthFact("Memory", "${Format.bytes(used)} of ${Format.bytes(most)}") else HealthFact("Memory", Format.bytes(used)))
         if (databases.size > 1) databases.forEach { (name, line) -> add(keys("Keys in $name", numbers(line))) } else add(keys("Keys", numbers(databases.values.firstOrNull().orEmpty())))
         add(HealthFact("Commands", "${Format.count(n("stats", "instantaneous_ops_per_sec").toLong())}/s", opens = if (info["commandstats"] == null) null else DataPlace.Listing.Commands))
         add(HealthFact("Last snapshot", if (saved > 0) Format.ago(Instant.ofEpochSecond(saved.toLong())) else "Never"))
-        add(HealthFact("Append-only file", if (appends) "On" else "Off", if (appends) "Every write is kept" else "After a crash it goes back to the last snapshot"))
+        add(HealthFact("Append-only file", if (appends) "On" else "Off"))
     }
 }
 

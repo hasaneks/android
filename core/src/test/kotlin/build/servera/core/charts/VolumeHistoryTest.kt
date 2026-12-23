@@ -1,10 +1,11 @@
 package build.servera.core.charts
 
+import build.servera.core.backups.BackupTime
+import java.time.LocalDateTime
+import java.time.ZoneId
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
-import java.time.LocalDateTime
-import java.time.ZoneId
 
 class VolumeHistoryTest {
     private val noon = LocalDateTime.of(2026, 6, 10, 12, 0).atZone(ZoneId.systemDefault()).toInstant()
@@ -23,7 +24,7 @@ class VolumeHistoryTest {
         assertEquals("No change since today,\u00a014:00", late.grew(null, noon))
         // A step may begin before the volume was made.
         assertEquals("No change since today,\u00a014:20", late.grew(noon.plusSeconds(8400), noon))
-        assertEquals("9\u00a0June,\u00a012:00", VolumeHistory.inSentence(noon.minusSeconds(86_400), noon.plusSeconds(86_400)))
-        assertEquals("yesterday,\u00a012:00", VolumeHistory.inSentence(noon.minusSeconds(86_400), noon))
+        assertEquals("9\u00a0June,\u00a012:00", BackupTime.inSentence(noon.minusSeconds(86_400), noon.plusSeconds(86_400)))
+        assertEquals("yesterday,\u00a012:00", BackupTime.inSentence(noon.minusSeconds(86_400), noon))
     }
 }

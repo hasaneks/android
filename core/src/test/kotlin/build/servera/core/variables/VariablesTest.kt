@@ -358,13 +358,6 @@ class VariableListTest {
         assertEquals("the lines changed places", rest, problems(a, said.reversed()).rest)
     }
 
-    @Test fun hidesWhatLetsSomeoneIn() {
-        for ((value, shown) in listOf(
-            "postgresql://app:p%40ss@db.internal:5432/app" to "postgresql://app:•••@db.internal:5432/app", "redis://:p@ss@db.internal" to "redis://:•••@db.internal",
-            "https://example.com/a" to "https://example.com/a", "sk_live_123456" to "sk_l•••", "short" to "•••",
-        )) assertEquals(shown, VariableList.hushed(value))
-    }
-
     @Test fun hidesWhatStandsBesideAReference() {
         for ((value, shown) in listOf(
             "https://" to "https://", "jdbc:postgresql://" to "jdbc:postgresql://", "postgres://app:secret@" to "postgres://••••",

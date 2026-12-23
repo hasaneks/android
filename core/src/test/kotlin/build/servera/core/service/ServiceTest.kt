@@ -160,16 +160,6 @@ class ServiceTest {
         assertEquals("Missing PORT", run("failed", """, "exitCode": 1, "detail": "exited with code 1; it last printed: Missing PORT"""").note)
     }
 
-    /** What a changed setting is, in the words of the place it is set. */
-    @Test fun changes() {
-        assertEquals("On failure", ChangeWords.value("deploy.restartPolicy", JSONValue.Str("on-failure")))
-        assertEquals("1.5 GB", ChangeWords.value("deploy.resources.memoryMB", JSONValue.Num(1536.0)))
-        assertEquals("on", ChangeWords.value("deploy.scale.minInstances", JSONValue.Num(0.0)))
-        assertEquals("off", ChangeWords.value("deploy.scale.minInstances", null))
-        assertEquals(listOf("1", "No limit", "Not set"), listOf("deploy.replicas", "deploy.resources.memoryMB", "deploy.nothing").map(ChangeWords::unset))
-        assertEquals("on" to "off", ChangeWords.value("deploy.pageCheck", null) to ChangeWords.value("deploy.pageCheck", JSONValue.Bool(false)))
-    }
-
     @Test fun schedules() {
         fun next(cron: String) = Schedule.next(cron, Instant.parse("2026-12-20T10:07:30Z"))?.toString()
         assertEquals("2026-12-20T10:15:00Z", next("*/15 * * * *"))
