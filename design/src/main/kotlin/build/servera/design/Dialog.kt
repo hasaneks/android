@@ -5,23 +5,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -48,7 +40,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -63,6 +54,8 @@ enum class DialogSize(val width: Dp) { Small(440.dp), Medium(480.dp), Large(600.
 
 /** Closes the dialog this is in. */
 val LocalDismiss = compositionLocalOf<() -> Unit> { {} }
+/** The dialog scrolls as a whole. In one that does not, a part of it does: `ScrollsWithin`. */
+internal val LocalScrolls = compositionLocalOf { true }
 /** The dialog stays while it works. */
 val LocalLocked = compositionLocalOf { false }
 
@@ -95,7 +88,7 @@ fun Dialog(onClose: () -> Unit, size: DialogSize = DialogSize.Medium, locked: Bo
     }
     @Composable fun inside(leave: () -> Unit, scroll: Boolean) = On(Ground.Over) {
         CompositionLocalProvider(
-            LocalNotePlace provides place, LocalSaysNotes provides says, LocalReturns provides returns, LocalLocked provides locked,
+            LocalNotePlace provides place, LocalSaysNotes provides says, LocalReturns provides returns, LocalLocked provides locked, LocalScrolls provides scrolls,
             LocalDismiss provides { if (!held) leave() },
         ) {
             Column((if (scroll && scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
@@ -163,12 +156,20 @@ fun DialogFrame(
                 }
                 if (closes && wayOut.count == 0) IconButton(Icons.X, "Close", 20.dp, enabled = !locked, modifier = Modifier.offset(x = 8.dp, y = (-6).dp)) { dismiss() }
             }
-            if (content != null) Column(Modifier.fillMaxWidth().padding(top = 20.dp), content = content)
+            if (content != null) Column((if (LocalScrolls.current) Modifier else Modifier.weight(1f, fill = false)).fillMaxWidth().padding(top = 20.dp), content = content)
             DialogNotes(Modifier.padding(top = 16.dp))
             if (actions.isNotEmpty()) DialogActions(actions, Modifier.padding(top = 24.dp))
         }
     }
 }
+
+/**
+ * A long list in a dialog with `scrolls = false`: it takes the room that is left and scrolls in it, so the title
+ * and the buttons stay in view. In a dialog that scrolls as a whole it is a plain column.
+ */
+@Composable
+fun ColumnScope.ScrollsWithin(modifier: Modifier = Modifier, arrangement: Arrangement.Vertical = Arrangement.Top, content: @Composable ColumnScope.() -> Unit) =
+    Column((if (LocalScrolls.current) Modifier else Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())).then(modifier).fillMaxWidth(), arrangement, content = content)
 
 /** The buttons at the end of a dialog: in a row at the right, or on a phone one under the other with the main one first. */
 @Composable

@@ -4,13 +4,11 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -27,6 +25,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,10 +47,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -96,8 +97,12 @@ private fun Typed(
     LaunchedEffect(asked) { if (asked > 0) runCatching { focus.requestFocus() } }
     if (focusesFirst) LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     val one = lines.last == 1
+    // A text that is put in shape as it is typed, as a code that gets its dash, keeps the caret behind what was typed last.
+    var held by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
+    val shown = if (held.text == text) held else TextFieldValue(text, TextRange(if (held.selection.end == held.text.length) text.length else held.selection.end.coerceAtMost(text.length)))
+    SideEffect { held = shown }
     BasicTextField(
-        text, { onChange(it); wants?.forget() },
+        shown, { next -> held = next; if (next.text != text) { onChange(next.text); wants?.forget() } },
         modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { focused = it.isFocused }.semantics { contentDescription = label },
         enabled = enabled, textStyle = type(Step.Body, mono = mono, color = Inks.Fg.color), keyboardOptions = options,
         keyboardActions = KeyboardActions(onDone = { if (submit != null) submit() else if (returns != null) returns.press() else defaultKeyboardAction(ImeAction.Done) }, onSearch = { submit?.invoke() }, onGo = { submit?.invoke() }, onSend = { submit?.invoke() }),

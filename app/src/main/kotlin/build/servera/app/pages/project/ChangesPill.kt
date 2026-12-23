@@ -63,10 +63,11 @@ import build.servera.design.Spinner
 import build.servera.design.Step
 import build.servera.design.Text
 import build.servera.design.glass
+import build.servera.design.largeType
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 /**
  * Saved, not live yet (docs/design.md, "Changes"): one pill at the foot, in the same place on the map and in a
@@ -158,7 +159,7 @@ fun ChangesPill(project: ProjectModel, only: UUID? = null, modifier: Modifier = 
             }
         }
     }
-    if (reviewing) Dialog({ reviewing = false }, DialogSize.Large) { ReviewChanges(project, only, ::arrive) }
+    if (reviewing) Dialog({ reviewing = false }, DialogSize.Large, scrolls = largeType) { ReviewChanges(project, only, ::arrive) }
 }
 
 /**

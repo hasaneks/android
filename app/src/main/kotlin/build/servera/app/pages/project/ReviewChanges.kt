@@ -60,6 +60,7 @@ import build.servera.design.LocalFills
 import build.servera.design.LocalWide
 import build.servera.design.PageError
 import build.servera.design.Scale
+import build.servera.design.ScrollsWithin
 import build.servera.design.Semibold
 import build.servera.design.Skeleton
 import build.servera.design.Step
@@ -68,9 +69,9 @@ import build.servera.design.TickMark
 import build.servera.design.WorkButton
 import build.servera.design.largeType
 import build.servera.design.pressRow
+import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import java.util.UUID
 
 /**
  * What waits for a deploy, change by change (ADR 0056): what runs now and what will, who made it and when. One
@@ -159,7 +160,7 @@ fun ReviewChanges(project: ProjectModel, only: UUID? = null, deployed: () -> Uni
         val choosing = everyone.size > 1 && mayDeploy
         val column = mayDeploy && shown.undos.isNotEmpty()
         val choose = { id: UUID -> { on: Boolean -> out = if (on) out - id else out + id } }
-        Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(28.dp)) {
+        ScrollsWithin(arrangement = Arrangement.spacedBy(28.dp)) {
             for (part in shown.services) key(part.id) {
                 ReviewPart(
                     part.name.takeIf { only == null }, part.changes, Review.author(part.changes), if (choosing) part.id !in out else null, choose(part.id), column,
