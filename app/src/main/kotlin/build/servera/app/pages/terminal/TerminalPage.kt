@@ -57,6 +57,7 @@ import build.servera.design.Icons
 import build.servera.design.Inks
 import build.servera.design.Kind
 import build.servera.design.LocalPageInsets
+import build.servera.design.LocalTight
 import build.servera.design.LocalWide
 import build.servera.design.Medium
 import build.servera.design.MenuButton
@@ -100,6 +101,8 @@ fun TerminalPage(project: ProjectModel, item: CanvasService) {
     val environment = project.environmentID
     val opens = may && deployment != null
     val insets = LocalPageInsets.current
+    // The bar has the way back there already, and stands over this corner.
+    val tight = LocalTight.current
     val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     OwnFoot(true)
 
@@ -108,8 +111,8 @@ fun TerminalPage(project: ProjectModel, item: CanvasService) {
         if (count > 1) TerminalReplicas(item, project.client, replica) { sessions.replicas[item.id] = it }
     }
     Column(Modifier.fillMaxSize().background(Inks.Bg.color).padding(top = insets.calculateTopPadding(), bottom = if (typing) 0.dp else insets.calculateBottomPadding()).imePadding()) {
-        if (wide) Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 24.dp, top = 12.dp, bottom = 12.dp).heightIn(min = Size.Button), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
-            IconButton(Icons.ChevronLeft, "Back") { home.route.farther() }
+        if (wide) Row(Modifier.fillMaxWidth().padding(start = if (tight) 60.dp else 14.dp, end = 24.dp, top = 12.dp, bottom = 12.dp).heightIn(min = Size.Button), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+            if (!tight) IconButton(Icons.ChevronLeft, "Back") { home.route.farther() }
             Text("Terminal", Step.Subtitle, Semibold, Inks.Fg, Modifier.weight(1f), header = true)
             if (opens) choices()
         } else if (opens && (client != null || count > 1)) Row(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) { choices() }

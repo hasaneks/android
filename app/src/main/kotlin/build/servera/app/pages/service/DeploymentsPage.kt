@@ -178,8 +178,8 @@ fun DeploymentsPage(project: ProjectModel, item: CanvasService) {
     PutBackQuestion(project, item, asking, { asking = null }, model::begin)
 
     val rows = model.rows
-    if (rows == null) return Page { Loaded(rows, model.failure, model::load, { SkeletonRows(5) }) {} }
-    if (rows.isEmpty()) return Page { Pane { NoDeployments(project, item, model::begin) } }
+    if (rows == null) return Refreshes(model::load) { Page { Loaded(rows, model.failure, model::load, { SkeletonRows(5) }) {} } }
+    if (rows.isEmpty()) return Refreshes(model::load) { Page { Pane { NoDeployments(project, item, model::begin) } } }
 
     val lead = rows.firstOrNull { it.status == DeploymentStatus.Active || it.status == DeploymentStatus.Crashed } ?: rows.first()
     // The same image or commit again, by another person or in another way: that tells the rows apart.

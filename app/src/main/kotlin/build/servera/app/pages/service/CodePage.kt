@@ -451,7 +451,7 @@ private fun CodeName(title: String, from: String?, taken: List<String>, name: (S
 private fun TheirsDialog(paths: List<String>, theirs: List<FnFile>, mine: List<FnFile>, choose: (theirs: Boolean) -> Unit) {
     fun text(files: List<FnFile>, path: String) = files.firstOrNull { it.path == path }?.content.orEmpty()
     DialogFrame("Changed Meanwhile", "Somebody saved this code while you wrote. Red is theirs, green is yours.", actions = listOf(
-        { DialogButton("Use Theirs", leaves = true) { choose(true) } }, { DialogButton("Keep Mine", Kind.Primary) { choose(false) } },
+        { DialogButton("Use Theirs") { choose(true) } }, { DialogButton("Keep Mine", Kind.Primary) { choose(false) } },
     )) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
             for (path in paths) Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
