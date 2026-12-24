@@ -63,7 +63,7 @@ look service-settings '/projects/storefront?service=api&tab=settings'
 look database '/projects/storefront?service=postgres'
 look data '/projects/storefront?service=postgres&tab=data'
 look database-backups '/projects/storefront?service=postgres&tab=backups'
-look health '/projects/storefront?view=health'
+look health '/projects/storefront/health'
 look add /projects/storefront light add
 look search /projects light search
 # The sheet under a finger, with the keyboard open: how high it stands, and that it does not tremble.
