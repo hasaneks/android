@@ -27,4 +27,4 @@ jobs:
           java-version: 21
           cache: gradle
       - if: steps.code.outputs.here
-        run: ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug
+        run: ./gradlew --no-daemon assembleDebug :core:test testDebugUnitTest lintDebug
