@@ -133,7 +133,7 @@ fun SearchLayer(close: () -> Unit) {
         var waits by remember { mutableStateOf<SearchLine.Lead?>(null) }
         Dialog({ close(); waits?.let(::follow) }, scrolls = false) {
             val dismiss = LocalDismiss.current
-            Box(Modifier.fillMaxHeight(0.96f)) { SearchContent(search, dismiss) { lead -> if (lead is SearchLine.Lead.To) follow(lead) else waits = lead; dismiss() } }
+            Box(Modifier.fillMaxHeight()) { SearchContent(search, dismiss) { lead -> if (lead is SearchLine.Lead.To) follow(lead) else waits = lead; dismiss() } }
         }
     }
 }
@@ -177,7 +177,8 @@ private fun SearchContent(search: SearchModel, leave: () -> Unit, choose: (Searc
     Column(Modifier.fillMaxSize()) {
         SearchField(search, leave) { search.current?.let(::take) }
         Hairline(Modifier.alpha(if (list.canScrollBackward) 1f else 0f))
-        Rows(search, list, Modifier.weight(1f).aboveKeyboard(), ::take)
+        // The sheet of a phone stands on the keyboard by itself.
+        Rows(search, list, Modifier.weight(1f).then(if (LocalWide.current) Modifier.aboveKeyboard() else Modifier), ::take)
     }
 }
 
