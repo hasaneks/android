@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Until the app's code is here there is nothing to build.
+      - id: code
+        run: if [ -f gradlew ]; then echo "here=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.code.outputs.here
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - if: steps.code.outputs.here
+        run: ./gradlew --no-daemon assembleDebug testDebugUnitTest lintDebug

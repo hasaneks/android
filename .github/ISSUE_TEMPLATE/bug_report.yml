@@ -1,0 +1,25 @@
+name: Bug report
+description: Something in the Android app does not work
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. Leave out secrets and private data.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      placeholder: Pixel 9, Android 16
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Version of the app and of Servera
+      description: Servera's is under Settings → Updates.
+    validations:
+      required: true

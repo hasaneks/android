@@ -1,0 +1,24 @@
+# Build output
+.gradle/
+build/
+# The package name, build.servera.app, begins with it.
+!**/src/**/build/
+*.apk
+*.aab
+.cxx/
+.externalNativeBuild/
+
+# This machine only
+local.properties
+.idea/
+*.iml
+.kotlin/
+.DS_Store
+captures/
+
+# Never in the repository: signing keys and service files
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+service-account*.json
