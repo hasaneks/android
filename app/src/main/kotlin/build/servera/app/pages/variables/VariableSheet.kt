@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -90,7 +91,7 @@ fun VariableSheet(store: VariableStore, of: SheetOf) {
         }
         return true
     }
-    remember(name, value) {
+    DisposableEffect(name, value) {
         name.onChange = { asked = false; error = null; VariableStore.splitTyped(name, value) }
         name.onEnter = { value.focus() }
         // Return on what was only looked at closes it.
@@ -100,6 +101,7 @@ fun VariableSheet(store: VariableStore, of: SheetOf) {
             name.onPaste = { paste(it, name.text.isEmpty()) }
             value.onPaste = { name.text.isEmpty() && value.text.isEmpty() && paste(it, true) }
         }
+        onDispose { }
     }
     // Looked at and left: it is not in the open when the app comes back.
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { if (of.key != null && !changed()) dismiss() }

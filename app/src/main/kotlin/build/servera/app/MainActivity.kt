@@ -2,6 +2,7 @@ package build.servera.app
 
 import android.content.Intent
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -45,7 +46,7 @@ class MainActivity : FragmentActivity() {
             DisposableEffect(dark) {
                 val style = if (dark) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 enableEdgeToEdge(style, style)
-                window.isNavigationBarContrastEnforced = false
+                if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
                 onDispose { }
             }
             ServeraTheme(dark) { CompositionLocalProvider(LocalApp provides app) { Root(app) } }
