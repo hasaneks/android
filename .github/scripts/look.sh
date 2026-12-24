@@ -66,6 +66,17 @@ look database-backups '/projects/storefront?service=postgres&tab=backups'
 look health '/projects/storefront?view=health'
 look add /projects/storefront light add
 look search /projects light search
+# The sheet under a finger, with the keyboard open: how high it stands, and that it does not tremble.
+adb shell settings put secure show_ime_with_hard_keyboard 1
+look search-keyboard /projects light search
+adb shell screenrecord --time-limit 9 /sdcard/search.mp4 &
+sleep 2
+adb shell input swipe 540 700 540 1000 2500
+sleep 1
+adb shell input swipe 540 1200 540 700 1500
+wait
+adb pull /sdcard/search.mp4 pictures/search.mp4
+adb shell settings put secure show_ime_with_hard_keyboard 0
 look state /projects light state
 look servers /servers
 look settings /settings

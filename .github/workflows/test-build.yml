@@ -1,14 +1,14 @@
 name: Test build
 
-# Builds a pull request for a try on a phone, and looks at it on an emulator first. Started by hand, once
+# Builds a pull request or a branch for a try on a phone, and looks at it on an emulator first. Started by hand, once
 # somebody has read the code. It has no secrets, and nothing it makes is kept for another run.
 on:
   workflow_dispatch:
     inputs:
-      pr:
-        description: The number of the pull request
+      ref:
+        description: What to build, such as refs/pull/1/head or a branch
         required: true
-        type: number
+        type: string
 
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: refs/pull/${{ inputs.pr }}/head
+          ref: ${{ inputs.ref }}
           persist-credentials: false
       - uses: actions/setup-java@v4
         with:
