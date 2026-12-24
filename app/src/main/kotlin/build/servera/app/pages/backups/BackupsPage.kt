@@ -27,7 +27,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -297,9 +296,8 @@ private fun BackupList(
     restore: (KeptBackup) -> Unit, whyNot: (KeptBackup) -> String?, delete: (KeptBackup) -> Unit,
 ) {
     val home = LocalHome.current
-    val context = LocalContext.current
     val saver = remember(subject.project) { subject.project.keep("backup file") { BackupSaver(subject.project, home) } }
-    val place = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { saver.save(it, context) }
+    val place = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { saver.save(it) }
     var shown by remember(keeper) { mutableIntStateOf(5) }
     val own = state.list.filter { it.own }
     val newest = own.firstOrNull { !it.running }

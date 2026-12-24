@@ -1,13 +1,10 @@
 package build.servera.app.push
 
 import android.content.Context
-import android.content.pm.ServiceInfo
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.content.edit
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
-import androidx.work.ForegroundInfo
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
@@ -48,13 +45,13 @@ class DeployFollower(context: Context, params: WorkerParameters) : CoroutineWork
     private val begun = Instant.ofEpochMilli(inputData.getLong("begun", System.currentTimeMillis()))
     private val tag = "deploy-$id"
 
-    override suspend fun getForegroundInfo() = foreground("queued")
+    override suspend fun getForegroundInfo() = info(note(service, link, begun, "queued", null).build())
 
     override suspend fun doWork(): Result {
         val app = (applicationContext as ServeraApp).model
         val installation = app.installations.firstOrNull { it.id == uuidOrNull(inputData.getString("installation")) } ?: return Result.success()
         val deployment = inputData.getString("deployment") ?: return Result.success()
-        setForeground(foreground(inputData.getString("phase") ?: "queued"))
+        goes(inputData.getString("phase") ?: "queued")
         val client = withContext(Dispatchers.IO) { installation.client() }
         var shown = ""
         while (true) {
@@ -67,7 +64,7 @@ class DeployFollower(context: Context, params: WorkerParameters) : CoroutineWork
                         .setTimeoutAfter((if (live) Duration.ofMinutes(10) else Duration.ofMinutes(30)).toMillis()).build())
                     return Result.success()
                 }
-                if (phase != shown) { shown = phase; setForeground(foreground(phase)) }
+                if (phase != shown) { shown = phase; goes(phase) }
             } catch (e: CancellationException) { throw e } catch (e: APIError) {
                 // Deleted, or this phone may no longer ask.
                 if (e.status in setOf(401, 403, 404)) return Result.success()
@@ -80,14 +77,9 @@ class DeployFollower(context: Context, params: WorkerParameters) : CoroutineWork
         return Result.success()
     }
 
-    private fun foreground(phase: String): ForegroundInfo {
-        val note = note(service, link, begun, phase, null).build()
-        return if (Build.VERSION.SDK_INT >= 29) ForegroundInfo(NOTE, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else ForegroundInfo(NOTE, note)
-    }
+    private suspend fun goes(phase: String) = inFront(note(service, link, begun, phase, null).build())
 
     companion object {
-        private const val NOTE = 77
-
         /** Follows a deployment this phone has just begun. The first time, the phone asks whether Servera may notify. */
         suspend fun start(deployment: Deployment, of: Service, project: ProjectModel) {
             val installation = project.installation

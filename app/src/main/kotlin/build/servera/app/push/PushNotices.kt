@@ -53,6 +53,7 @@ object PushNotices {
         Question("questions", "Questions of agents", NotificationManager.IMPORTANCE_HIGH),
         News("news", "News", NotificationManager.IMPORTANCE_LOW),
         Deploy("deploys", "Deploys you start", NotificationManager.IMPORTANCE_LOW),
+        Download("downloads", "Downloads", NotificationManager.IMPORTANCE_LOW),
     }
 
     private fun channel(of: Channel): String {
@@ -95,6 +96,7 @@ object PushNotices {
     fun clear(installation: UUID) = manager.activeNotifications.forEach { if (it.tag?.startsWith("$installation/") == true) manager.cancel(it.tag, it.id) }
 
     internal fun deploy(link: String): NotificationCompat.Builder = builder(Channel.Deploy, link)
+    internal fun download(link: String): NotificationCompat.Builder = builder(Channel.Download, link)
 
     private fun builder(channel: Channel, link: String) = NotificationCompat.Builder(context, channel(channel))
         .setSmallIcon(R.drawable.ic_notification).setAutoCancel(true).setVisibility(NotificationCompat.VISIBILITY_PRIVATE)

@@ -1,9 +1,6 @@
 package build.servera.app.pages.backups
 
-import android.content.Context
 import android.net.Uri
-import android.provider.DocumentsContract
-import android.provider.OpenableColumns
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -51,7 +48,6 @@ import java.time.Instant
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -406,31 +402,18 @@ class BackupSaver(private val project: ProjectModel, private val home: Installat
     private fun path(id: String) = "/backups/$id/download"
 
     /** The place was chosen, or not. The file goes there as it comes: it can be larger than the memory. */
-    fun save(uri: Uri?, context: Context) {
+    fun save(uri: Uri?) {
         val id = backup
-        val files = context.applicationContext.contentResolver
         if (uri == null) { backup = null; return }
-        fun remove() { runCatching { DocumentsContract.deleteDocument(files, uri) } }
         // Nobody knows any more what was to go there.
-        if (id == null) return remove()
+        if (id == null) return BackupDownloader.remove(uri)
         home.scope.launch {
             try {
-                val name = withContext(Dispatchers.IO) {
-                    files.openOutputStream(uri, "wt").use { out -> BackupFile.download(project.client, path(id), progress = { share = (it * 100).toInt() }) { bytes, count -> out!!.write(bytes, 0, count) } }
-                    files.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }
-                }
+                val name = BackupDownloader.download(uri, path(id), project.installation, project.id) { share = it }
                 home.toasts.show("${name ?: "The backup"} saved")
-            } catch (e: Exception) {
-                // Half a backup is none.
-                withContext(NonCancellable + Dispatchers.IO) { remove() }
-                if (e is CancellationException) throw e
-                fail(e)
-            } finally { backup = null }
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e.message ?: "The backup was not downloaded.") } finally { backup = null }
         }
     }
 
-    private fun fail(e: Exception) = home.toasts.fail(
-        if (e is APIError && (e.status == 404 || e.status == 405)) "This installation cannot send its backups yet. Update Servera first." else "The backup was not downloaded: ${BackupReason.of(e.said)}",
-    )
+    private fun fail(e: Exception) = home.toasts.fail(BackupDownloader.words(e))
 }
-
