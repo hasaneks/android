@@ -1,0 +1,26 @@
+package build.servera.app
+
+import java.io.File
+import kotlin.concurrent.thread
+import android.app.Application
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import build.servera.app.model.AppModel
+import build.servera.app.model.Store
+import build.servera.app.push.PushRegistry
+import build.servera.app.widget.StatusLook
+import build.servera.core.Unread
+
+class ServeraApp : Application() {
+    /** Made with the first page, not with the process: a widget or a notification needs none of it. */
+    val model: AppModel by lazy { AppModel().apply { changed = { StatusLook.now(this@ServeraApp) }; leaving = { PushRegistry.drop(it.id) } } }
+
+    override fun onCreate() {
+        super.onCreate()
+        Store.open(this)
+        // A folder that was being sent when the system ended the app: nothing sends it any more.
+        thread { File(cacheDir, "folders").deleteRecursively() }
+        val network = getSystemService(ConnectivityManager::class.java)
+        Unread.isOffline = { network.getNetworkCapabilities(network.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) != true }
+    }
+}
