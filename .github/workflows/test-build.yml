@@ -1,0 +1,69 @@
+name: Test build
+
+# Builds a pull request for a try on a phone, and looks at it on an emulator first. Started by hand, once
+# somebody has read the code. It has no secrets, and nothing it makes is kept for another run.
+on:
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: The number of the pull request
+        required: true
+        type: number
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ inputs.pr }}/head
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: git log -1 --format='%H %s'
+      - run: ./gradlew --no-daemon :app:assembleRelease :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: app/build/outputs/apk/*/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  look:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk
+      - name: Start an emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+          tools=$ANDROID_HOME/cmdline-tools/latest/bin
+          image='system-images;android-35;google_apis;x86_64'
+          yes | "$tools/sdkmanager" --install "$image" emulator platform-tools >/dev/null
+          echo no | "$tools/avdmanager" create avd -n look -k "$image" -d pixel_7
+          nohup "$ANDROID_HOME/emulator/emulator" -avd look -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >emulator.log 2>&1 &
+          timeout 600 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+      - run: PATH="$ANDROID_HOME/platform-tools:$PATH" .github/scripts/look.sh
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pictures
+          path: |
+            pictures
+            emulator.log
+          retention-days: 14
