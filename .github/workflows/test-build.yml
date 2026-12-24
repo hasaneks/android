@@ -39,6 +39,9 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # avdmanager and the emulator look in different places otherwise.
+      ANDROID_AVD_HOME: /home/runner/.android/avd
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,9 +58,10 @@ jobs:
           tools=$ANDROID_HOME/cmdline-tools/latest/bin
           image='system-images;android-35;google_apis;x86_64'
           yes | "$tools/sdkmanager" --install "$image" emulator platform-tools >/dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$tools/avdmanager" create avd -n look -k "$image" -d pixel_7
           nohup "$ANDROID_HOME/emulator/emulator" -avd look -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >emulator.log 2>&1 &
-          timeout 600 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
+          timeout 300 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
       - run: PATH="$ANDROID_HOME/platform-tools:$PATH" .github/scripts/look.sh
       - if: always()
         uses: actions/upload-artifact@v4
