@@ -34,6 +34,8 @@ android {
         compose = true
         buildConfig = true
     }
+    // The tests read the merged manifest: what the libraries add to it is part of the app.
+    testOptions { unitTests { isIncludeAndroidResources = true } }
     packaging { resources.excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/{AL2.0,LGPL2.1}") }
 }
 

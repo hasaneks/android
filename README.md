@@ -18,6 +18,9 @@ Every place in the app has an address, the same as on the iPhone:
 servera://open?installation=<id>&project=<id>&environment=<id>&service=<id>&tab=deployments&deployment=<id>
 ```
 
+The code reader is Google's ML Kit, which reads on the phone;
+the part of it that reports usage to Google is taken out in the manifest, and a test keeps it out.
+
 **Try the Demo** on the first screen opens a sample installation that is answered from inside the app.
 
 ## Notifications
