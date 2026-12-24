@@ -42,6 +42,9 @@ data class Glance(
         val line: String? get() = listOfNotNull(reason, place).filter { it.isNotEmpty() }.joinToString(" · ").ifEmpty { null }
     }
 
+    /** It got no answer, or none that could be read. */
+    val silent: Boolean get() = state == State.Unknown && why == SILENT
+
     /** What was seen too long ago to be claimed any more. */
     fun stale(since: Instant): Glance =
         if (state != State.Fine && state != State.Needs) this
@@ -73,6 +76,7 @@ data class Glance(
     private fun link(more: String) = "servera://open" + (installation?.let { "?installation=$it$more" } ?: "")
 
     companion object {
+        private const val SILENT = "Servera does not answer"
         val demo = listOf("All 9 services online", "All 4 addresses answer", "Newest backup 2 hr ago", "Every disk has room")
 
         fun of(list: NeedsList, installation: UUID?, name: String?) = Glance(
@@ -99,7 +103,7 @@ data class Glance(
                 when {
                     refused == 401 -> signedOut
                     down != null -> Glance(if (down.isEmpty()) State.Fine else State.Needs, shown.id, name, down.size, down.map { Need("${it.name} is down", null, null, true, "/projects/${it.id}") })
-                    else -> Glance(State.Unknown, shown.id, name, why = "Servera does not answer")
+                    else -> Glance(State.Unknown, shown.id, name, why = SILENT)
                 }
             }
         }

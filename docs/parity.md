@@ -135,9 +135,9 @@ the modules; everything else is in `app`.
 
 | Swift | Kotlin | State |
 | --- | --- | --- |
-| AppModel | model/AppModel, core Installation | ported. Without what concerns This Mac |
+| AppModel | model/AppModel, core Installation, Pairing | differs: a pairing that broke off after its code was used goes on with another try, and an installation whose token cannot be opened at a start is kept for the next. Without what concerns This Mac |
 | Demo | core Demo | ported |
-| DeployActivities | push/DeployFollower | differs: the phone asks (core/push FollowPace) and says it in a notification, for up to an hour; no Live Activity |
+| DeployActivities | push/DeployFollower | differs: the phone asks (core/push FollowPace) and says it in a notification of its own, for up to an hour; no Live Activity |
 | Destination | core Installation | ported |
 | LiveChanges | model/LiveChanges | ported |
 | MoveProgress | core/servicesettings Scale | ported |
@@ -333,7 +333,7 @@ the modules; everything else is in `app`.
 | BackupKeeping | pages/backups/BackupKeeping | ported |
 | BackupMoments | core/backups BackupMoments | ported |
 | BackupReasons | core/backups BackupReasons | ported |
-| BackupSaver | pages/backups/BackupKeeper, core/backups BackupDownload | ported |
+| BackupSaver | pages/backups/BackupKeeper, BackupDownloader, core/backups BackupDownload | differs: goes on while the app is away, in a notification |
 | BackupWords | core/backups Backups, Protection, StorageProblem, core/service Schedule | ported |
 | BackupsPage | pages/backups/BackupsPage | ported |
 | BucketPages | pages/service/BucketPages, core/service Bucket | ported |
@@ -634,7 +634,7 @@ the modules; everything else is in `app`.
 | Glance | core/glance Glance, Seen | ported |
 | ServeraWidgets | widget/StatusWidget | ported |
 | StatusView | widget/StatusWidget | differs: no sizes for the lock screen |
-| StatusWidget | widget/StatusWidget | differs: also shows when it last looked, as some phones stop whatever could mark it as old |
+| StatusWidget | widget/StatusWidget, core/glance Look | differs: also shows when it last looked, as some phones stop whatever could mark it as old. Asks again before it says that nobody answers, and keeps the last look while the phone has no network |
 | WidgetGallery |  | not on Android: for the App Store's pictures only |
 
 ### ServeraNotifications

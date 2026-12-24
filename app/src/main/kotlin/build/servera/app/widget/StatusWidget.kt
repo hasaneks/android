@@ -46,9 +46,11 @@ import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -64,7 +66,9 @@ import build.servera.core.Format
 import build.servera.core.Installation
 import build.servera.core.Json
 import build.servera.core.Tone
+import build.servera.core.Unread
 import build.servera.core.glance.Glance
+import build.servera.core.glance.Look
 import build.servera.core.glance.Seen
 import build.servera.design.Ground
 import build.servera.design.Ink
@@ -121,6 +125,8 @@ class StatusLook(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val app = app(applicationContext)
         if (inputData.getBoolean(ASKS, true) && (!inputData.getBoolean(RESTS, false) || kept(app.current)?.due(Instant.now()) != false)) look(app)
         stand(app)
+        // Without a network it looks as soon as there is one, instead of a quarter of an hour later.
+        if (Unread.isOffline() && !inputData.getBoolean(WAITED, false)) whenOnline(applicationContext)
         StatusWidget().updateAll(applicationContext)
         return Result.success()
     }
@@ -131,6 +137,8 @@ class StatusLook(context: Context, params: WorkerParameters) : CoroutineWorker(c
         /** Whether the work asks the installation, and whether it leaves out a look that is not due. */
         private const val ASKS = "asks"
         private const val RESTS = "rests"
+        /** It waited for a network. */
+        private const val WAITED = "waited"
 
         /** What the widget says, and when that was seen; no time where it says so itself or there was nothing to see. */
         class Standing(val glance: Glance, val at: Instant?)
@@ -151,7 +159,10 @@ class StatusLook(context: Context, params: WorkerParameters) : CoroutineWorker(c
         suspend fun look(app: AppModel): Seen {
             val shown = app.current
             val token = withContext(Dispatchers.IO) { shown?.let { Vault.token(it.id) } }
-            val seen = Seen(Glance.load(shown, app.installations.size > 1, token), Instant.now())
+            val kept = kept(shown)
+            val seen = Look.take(kept) { Glance.load(shown, app.installations.size > 1, token) }
+            // Nothing new was seen: the time and the alarm of the last look go on.
+            if (seen === kept) return seen
             withContext(Dispatchers.Main) {
                 // It may have been unpaired meanwhile.
                 if (shown != null && app.installations.any { it.id == shown.id }) Store.settings.edit { putString(key(shown), Json.api.encodeToString(Seen.serializer(), seen)) }
@@ -171,7 +182,7 @@ class StatusLook(context: Context, params: WorkerParameters) : CoroutineWorker(c
             WorkManager.getInstance(context).enqueueUniquePeriodicWork("status", ExistingPeriodicWorkPolicy.KEEP, PeriodicWorkRequestBuilder<StatusLook>(Seen.WAKES).setInputData(workDataOf(RESTS to true)).build())
         }
         fun stop(context: Context) {
-            WorkManager.getInstance(context).cancelUniqueWork("status")
+            for (name in listOf("status", "status-online")) WorkManager.getInstance(context).cancelUniqueWork(name)
             context.getSystemService(AlarmManager::class.java).cancel(old(context))
         }
 
@@ -179,6 +190,11 @@ class StatusLook(context: Context, params: WorkerParameters) : CoroutineWorker(c
         fun round(context: Context) = once(context, "status-round", ASKS to true, RESTS to true)
         /** Draws what is known by its age, without asking anyone. */
         fun redraw(context: Context) = once(context, "status-old", ASKS to false)
+
+        private fun whenOnline(context: Context) {
+            WorkManager.getInstance(context).enqueueUniqueWork("status-online", ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<StatusLook>().setInputData(workDataOf(WAITED to true))
+                .setConstraints(Constraints(requiredNetworkType = NetworkType.CONNECTED)).build())
+        }
 
         private fun once(context: Context, name: String, vararg how: Pair<String, Boolean>) {
             WorkManager.getInstance(context).enqueueUniqueWork(name, ExistingWorkPolicy.REPLACE, OneTimeWorkRequestBuilder<StatusLook>().setInputData(workDataOf(*how)).build())
