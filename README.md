@@ -8,7 +8,7 @@ widgets.
 
 ## Pairing
 
-On the dashboard, open **Account → Phones → Connect a Phone** and scan the code with the app, or paste its link. The
+On the dashboard, open **Settings → You → Connect iPhone or Mac** and scan the code with the app, or paste its link. The
 phone gets a device token of its own, sealed by the Android Keystore; unpair it from the same list or from the
 app. See [ADR 0075](https://github.com/servera-build/servera/blob/main/docs/adr/0075-iphone-app-and-push-relay.md).
 
@@ -41,10 +41,16 @@ Android Studio, or a JDK 17 or newer with the Android SDK (platform 37):
 
 `minSdk` is 28 (Android 9). A release for a store needs a signing key of its own in `app/build.gradle.kts`.
 
+- [Contributing](CONTRIBUTING.md): how a change gets in.
+- [Porting guide](docs/porting.md): how an app talks to an installation, and what is different on Android.
 - [docs/architecture.md](docs/architecture.md): how the app is built, and how to write a page.
 - [docs/parity.md](docs/parity.md): every file of the iOS app, and what became of it here.
 - `scripts/sync-design.py <a clone of servera-build/ios>` takes over new tokens, icons and marks.
 - `scripts/look.sh` puts the app on an emulator and takes pictures of places in the demo.
+
+`shared/` holds what every Servera app has in common; `scripts/sync.py` copies it from the other repositories, so
+do not edit it by hand. The app does not read it yet: it has its own copies, in `core/src/main/resources` and in
+`design`, which `scripts/sync-design.py` writes.
 
 ## Licence
 
