@@ -8,14 +8,18 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -105,8 +109,10 @@ fun Dialog(onClose: () -> Unit, size: DialogSize = DialogSize.Medium, locked: Bo
     } else {
         val state = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = { it != SheetValue.Hidden || !held })
         val scope = rememberCoroutineScope()
+        // It ends below the status bar. Left to the sheet, the room for it depends on where the sheet is, and where
+        // the sheet is on how high it is with that room: a tall one goes under the bar and trembles when it is moved.
         ModalBottomSheet(
-            { close() }, sheetState = state, shape = RoundedCornerShape(topStart = Corner.Dialog.dp, topEnd = Corner.Dialog.dp), containerColor = over,
+            { close() }, Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)).padding(top = 12.dp), sheetState = state, shape = RoundedCornerShape(topStart = Corner.Dialog.dp, topEnd = Corner.Dialog.dp), containerColor = over,
             scrimColor = Inks.Overlay.on(Ground.Page, LocalDark.current), dragHandle = null, properties = ModalBottomSheetProperties(shouldDismissOnBackPress = !locked),
         ) {
             inside({ scope.launch { state.hide() }.invokeOnCompletion { if (!state.isVisible) close() } }, true)
