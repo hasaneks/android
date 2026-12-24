@@ -1,10 +1,12 @@
 package build.servera.app.entrance
 
+import android.security.NetworkSecurityPolicy
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,9 +40,12 @@ import java.net.URI
 fun ConnectDialog(link: PairingLink, onClose: () -> Unit) = Dialog(onClose, DialogSize.Small) {
     val app = LocalApp.current
     val dismiss = LocalDismiss.current
-    var failure by remember { mutableStateOf<String?>(null) }
-    // The code was used or is too old: only a new one helps.
-    var over by remember { mutableStateOf(false) }
+    // Android would refuse to speak to it: that is said at once, before the code is tried.
+    val plain = remember(link) { link.plainHost?.let { !NetworkSecurityPolicy.getInstance().isCleartextTrafficPermitted(it) } == true }
+    var failure by remember { mutableStateOf(if (plain) "This address has no HTTPS, and the app connects only with it. Open your dashboard at its https:// address and show a new code there." else null) }
+    // The code was used or is too old, or its address is no good: only a new one helps.
+    var over by remember { mutableStateOf(plain) }
+    DisposableEffect(link) { onDispose { app.leavePairing() } }
     val address = remember(link) { URI(link.server).let { if (it.port > 0) "${it.host}:${it.port}" else it.host ?: link.server } }
     // Closed while it connects, it does not connect: the work is this dialog's own.
     CompositionLocalProvider(LocalWork provides rememberCoroutineScope()) {

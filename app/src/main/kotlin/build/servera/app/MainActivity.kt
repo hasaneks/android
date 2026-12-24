@@ -61,6 +61,8 @@ class MainActivity : FragmentActivity() {
 
     /** A link: a code to pair with, which is asked first, or a place in an installation this phone knows. */
     private fun take(intent: Intent?) {
+        // Opened from the recent apps, Android hands over the link of that time again: it was followed then.
+        if (intent != null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         val text = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.dataString ?: return
         PairingLink.of(text)?.let { app.offered = it; return }
         Destination.of(text)?.let(app::open)

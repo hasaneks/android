@@ -8,14 +8,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import build.servera.core.APIClient
-import build.servera.core.APIError
 import build.servera.core.Demo
 import build.servera.core.Destination
 import build.servera.core.Installation
 import build.servera.core.Json
-import build.servera.core.Me
-import build.servera.core.PairRequest
-import build.servera.core.PairResponse
+import build.servera.core.KeptInstallations
+import build.servera.core.Pairing
 import build.servera.core.PairingLink
 import build.servera.core.Place
 import build.servera.core.attempt
@@ -61,11 +59,13 @@ class AppModel {
 
     /** What an installation's pages share, kept while the screen turns or the app is away. */
     private var home: InstallationHome? = null
+    private val kept: KeptInstallations
 
     init {
         val saved = Store.settings.getString("installations", null)?.let { runCatching { Json.api.decodeFromString(ListSerializer(Installation.serializer()), it) }.getOrNull() }.orEmpty()
         // One whose token is gone (another phone's backup) is paired no more.
-        installations = saved.filter { Vault.token(it.id) != null }
+        kept = KeptInstallations(saved, Vault::holdsToken) { Vault.token(it) != null }
+        installations = kept.shown
         currentID = uuidOrNull(Store.settings.getString("current", null))?.takeIf { id -> installations.any { it.id == id } } ?: installations.firstOrNull()?.id
     }
 
@@ -90,18 +90,20 @@ class AppModel {
 
     /** Pairs with the installation a QR code names: the code becomes this phone's device token. */
     suspend fun pair(link: PairingLink) {
-        val paired: PairResponse = APIClient(link.server, null).call("POST", "/devices/pair", PairRequest(link.code, phoneName(), "${Build.MANUFACTURER} ${Build.MODEL}"))
-        // The id the installation gives must be the one its QR code showed.
-        if (paired.installationId != link.installationID) throw APIError(0, "The server is not the installation the code came from.")
-        withContext(Dispatchers.IO) { Vault.saveToken(paired.token, paired.installationId) }
-        val me: Me = APIClient(link.server, paired.token).get("/me")
-        val installation = Installation(paired.installationId, link.server, paired.deviceId, me.user.name, me.user.email, paired.version)
-        installations = installations.filter { it.id != installation.id } + installation
-        // Its pages were made with the token from before.
-        home?.takeIf { it.installation.id == installation.id }?.let { it.close(); home = null }
-        save()
-        select(installation.id)
+        pairing.connect(link, phoneName(), "${Build.MANUFACTURER} ${Build.MODEL}") { connected ->
+            val installation = connected.installation
+            withContext(Dispatchers.IO) { Vault.saveToken(connected.token, installation.id) }
+            installations = installations.filter { it.id != installation.id } + installation
+            // Its pages were made with the token from before.
+            home?.takeIf { it.installation.id == installation.id }?.let { it.close(); home = null }
+            save()
+            select(installation.id)
+        }
     }
+
+    private val pairing = Pairing()
+    /** The question whether to connect is closed: a code that was used, but not to its end, leaves nothing behind. */
+    fun leavePairing() { scope.launch { pairing.leave() } }
 
     /** Opens the demo: an installation that answers from the app itself. It is not kept: the next launch starts where the app was before it. */
     fun startDemo() {
@@ -137,7 +139,7 @@ class AppModel {
 
     private fun save() {
         Store.settings.edit {
-            putString("installations", Json.api.encodeToString(ListSerializer(Installation.serializer()), installations.filter { !it.isDemo }))
+            putString("installations", Json.api.encodeToString(ListSerializer(Installation.serializer()), kept.toSave(installations)))
             putString("current", currentID?.toString())
         }
         changed()

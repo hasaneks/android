@@ -48,6 +48,9 @@ internal fun URI.items(): List<Pair<String, String>> = rawQuery.orEmpty().split(
  * The installation's address, its id, and a code that works once, for two minutes.
  */
 data class PairingLink(val server: String, val installationID: UUID, val code: String) {
+    /** The name behind an address without HTTPS, which Android lets the app speak to only on the phone itself; null for any other. */
+    val plainHost: String? get() = address(server)?.takeIf { it.scheme == "http" }?.host
+
     companion object {
         /** A link as scanned, opened or pasted from anywhere. */
         fun of(text: String): PairingLink? {
