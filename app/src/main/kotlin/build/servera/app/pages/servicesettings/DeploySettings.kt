@@ -21,6 +21,7 @@ import build.servera.design.Dialog
 import build.servera.design.FormField
 import build.servera.design.Inks
 import build.servera.design.LocalDismiss
+import build.servera.design.LocalWide
 import build.servera.design.Pane
 import build.servera.design.PickerButton
 import build.servera.design.Segmented
@@ -173,9 +174,12 @@ private fun ScheduleSetting() {
     val schedule = settings["deploy.cronSchedule"].string.orEmpty().trim()
     val said = Schedule.said(schedule)
     val byHand = settings.onlyByHand
+    val both = said != null && Schedule.preset(schedule) == null
+    // A phone has no room for the words beside the name: they stand under it, and the shorter of the two at the end.
+    val under = both && !LocalWide.current && !byHand
     SettingRow(
-        "Cron schedule", waiting = settings.waiting("deploy.cronSchedule"), note = if (byHand) ONLY_BY_HAND else if (said == null || Schedule.preset(schedule) != null) null else schedule, monoNote = !byHand,
-        value = if (schedule.isEmpty()) "None" else said ?: schedule, mono = schedule.isNotEmpty() && said == null, modifier = Modifier.anchored("deploy.cronSchedule"),
+        "Cron schedule", waiting = settings.waiting("deploy.cronSchedule"), note = if (byHand) ONLY_BY_HAND else if (under) said else if (both) schedule else null, monoNote = !byHand && !under,
+        value = if (schedule.isEmpty()) "None" else if (under) schedule else said ?: schedule, mono = under || schedule.isNotEmpty() && said == null, modifier = Modifier.anchored("deploy.cronSchedule"),
         onClick = if (settings.canEdit) { { open = true } } else null,
     )
     if (open) Dialog({ open = false }) { CronDialog(schedule) }
