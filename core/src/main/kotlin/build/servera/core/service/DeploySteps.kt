@@ -117,6 +117,7 @@ private fun named(c: JSONValue): List<Pair<String, String>> {
         "build.dockerfilePath" to text("build.dockerfilePath"),
         "build.staticDir" to text("build.staticDir"),
         "build.buildCommand" to text("build.buildCommand"),
+        "build.buildServer" to if (c["build.buildServer"].bool == true) "On" else "",
         "deploy.preDeployCommand" to text("deploy.preDeployCommand"),
         "deploy.startCommand" to text("deploy.startCommand"),
         "networking.port" to count("networking.port"),

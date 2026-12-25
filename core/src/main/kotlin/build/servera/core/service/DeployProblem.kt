@@ -30,6 +30,8 @@ data class DeployProblem(
         data object Latest : Fix { override val label = "Deploy Latest Commit" }
         /** The port it listens on: a press sets it and deploys. */
         data class Port(val port: Int) : Fix { override val label get() = "Use Port $port" }
+        /** Not on a build server: a press turns that off and deploys. */
+        data object OwnServer : Fix { override val label = "Build on Its Own Server" }
         data object Checks : Fix { override val label = "View Checks" }
     }
 
@@ -100,12 +102,15 @@ private fun Deployment.inItsPlace(problem: DeployProblem): DeployProblem = when 
         sourceType == "image" -> problem.copy(detail = "Nothing in this image keeps running.")
         else -> problem
     }
-    (problem.fix as? DeployProblem.Fix.At)?.section == "build" && sourceType != "repo" -> problem.copy(fix = if (sourceType == "code") code else null)
+    // Files deployed from a computer have this one of the build's settings too.
+    problem.fix === builds && sourceType.isEmpty() -> problem
+    (problem.fix === builds || (problem.fix as? DeployProblem.Fix.At)?.section == "build") && sourceType != "repo" -> problem.copy(fix = if (sourceType == "code") code else null)
     else -> problem
 }
 
 private fun settings(label: String, section: String, target: String? = null) = DeployProblem.Fix.At(label, ServicePlace.Settings, section, target)
 private val build = settings("Build Settings", "build")
+private val builds = settings("Build Settings", "source", "build.buildServer")
 private val from = settings("Source Settings", "source")
 private val port = settings("Change Port", "networking")
 private val start = settings("Change Start Command", "deploy", "deploy.startCommand")
@@ -140,6 +145,9 @@ private fun full(registry: String) = DeployProblem("$registry lets no more be pu
 private val rules: List<Pair<String, (List<String?>) -> DeployProblem>> = listOf(
     """^the server's disk is full""" to { DeployProblem("The server's disk is full", "Make room on it, then deploy again.", fix = DeployProblem.Fix.Servers) },
     """^the disk of (\S+) is full""" to { DeployProblem("The disk of ${it[1]} is full", "Make room on it, then deploy again.", fix = DeployProblem.Fix.Servers) },
+    """^there is no build server""" to { DeployProblem("There is no build server", fix = DeployProblem.Fix.OwnServer) },
+    """^no build server is online""" to { DeployProblem("No build server is online", "Deploy again when one is back.", fix = builds) },
+    """^no build server has the processor of (\S+) \((\w+)\)""" to { DeployProblem("No build server fits ${it[1]}", "${it[1]} is ${it[2]}.", fix = DeployProblem.Fix.OwnServer) },
     """^\S+ needs an update before it can build""" to { DeployProblem("The build server needs an update first", fix = DeployProblem.Fix.Pane("Updates", SettingsPane.Updates)) },
     """^(\S+) does not reach (\S+): ([\s\S]*)$""" to { DeployProblem("${it[1]} does not reach ${it[2]}", sentence(it[3])) },
     """^copy the image from (\S+): ([\s\S]*)$""" to { DeployProblem("The image could not be copied from ${it[1]}", sentence(it[2])) },

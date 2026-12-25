@@ -59,6 +59,13 @@ object SettingRules {
         "backup.retentionDays" to Num(14.0), "source.mode" to Str("http"), "deploy.pageCheck" to Bool(true),
     )
 
+    /** How it is built: rows that stand together, open as soon as one of these is set. */
+    val build = listOf("build.builder", "build.buildCommand", "build.dockerfilePath", "build.staticDir", "build.spaFallback", BUILD_SERVER)
+    const val BUILD_SERVER = "build.buildServer"
+
+    /** Whether building on a build server is offered: there is one, or it is set. */
+    fun offersBuildServer(config: JSONValue, servers: List<ServerChoice>): Boolean = isOn(BUILD_SERVER, config[BUILD_SERVER]) || servers.any { it.buildServer == true }
+
     private fun onByItself(path: String) = defaults[path] == Bool(true)
 
     private fun unset(path: String, value: JSONValue): Boolean = when (value) {
@@ -134,7 +141,7 @@ object SettingRules {
         val pushes = fromRepo && c["source.autoDeploy"].bool == true
         c = c.with("source.autoDeploy", Bool(pushes))
         drop("source.waitForCI", unless = pushes)
-        drop("build.builder", "build.dockerfilePath", "build.buildCommand", unless = built)
+        drop("build.builder", "build.dockerfilePath", "build.buildCommand", BUILD_SERVER, unless = built)
         drop("build.staticDir", "build.spaFallback", unless = built && c["build.builder"].string == "static")
         drop(
             "deploy.startCommand", "deploy.preDeployCommand", "deploy.user", "deploy.workingDir", "deploy.shmSizeMB", "deploy.cronSchedule",

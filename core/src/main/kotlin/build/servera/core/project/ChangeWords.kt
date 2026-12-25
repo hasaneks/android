@@ -19,7 +19,7 @@ object ChangeWords {
         "source.request.url" to "URL", "source.request.method" to "Method", "source.request.headers" to "Headers", "source.request.body" to "Body",
         "source.request.retries" to "Retries", "source.request.timeoutSeconds" to "Timeout",
         "build.builder" to "Builder", "build.dockerfilePath" to "Dockerfile path", "build.buildCommand" to "Build command",
-        "build.staticDir" to "Directory to serve", "build.spaFallback" to "Single-page app",
+        "build.staticDir" to "Directory to serve", "build.spaFallback" to "Single-page app", "build.buildServer" to "Build on a build server",
         "deploy.startCommand" to "Start command", "deploy.user" to "User", "deploy.workingDir" to "Working directory", "deploy.shmSizeMB" to "Shared memory",
         "deploy.preDeployCommand" to "Pre-deploy command", "deploy.healthcheckPath" to "Health check path", "deploy.healthcheckTimeout" to "Health check timeout",
         "deploy.healthcheckCommand" to "Health check command", "deploy.liveness" to "Keep checking", "deploy.restartPolicy" to "Restart policy",
@@ -44,7 +44,7 @@ object ChangeWords {
     )
 
     /** The server sends an unset one as null, which for them means off. */
-    private val switches = setOf("source.autoDeploy", "source.waitForCI", "build.spaFallback", "deploy.liveness")
+    private val switches = setOf("source.autoDeploy", "source.waitForCI", "build.spaFallback", "build.buildServer", "deploy.liveness")
 
     /** What a choice is called where it is set. Where leaving it alone is a choice too, that has a name. */
     private val choices = mapOf(
