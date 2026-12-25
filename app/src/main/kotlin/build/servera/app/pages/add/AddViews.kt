@@ -17,6 +17,7 @@ import build.servera.core.add.AddMeaning
 import build.servera.core.add.AddProvider
 import build.servera.core.add.AddRepo
 import build.servera.core.add.AddRepoRef
+import build.servera.core.add.AddRequest
 import build.servera.core.add.AddRuntime
 import build.servera.core.add.AddSchedule
 import build.servera.core.add.AddStep
@@ -46,6 +47,7 @@ internal fun AddModel.shown(): AddView {
         is AddStep.Language -> language(step.schedule)
         is AddStep.Starter -> starter(step.runtime)
         AddStep.Cron -> cron()
+        AddStep.Url -> url()
         is AddStep.Command -> command(step.image)
         is AddStep.When -> schedule(step.job)
         AddStep.Compose -> composeView()
@@ -330,16 +332,31 @@ private fun AddModel.starter(runtime: AddRuntime): AddView = AddView("What shoul
 private fun AddModel.cron(): AddView {
     val list = repos.data.orEmpty()
     val found = AddFind.repos(list, said)
-    return AddView("What should run? Repository or image", buildList {
+    // Any address of two words could be a repository's; one on a known host is.
+    val links = links(AddUse.Cron)
+    val call = if (AddRequest.saysItself(said)) AddRequest.read(said) else null
+    val known = AddGit.provider(typed) != AddProvider.Git
+    return AddView("What should run? Repository, image or URL", buildList {
         if (typed.isEmpty()) add(AddItem("function", Mark.Choice(AddChoice.Function), name = "A New Function…", act = Act.Now { go(AddStep.Language(schedule = true)) }))
-        addAll(links(AddUse.Cron))
+        if (typed.isEmpty()) add(AddItem("url", Mark.Drawn(Icons.Globe), name = "A Request to a URL…", act = Act.Now { go(AddStep.Url) }))
+        if (known) addAll(links)
+        if (call != null) add(request(call))
+        if (!known) addAll(links)
         // One word is a repository before it is an image.
         val image = AddUnderstand.readImage(said)
         if (image != null && (AddUnderstand.isImage(image) || found.isEmpty() && !repos.pending)) add(AddItem("image:$image", Mark.Image(image), name = image, act = Act.Now { go(AddStep.Command(image)) }))
         found.mapTo(this) { item(it, AddUse.Cron) }
         if (typed.isEmpty() && !repos.pending && list.isEmpty()) add(AddItem("git", Mark.Choice(AddChoice.Git), name = "A Git Repository…", act = Act.Now { go(AddStep.Git(AddUse.Cron)) }))
-    }, waiting = repos.pending)
+    }, waiting = repos.pending, call = call != null)
 }
+
+private fun AddModel.url(): AddView {
+    val url = AddRequest.read(said)
+    val note = if (url != null || typed.isEmpty()) null else AddView.Note("Write a whole address: https://api.example.com/jobs")
+    return AddView("Which URL?", listOfNotNull(url?.let { request(it) }), note = note, call = true)
+}
+
+private fun AddModel.request(url: String) = AddItem("request", Mark.Drawn(Icons.Globe), "Call", url, act = Act.Now { go(AddStep.When(AddJob.Request(url, method))) })
 
 /** An image that does one thing has it as its own command; most need to be told. */
 private fun AddModel.command(image: String): AddView {
