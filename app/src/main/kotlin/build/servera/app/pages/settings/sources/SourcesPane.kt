@@ -34,6 +34,7 @@ import build.servera.core.settings.GitHubStatus
 import build.servera.core.settings.Registries
 import build.servera.core.settings.Registry
 import build.servera.core.settings.RegistryDraft
+import build.servera.core.settings.gitHubInstall
 import build.servera.design.ActionRow
 import build.servera.design.Button
 import build.servera.design.CancelButton
@@ -67,7 +68,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
 import java.util.UUID
 
 private const val FIRST = 12
@@ -83,8 +83,6 @@ private sealed interface Ask {
     data class Share(val it: CodeSource) : Ask
     data class Remove(val it: CodeSource) : Ask
 }
-
-@Serializable private data class Link(val url: String)
 
 /**
  * The accounts that code and images come from, in one list: GitHub (ADR 0042), other Git servers (ADR 0044)
@@ -135,10 +133,10 @@ fun SourcesPane() {
 
     /** Leaves for GitHub, to choose an account and its repositories for the app there is. */
     suspend fun install() {
-        val link: Link = client.act("POST", "/github/install")
+        val link = client.gitHubInstall(workspace?.id)
         known = github?.installations.orEmpty().map { it.id }.toSet()
         asking = null
-        open(link.url)
+        open(link)
     }
     suspend fun approve(account: String) { client.send("POST", "/github/approve", body = mapOf("account" to account)); load() }
 

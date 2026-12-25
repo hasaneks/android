@@ -37,6 +37,7 @@ import build.servera.core.add.AddRuntime
 import build.servera.core.add.AddStep
 import build.servera.core.add.AddUnderstand
 import build.servera.core.add.AddUse
+import build.servera.core.settings.gitHubInstall
 import build.servera.core.words
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -325,13 +326,11 @@ class AddModel(
 
     // GitHub and the other servers
 
-    @Serializable private data class Link(val url: String)
-
     /** Where GitHub is asked for its repositories: in the browser. */
     suspend fun installGitHub() {
-        val link: Link = home.client.call("POST", "/github/install", body = mapOf("returnTo" to "new"))
+        val link = home.client.gitHubInstall(workspace?.id, "new")
         away = true
-        browse(link.url)
+        browse(link)
     }
 
     /** GitHub makes the app from a form only a browser can send: the dashboard has it. */
