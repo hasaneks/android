@@ -162,6 +162,8 @@ private suspend fun AwaitPointerEventScope.follow(hands: MapHands, before: Pair<
             hands.bump()
             try {
                 turn = wait(ASK, down, 6.dp.toPx())
+                // A second finger is for the map: the card stays where it was.
+                if (turn == Turn.Moved && currentEvent.changes.count { it.pressed } > 1) { hands.drop(); move(hands); return null }
                 if (turn == Turn.Moved) {
                     while (true) {
                         val change = currentEvent.changes.firstOrNull { it.id == down.id }

@@ -39,6 +39,8 @@ import build.servera.design.Button
 import build.servera.design.Corner
 import build.servera.design.Dialog
 import build.servera.design.DialogFrame
+import build.servera.design.DigitKeys
+import build.servera.design.Digits
 import build.servera.design.Field
 import build.servera.design.Hairline
 import build.servera.design.Icon
@@ -97,7 +99,7 @@ fun FilterForm(column: String, kind: ValueKind, choices: List<String>? = null, s
         PickerButton("Condition", op, conditions.map { it to DBFilter.word(it, kind) }, asField = true, modifier = Modifier.fillMaxWidth()) { op = it }
         if (DBFilter.needsValue(op)) {
             if (choices != null) PickerButton("Value", value, choices.map { it to it.ifEmpty { "empty" } }, asField = true, modifier = Modifier.fillMaxWidth()) { value = it }
-            else Field("Value", value, { value = it }, if (kind == ValueKind.Time) "2026-12-01" else "", submit = ::send)
+            else DigitKeys(Digits.Number.takeIf { kind == ValueKind.Number }) { Field("Value", value, { value = it }, if (kind == ValueKind.Time) "2026-12-01" else "", submit = ::send) }
         }
         Button("Filter", scale = Scale.Tall, fill = true) { send() }
     }

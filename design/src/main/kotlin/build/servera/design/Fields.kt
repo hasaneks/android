@@ -1,5 +1,6 @@
 package build.servera.design
 
+import android.text.InputType
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -29,8 +30,10 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -41,7 +44,9 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.InterceptPlatformTextInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.PlatformTextInputMethodRequest
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -73,6 +78,23 @@ fun Field(
         keyboardType = if (secure) KeyboardType.Password else keyboard, imeAction = action ?: if (submit != null || LocalReturns.current != null) ImeAction.Done else ImeAction.Default,
     ), 1..1, modifier, lead, trail, submit,
 )
+
+/** What is typed in a field where a number is wanted, for the keys the phone shows. */
+enum class Digits(internal val type: Int) {
+    /** Also one below nothing, or with a part. */
+    Number(InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_SIGNED or InputType.TYPE_NUMBER_FLAG_DECIMAL),
+    Time(InputType.TYPE_CLASS_DATETIME or InputType.TYPE_DATETIME_VARIATION_TIME),
+}
+
+/** Has the phone show the keys for `digits` in the fields of `content`: Compose's own kinds of keyboard have no minus and no colon. With null they stay as they are. */
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+fun DigitKeys(digits: Digits?, content: @Composable () -> Unit) {
+    val wanted by rememberUpdatedState(digits)
+    InterceptPlatformTextInput({ asked, next ->
+        next.startInputMethod(PlatformTextInputMethodRequest { editor -> asked.createInputConnection(editor).also { wanted?.let { editor.inputType = it.type } } })
+    }, content)
+}
 
 /** Several lines to type in. */
 @Composable

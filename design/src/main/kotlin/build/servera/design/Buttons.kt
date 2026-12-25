@@ -215,8 +215,10 @@ fun IconButton(
 
 /** Something that is pressed, on the ground a round button takes under a finger. */
 @Composable
-fun Round(label: String?, filled: Boolean = false, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit, content: @Composable () -> Unit) {
-    val touch = remember { MutableInteractionSource() }
+fun Round(
+    label: String?, filled: Boolean = false, enabled: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit,
+    touch: MutableInteractionSource = remember { MutableInteractionSource() }, content: @Composable () -> Unit,
+) {
     val pressed by touch.collectIsPressedAsState()
     val hovered by touch.collectIsHoveredAsState()
     val over = pressed || hovered
@@ -230,6 +232,25 @@ fun Round(label: String?, filled: Boolean = false, enabled: Boolean = true, modi
             .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier),
         contentAlignment = Alignment.Center,
     ) { content() }
+}
+
+/** A round button that steps something: held down it goes on, faster the longer it is held, until it is let go or can go no further. */
+@Composable
+fun StepButton(icon: Icons, label: String, size: Dp = 16.dp, enabled: Boolean = true, step: () -> Unit) {
+    val touch = remember { MutableInteractionSource() }
+    val pressed by touch.collectIsPressedAsState()
+    val latest by rememberUpdatedState(step)
+    // Letting go of it is a press too, which is not for another step.
+    var went by remember { mutableStateOf(false) }
+    LaunchedEffect(pressed) {
+        if (!pressed) return@LaunchedEffect
+        went = false
+        delay(400)
+        went = true
+        var pause = 150L
+        while (true) { latest(); delay(pause); pause = (pause - 10).coerceAtLeast(50) }
+    }
+    Round(label, enabled = enabled, modifier = Modifier.size(Size.Target), onClick = { if (!went) step(); went = false }, touch = touch) { Icon(icon, size, Inks.FgMuted) }
 }
 
 /** Work under way, where a word would be too much. */
