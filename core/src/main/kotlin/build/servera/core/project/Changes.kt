@@ -65,7 +65,10 @@ data class Review(
     sealed interface Say {
         data class Saying(val word: String) : Say
         /** What runs now, and what will. Null is left alone, which comes to `unset`. */
-        data class Values(val now: String?, val next: String?, val unset: String = "Not set", val code: Boolean) : Say
+        data class Values(val now: String?, val next: String?, val unset: String = "Not set", val code: Boolean) : Say {
+            /** One of them has several lines, as a command can. */
+            val lines: Boolean get() = listOfNotNull(now, next).any { '\n' in it.trim() }
+        }
     }
 
     data class Undo(val keys: List<String> = emptyList(), val paths: List<String> = emptyList()) {

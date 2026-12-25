@@ -243,8 +243,11 @@ private fun ReviewRow(change: Review.Change, signed: Boolean, back: (() -> Unit)
         is Review.Say.Values -> values(say, broken = false)
     }
     val spoken = if (say is Review.Say.Values) Modifier.semantics { contentDescription = "${say.now ?: say.unset} to ${say.next ?: say.unset}" } else Modifier
+    // What runs now and what will, each on lines of its own.
+    val whole = @Composable { Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { name(); Text(if (say is Review.Say.Values) values(say, broken = true) else words, Step.Body, modifier = spoken) } }
     Column(Modifier.weight(1f).padding(vertical = 11.dp), Arrangement.spacedBy(3.dp)) {
-        FirstThatFits(Modifier.fillMaxWidth(),
+        // One line would show the first of several and leave out the others.
+        if (say is Review.Say.Values && say.lines) whole() else FirstThatFits(Modifier.fillMaxWidth(),
             {
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(24.dp)) {
                     Box(Modifier.alignByBaseline()) { name() }
@@ -253,8 +256,7 @@ private fun ReviewRow(change: Review.Change, signed: Boolean, back: (() -> Unit)
                 }
             },
             { Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { name(); Text(words, Step.Body, modifier = spoken, lines = 1) } },
-            // What runs now and what will, each on lines of its own.
-            { Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { name(); Text(if (say is Review.Say.Values) values(say, broken = true) else words, Step.Body, modifier = spoken) } },
+            whole,
         )
         val by = change.by
         if (signed && by != null) Text(Review.Author(by, change.at).words, Step.Caption, ink = Inks.FgMuted)
