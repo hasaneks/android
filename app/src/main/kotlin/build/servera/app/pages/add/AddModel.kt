@@ -39,10 +39,12 @@ import build.servera.core.add.AddUnderstand
 import build.servera.core.add.AddUse
 import build.servera.core.words
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import kotlinx.serialization.Serializable
 import java.util.UUID
 
@@ -400,6 +402,14 @@ class AddModel(
 
     /** A Compose file that was chosen: null for one that could not be read, or is too large. */
     fun chose(file: String?) { if (file == null) home.toasts.fail(UNREADABLE) else write("", file) }
+
+    /** Reads a chosen file. One that lies in a cloud is fetched only then, so who went on meanwhile, or chose another, does not get it. */
+    fun chose(read: () -> String?) {
+        val here = still()
+        fetching?.cancel()
+        fetching = scope.launch { val file = runInterruptible(Dispatchers.IO) { read() }; if (here()) chose(file) }
+    }
+    private var fetching: Job? = null
 
     // Making
 
