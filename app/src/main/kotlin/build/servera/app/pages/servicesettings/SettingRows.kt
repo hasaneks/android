@@ -277,6 +277,10 @@ fun SettingField(
     mono: Boolean = false,
     /** A command: it wraps, and the field grows with it. */
     long: Boolean = false,
+    /** Several lines: Return begins the next one. */
+    lines: Boolean = false,
+    /** What it could look like, in an empty field. */
+    example: String? = null,
     /** − and + at its end. */
     steps: IntRange? = null,
     /** What it can be filled with from a menu at its end, and a line over them. */
@@ -297,13 +301,13 @@ fun SettingField(
     val focus = LocalFocusManager.current
     val asker = remember { FocusRequester() }
     val text = draft.text ?: value
-    SettingRow(title, hint = hint, waiting = waiting, problem = draft.problem, stacks = true, tall = long, modifier = modifier) {
+    SettingRow(title, hint = hint, waiting = waiting, problem = draft.problem, stacks = true, tall = long || lines, modifier = modifier) {
         // A keyboard keeps the letters a field began with until it is left.
         val machine = mono && (focused || text.isNotEmpty())
         BasicTextField(
             text, { typed ->
                 // Return leaves a field that grows too; a command of several lines is pasted.
-                if (long && typed.length == text.length + 1 && "\n" in typed && typed.replace("\n", "") == text.replace("\n", "")) focus.clearFocus()
+                if (long && !lines && typed.length == text.length + 1 && "\n" in typed && typed.replace("\n", "") == text.replace("\n", "")) focus.clearFocus()
                 else if (typed != text) draft.type(typed)
             },
             Modifier.fillMaxWidth().focusRequester(asker).onFocusChanged { if (focused && !it.isFocused) draft.commit(); focused = it.isFocused }.onPreviewKeyEvent {
@@ -315,15 +319,15 @@ fun SettingField(
                 }
             }.semantics { contentDescription = title },
             textStyle = type(if (machine) Step.Caption else Step.Body, mono = machine, color = Inks.Fg.color), keyboardOptions = keyboard(keys),
-            keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }), singleLine = !long, maxLines = if (long) 18 else 1, cursorBrush = SolidColor(Inks.Fg.color),
+            keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }), singleLine = !long && !lines, maxLines = if (long || lines) 18 else 1, cursorBrush = SolidColor(Inks.Fg.color),
             decorationBox = { inner ->
                 Row(
                     Modifier.fieldGround(focused, draft.problem != null).heightIn(min = Size.Field).padding(start = 14.dp, end = if (steps != null || offers.isNotEmpty() || menu != null) 4.dp else 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (mark != null) Box(Modifier.padding(end = 10.dp)) { mark() }
-                    Box(Modifier.weight(1f).padding(vertical = if (long) 9.dp else 0.dp)) {
-                        if (text.isEmpty()) Text(prompt, Step.Body, ink = Inks.FgSubtle, lines = 1)
+                    Box(Modifier.weight(1f).padding(vertical = if (long || lines) 9.dp else 0.dp)) {
+                        if (text.isEmpty()) Text(example ?: prompt, Step.Body, ink = Inks.FgSubtle, lines = 1)
                         inner()
                     }
                     FieldEnds(title, draft, text, value, prompt, unit, steps, offers, offersNote, menu)
@@ -380,12 +384,13 @@ internal fun ShownSetting(title: String, value: String, hint: String?, waiting: 
 fun TextSetting(
     path: String, hint: String? = null, prompt: String = "", check: Check? = null, mono: Boolean = false, long: Boolean = false,
     offers: List<String> = emptyList(), offersNote: String? = null, locked: Boolean = false, mark: (@Composable () -> Unit)? = null, menu: (@Composable ColumnScope.() -> Unit)? = null,
+    lines: Boolean = false, example: String? = null,
     /** What is meant by what was typed: an image's name, of its page's address. */
     read: (String) -> String = { it },
 ) {
     val settings = LocalSettings.current
     SettingField(
-        ChangeWords.label(path), settings[path].string.orEmpty(), hint, settings.waiting(path), prompt, check, mono = mono, long = long, offers = offers, offersNote = offersNote,
+        ChangeWords.label(path), settings[path].string.orEmpty(), hint, settings.waiting(path), prompt, check, mono = mono, long = long, lines = lines, example = example, offers = offers, offersNote = offersNote,
         locked = locked, modifier = Modifier.anchored(path), mark = mark, menu = menu,
     ) { settings.save(path, JSONValue.text(read(it))) }
 }

@@ -45,7 +45,7 @@ data class SyncPart(val service: UUID?, val name: String, val rows: List<SyncRow
                     val row = SyncRow("${s.serviceId}/path/${d.path}", ChangeWords.label(d.path), path = d.path, suggested = d.suggested)
                     // A function's code is known here by its fingerprint only.
                     if (d.path == "source.bundle") row.copy(word = "Edited")
-                    else row.copy(now = ChangeWords.value(d.path, d.to), next = ChangeWords.value(d.path, d.from), code = d.path in ChangeWords.code)
+                    else ChangeWords.values(d.path, d.to, d.from).let { (now, next) -> row.copy(now = now, next = next, code = d.path in ChangeWords.code) }
                 } + variables(s.serviceId.toString(), s.variables))
             }
             return (services + SyncPart(null, "Shared Variables", variables("shared", c.shared))).filter { it.rows.isNotEmpty() }

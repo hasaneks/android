@@ -103,6 +103,8 @@ private fun Deployment.inItsPlace(problem: DeployProblem): DeployProblem = when 
         else -> problem
     }
     // Files deployed from a computer have this one of the build's settings too.
+    // The image a request is sent with is Servera's own choice, not the service's.
+    problem.fix === from && sourceType == "http" -> problem.copy(fix = null)
     problem.fix === builds && sourceType.isEmpty() -> problem
     (problem.fix === builds || (problem.fix as? DeployProblem.Fix.At)?.section == "build") && sourceType != "repo" -> problem.copy(fix = if (sourceType == "code") code else null)
     else -> problem
@@ -145,6 +147,8 @@ private fun full(registry: String) = DeployProblem("$registry lets no more be pu
 private val rules: List<Pair<String, (List<String?>) -> DeployProblem>> = listOf(
     """^the server's disk is full""" to { DeployProblem("The server's disk is full", "Make room on it, then deploy again.", fix = DeployProblem.Fix.Servers) },
     """^the disk of (\S+) is full""" to { DeployProblem("The disk of ${it[1]} is full", "Make room on it, then deploy again.", fix = DeployProblem.Fix.Servers) },
+    // What the server says of a cron job's request (internal/server/cronrequest.go).
+    """^(the (?:request|header \S+) [\s\S]*)$""" to { DeployProblem("The request cannot be sent", sentence(it[1]), fix = variables) },
     """^there is no build server""" to { DeployProblem("There is no build server", fix = DeployProblem.Fix.OwnServer) },
     """^no build server is online""" to { DeployProblem("No build server is online", "Deploy again when one is back.", fix = builds) },
     """^no build server has the processor of (\S+) \((\w+)\)""" to { DeployProblem("No build server fits ${it[1]}", "${it[1]} is ${it[2]}.", fix = DeployProblem.Fix.OwnServer) },

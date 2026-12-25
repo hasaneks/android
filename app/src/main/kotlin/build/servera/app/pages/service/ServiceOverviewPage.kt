@@ -65,9 +65,11 @@ import build.servera.core.ordered
 import build.servera.core.primary
 import build.servera.core.serverless
 import build.servera.core.service.DeployProblem
+import build.servera.core.service.ONLY_BY_HAND
 import build.servera.core.service.Schedule
 import build.servera.core.service.checksURL
 import build.servera.core.service.going
+import build.servera.core.service.onlyByHand
 import build.servera.core.service.problem
 import build.servera.core.service.runningSince
 import build.servera.core.service.schedule
@@ -214,7 +216,7 @@ fun ServiceHead(project: ProjectModel, item: CanvasService) {
     }
     StateHead(word.tone, word.busy, word.label, aside = {
         val now = now(Duration.ofSeconds(if (word.busy) 1 else if (away) 5 else 30), item.going?.runningSince)
-        val aside = aside(item, word, now, home, activity, silent)
+        val aside = aside(item, project.environment?.preview != null, word, now, home, activity, silent)
         if (aside != null) Text(aside.says, Step.Lead, ink = Inks.FgMuted, tabular = true, modifier = aside.open?.let { Modifier.clickable(null, null, onClick = it) } ?: Modifier)
     }) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -225,7 +227,7 @@ fun ServiceHead(project: ProjectModel, item: CanvasService) {
 }
 
 /** Beside the state: how long it has been so, or what there is to know instead. */
-private fun aside(item: CanvasService, word: Word, now: Instant, home: InstallationHome, activity: FnActivity?, silent: SilentServer?): Aside? {
+private fun aside(item: CanvasService, preview: Boolean, word: Word, now: Instant, home: InstallationHome, activity: FnActivity?, silent: SilentServer?): Aside? {
     if (home.model.away) return Aside("Servera last answered ${Format.ago(home.model.answeredAt, now)}")
     fun held(since: Instant?) = since?.let { Aside(Format.ago(it, now).removeSuffix(" ago")) }
     val state = item.condition
@@ -243,7 +245,7 @@ private fun aside(item: CanvasService, word: Word, now: Instant, home: Installat
         Aside(server.lastSeenAt?.let { "${server.name} last answered ${Format.ago(it, now)}" } ?: "${server.name} does not answer", if (home.session.isAdmin) ({ home.route.openServer(server.id) }) else null)
     }
     val schedule = item.schedule
-    if (schedule != null && state.serves) return Aside(Schedule.words(schedule))
+    if (schedule != null && state.serves) return Aside(if (item.onlyByHand(preview)) ONLY_BY_HAND else Schedule.words(schedule))
     // A function comes and goes with its requests: how long its deployment is live is not how long it runs.
     if (item.serverless && state.serves) return activity?.takeIf { it.running > 1 }?.let { Aside(Format.plural(it.running, "instance")) }
     return when (state.now) {

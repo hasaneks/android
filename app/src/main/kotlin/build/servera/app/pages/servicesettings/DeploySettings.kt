@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Path
 import build.servera.app.pages.service.publicVariables
 import build.servera.core.JSONValue
+import build.servera.core.service.ONLY_BY_HAND
 import build.servera.core.servicesettings.said
 import build.servera.core.service.Schedule
 import build.servera.core.servicesettings.SettingCheck
@@ -171,8 +172,9 @@ private fun ScheduleSetting() {
     var open by remember { mutableStateOf(false) }
     val schedule = settings["deploy.cronSchedule"].string.orEmpty().trim()
     val said = Schedule.said(schedule)
+    val byHand = settings.onlyByHand
     SettingRow(
-        "Cron schedule", waiting = settings.waiting("deploy.cronSchedule"), note = if (said == null || Schedule.preset(schedule) != null) null else schedule, monoNote = true,
+        "Cron schedule", waiting = settings.waiting("deploy.cronSchedule"), note = if (byHand) ONLY_BY_HAND else if (said == null || Schedule.preset(schedule) != null) null else schedule, monoNote = !byHand,
         value = if (schedule.isEmpty()) "None" else said ?: schedule, mono = schedule.isNotEmpty() && said == null, modifier = Modifier.anchored("deploy.cronSchedule"),
         onClick = if (settings.canEdit) { { open = true } } else null,
     )
@@ -187,7 +189,8 @@ private fun CronDialog(stored: String) {
     var schedule by remember { mutableStateOf(stored.ifEmpty { Schedule.presets[2].second }) }
     var custom by remember { mutableStateOf(stored.isNotEmpty() && Schedule.preset(stored) == null) }
     val text = schedule.trim()
-    val next = remember(text) { Schedule.nextRuns(text, opened) }
+    val byHand = settings.onlyByHand
+    val next = remember(text, byHand) { if (byHand) "$ONLY_BY_HAND." else Schedule.nextRuns(text, opened) }
     val form = "Use five fields for minute, hour, day, month and weekday, like 30 6 * * 1-5."
     suspend fun save(schedule: String) { settings.save("deploy.cronSchedule", JSONValue.text(schedule)); dismiss() }
     SettingForm(
@@ -195,7 +198,7 @@ private fun CronDialog(stored: String) {
         // A request without a schedule would never be sent.
         removal = if (stored.isEmpty() || settings["source.type"].string == "http") null else Removal("Remove Schedule") { save("") }, save = { save(text) },
     ) {
-        FormField("Runs", if (custom) null else next) {
+        FormField("Runs", if (custom) null else if (byHand) ONLY_BY_HAND else next) {
             PickerButton("Runs", if (custom) "" else text, Schedule.presets.map { it.second to (Schedule.preset(it.second) ?: it.first) } + ("" to "Custom"), asField = true) {
                 custom = it.isEmpty()
                 if (it.isNotEmpty()) schedule = it

@@ -44,7 +44,9 @@ import build.servera.core.code.FnInvocation
 import build.servera.core.serverless
 import build.servera.core.service.CronRun
 import build.servera.core.service.CronRuns
+import build.servera.core.service.onlyByHand
 import build.servera.core.service.ownWords
+import build.servera.core.service.sendsRequest
 import build.servera.core.service.stopwatch
 import build.servera.core.service.title
 import build.servera.core.words
@@ -124,37 +126,36 @@ fun CronRunsPane(project: ProjectModel, item: CanvasService) {
     if (read == null) return if (wrong == null) SkeletonRows(3) else Pane { EmptyRow(wrong) { WorkButton("Try Again", scale = Scale.Small) { load() } } }
     val ids = read.runs.map { it.id }.toSet()
     val runs = older?.let { older -> read.runs + older.filter { it.id !in ids } } ?: read.runs.take(FIRST)
-    // The schedule goes on without the service, but nothing runs then.
-    val next = read.nextRunAt?.takeIf { item.condition.serves }
+    // The schedule goes on without the service, but nothing runs then, and no request is sent from a preview.
+    val next = read.nextRunAt?.takeIf { item.condition.serves && !item.onlyByHand(project.environment?.preview != null) }
     if (next == null && runs.isEmpty()) return
     val now = now(Duration.ofSeconds(if (runs.any { it.status == "running" }) 1 else 10), runs.firstOrNull { it.status == "running" }?.startedAt)
     Pane {
         if (next != null) PaneRow(if (runs.isEmpty()) "First run" else "Next run", lead = { NoDot() }, value = if (seconds(now, next) > 30) Format.ago(next, now) else "any moment") { Spacer(Modifier.width(12.dp)) }
-        for (run in runs) key(run.id) { RunRow(run, now, run.id in open) { open = if (run.id in open) open - run.id else open + run.id } }
+        for (run in runs) key(run.id) { RunRow(run, now, item.sendsRequest, run.id in open) { open = if (run.id in open) open - run.id else open + run.id } }
         if (read.runs.size > FIRST && older == null) OlderRow("Show Older") { home.does { more() } }
     }
 }
 
+/** `request`: what it printed is an answer; the log of its deployment has the rest. */
 @Composable
-private fun RunRow(run: CronRun, now: Instant, open: Boolean, press: () -> Unit) {
+private fun RunRow(run: CronRun, now: Instant, request: Boolean, open: Boolean, press: () -> Unit) {
     if (run.status == "skipped") return PaneRow(run.title, lead = { NoDot() }, note = run.note, value = Format.ago(run.startedAt, now)) { Spacer(Modifier.width(12.dp)) }
     val running = run.status == "running"
     Column {
         RunFold(if (running) Tone.Warning else if (run.status == "failed") Tone.Danger else null, open, running, run.note, press, { Text(run.title, Step.Body, Medium, Inks.Fg) }) {
             Text(if (running) stopwatch(run.startedAt, now) else Format.ago(run.startedAt, now), Step.Body, ink = if (running) Inks.Warning else Inks.FgMuted, tabular = true, lines = 1)
         }
-        Folded(open) { RunOutput(run) }
+        Folded(open) { RunOutput(run, request) }
     }
 }
 
 @Composable
-private fun RunOutput(run: CronRun) {
+private fun RunOutput(run: CronRun, request: Boolean) {
     val home = LocalHome.current
     val me = home.session.user?.id
     val (text, cut) = remember(run.output) {
-        // Only the end of a long output is kept, after this mark.
-        val kept = run.output.orEmpty().uncoloured
-        kept.removePrefix("…\n") to kept.startsWith("…\n")
+        run.printed.let { (text, cut) -> text.uncoloured to cut }
     }
     val facts = listOfNotNull(
         if (run.trigger == "manual") "Run by ${if (run.triggeredBy != null && run.triggeredBy == me) "you" else run.triggeredByName?.ifEmpty { null } ?: "hand"}" else null,
@@ -163,7 +164,7 @@ private fun RunOutput(run: CronRun) {
     Column(Modifier.fillMaxWidth().padding(start = if (LocalWide.current) 44.dp else 20.dp, end = 12.dp, bottom = 16.dp), Arrangement.spacedBy(4.dp)) {
         Row(Modifier.heightIn(min = 32.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
             Text(facts.joinToString(" · "), Step.Caption, ink = Inks.FgMuted, modifier = Modifier.weight(1f))
-            if (cut) run.deploymentId?.let { Button("Show All", Kind.Ghost, Scale.Small) { home.route.openDeployment(it) } }
+            if (cut) run.deploymentId?.let { Button(if (request) "View Log" else "Show All", Kind.Ghost, Scale.Small) { home.route.openDeployment(it) } }
             if (text.isNotEmpty()) CopyButton(text, "Copy Output")
         }
         if (text.isEmpty()) Text(if (run.status == "running") "Nothing printed yet" else "It printed nothing", Step.Body, ink = Inks.FgMuted)
