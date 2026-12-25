@@ -359,7 +359,7 @@ private fun FieldEnd(icon: Icons) = Box(Modifier.size(Size.Target), Alignment.Ce
 
 /** Only to be read: a long one is there whole, on a phone under its name. */
 @Composable
-private fun ShownSetting(title: String, value: String, hint: String?, waiting: String?, prompt: String, unit: String?, mono: Boolean, modifier: Modifier, mark: (@Composable () -> Unit)?) {
+internal fun ShownSetting(title: String, value: String, hint: String?, waiting: String?, prompt: String, unit: String?, mono: Boolean, modifier: Modifier, mark: (@Composable () -> Unit)?) {
     val wide = LocalWide.current
     val long = value.length > 18
     val machine = mono && value.isNotEmpty()

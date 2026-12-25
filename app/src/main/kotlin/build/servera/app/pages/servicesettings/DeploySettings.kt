@@ -43,6 +43,9 @@ fun DeploySettings() {
     var opensPages by remember { mutableStateOf(true) }
     LaunchedEffect(settings) { try { opensPages = settings.project.publicVariables(settings.service) != null } catch (e: CancellationException) { throw e } catch (_: Exception) {} }
     val function = settings["source.type"].string == "code"
+    val request = settings["source.type"].string == "http"
+    // A function has a launcher of its own, which runs its code as its own user, and a request has nothing to start.
+    val own = !function && !request
     val serverless = function && !settings["deploy.scale"].isNull && !cron
     // One that does nothing for this kind of service is only there to be taken away.
     fun shown(entries: List<Entry>) = entries.mapNotNull { entry ->
@@ -52,18 +55,17 @@ fun DeploySettings() {
     Pane {
         if (first) ScheduleSetting()
         for (row in shown(listOf(
-            // A function has a launcher of its own, which runs its code as its own user.
-            Entry("deploy.startCommand", !function),
-            Entry("deploy.preDeployCommand", !function),
+            Entry("deploy.startCommand", own),
+            Entry("deploy.preDeployCommand", own),
             Entry("deploy.healthcheckPath", !cron, "deploy.healthcheckCommand"),
         ))) key(row.id) { DeployRow(row.id) }
         Advanced(shown((if (first) emptyList() else listOf(Entry("deploy.cronSchedule"))) + listOf(
             // Two versions never share a volume, so there is nothing to compare with.
             Entry("deploy.pageCheck", opensPages && !cron && !function && settings.item.volumes.isNullOrEmpty()),
             Entry("deploy.restartPolicy", !cron && !serverless, "deploy.maxRestarts"),
-            Entry("deploy.user", !function),
-            Entry("deploy.workingDir", !function),
-            Entry("deploy.shmSizeMB"),
+            Entry("deploy.user", own),
+            Entry("deploy.workingDir", own),
+            Entry("deploy.shmSizeMB", !request),
             Entry("deploy.overlapSeconds", !cron),
             Entry("deploy.drainSeconds", !cron),
         ))) { DeployRow(it) }
@@ -190,7 +192,8 @@ private fun CronDialog(stored: String) {
     suspend fun save(schedule: String) { settings.save("deploy.cronSchedule", JSONValue.text(schedule)); dismiss() }
     SettingForm(
         "Cron Schedule", "It starts at these times and exits when its work is done, instead of staying up.",
-        removal = if (stored.isEmpty()) null else Removal("Remove Schedule") { save("") }, save = { save(text) },
+        // A request without a schedule would never be sent.
+        removal = if (stored.isEmpty() || settings["source.type"].string == "http") null else Removal("Remove Schedule") { save("") }, save = { save(text) },
     ) {
         FormField("Runs", if (custom) null else next) {
             PickerButton("Runs", if (custom) "" else text, Schedule.presets.map { it.second to (Schedule.preset(it.second) ?: it.first) } + ("" to "Custom"), asField = true) {

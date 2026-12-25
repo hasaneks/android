@@ -109,6 +109,9 @@ class ServiceSettings(val project: ProjectModel, val home: InstallationHome, pri
     }
     suspend fun save(path: String, value: JSONValue) = save { it.with(path, value) }
 
+    /** A cron job that only sends a request. */
+    val onlySends: Boolean get() = config?.let { SettingRules.onlySends(it, item.deployment) } == true
+
     /** Whether a setting has a value of its own: a default someone wrote down is not one. */
     fun isSet(path: String): Boolean = config?.let { SettingRules.isSet(it, path) } == true
     /** For settings that are saved and not deployed yet, what the mark beside them says. */
