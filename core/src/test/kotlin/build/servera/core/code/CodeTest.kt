@@ -93,8 +93,15 @@ class CodeTest {
         assertEquals(listOf("SELECT" to CodeRole.Type, "'it''s'" to CodeRole.String, "-1.5" to CodeRole.Number, "true" to CodeRole.Literal, "-- from" to CodeRole.Quiet), roles(CodeGrammar.Sql, "SELECT 'it''s', -1.5, true, a1, t.from -- from"))
         assertEquals(listOf("# a" to CodeRole.Quiet, "HSET" to CodeRole.Type, "\"x\"" to CodeRole.String, "1" to CodeRole.Number), roles(CodeGrammar.Redis, "# a\nHSET k \"x\" 1"))
         assertEquals(listOf("db" to CodeRole.Type, "1" to CodeRole.Number, "/* open" to CodeRole.Quiet), roles(CodeGrammar.Shell, "db.a.find(1) /* open"))
-        assertEquals(listOf("image" to CodeRole.Type, "\"a\"" to CodeRole.String, "# b" to CodeRole.Quiet), roles(CodeGrammar.file("compose.yml"), "image: \"a\" # b"))
-        assertEquals(listOf("\"a\"" to CodeRole.Type, "\"b\"" to CodeRole.String), roles(CodeGrammar.file("a.json"), "{\"a\": \"b\"}"))
+        assertEquals(
+            listOf("image" to CodeRole.Type, ":" to CodeRole.Quiet, "\"nginx:" to CodeRole.String, "\${TAG}" to CodeRole.Variable, "\"" to CodeRole.String, "# b" to CodeRole.Quiet),
+            roles(CodeGrammar.file("compose.yml"), "image: \"nginx:\${TAG}\" # b").map { it.first.trim() to it.second },
+        )
+        assertEquals(
+            listOf("{" to CodeRole.Quiet, "\"a\"" to CodeRole.Type, ":" to CodeRole.Quiet, "\"b\"" to CodeRole.String, "}" to CodeRole.Quiet), roles(CodeGrammar.file("a.json"), "{\"a\": \"b\"}"),
+        )
+        assertEquals(listOf("_id" to CodeRole.Type, "ObjectId" to CodeRole.Literal, "'x'" to CodeRole.String), roles(CodeGrammar.Document, "{_id: ObjectId('x')}").filter { it.second != CodeRole.Quiet })
+        assertTrue("words are typed in any script", CodeGrammar.value("çay").isPlain && !CodeGrammar.value("{\"a\": 1}").isPlain)
         assertTrue(CodeGrammar.file("Makefile").isPlain)
         for (path in listOf("a.py", "a.go", "a.php", "a.md", "a.css")) assertTrue(path, CodeGrammar.file(path).spans("# 1 'a' `b` \"c\" /* */ color: 2").isNotEmpty())
         assertTrue("typing stays quick", CodeGrammar.Sql.spans("select ".repeat(10_000)).isEmpty())

@@ -108,7 +108,8 @@ import kotlinx.coroutines.flow.first
  *     CodeField(sql, { sql = it }, CodeGrammar.Sql, "Query", prompt = "select …", handle = editor, refusal = refused,
  *         onKey = { if (it == CodeKey.Run) { run(); true } else false })
  *
- * - `grammar`: CodeGrammar.Plain, Sql, Redis, Shell, or CodeGrammar.file("compose.yaml") for a file by its name.
+ * - `grammar`: CodeGrammar.Plain, Sql, Redis, Shell, Json, Document, CodeGrammar.value(text) for one value, or
+ *   CodeGrammar.file("compose.yaml") for a file by its name.
  * - `handle`: what is selected, the caret, and ways to put text where that is; a KeyRow over the keyboard uses it.
  * - `refusal`: what is wrong with it. Where its place is known, that is underlined and the words stand under
  *   its line; without a place they are the page's to say.
@@ -223,6 +224,7 @@ fun CodeField(
             CodeRole.Literal -> Inks.SyntaxLiteral
             CodeRole.Type -> Inks.SyntaxType
             CodeRole.Heading -> Inks.SyntaxLiteral
+            CodeRole.Variable -> Inks.Warning
         }.color
     }
     val room = with(density) { tall.toSp() }
