@@ -52,6 +52,9 @@ class Toasts(private val scope: CoroutineScope) {
     private val notes = mutableStateListOf<Note>()
     private val places = mutableStateListOf<Place>()
 
+    /** A dialog is open over the page. */
+    val covered: Boolean get() = places.size > 1
+
     fun show(at: Place) { if (at !in places) places += at }
     fun leave(at: Place) { places -= at }
     /** The dialog in front starts to leave: what was read there is not said again under it. */

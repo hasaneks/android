@@ -42,6 +42,7 @@ import build.servera.core.ProjectPane
 import build.servera.core.ProjectPlace
 import build.servera.core.project.Review
 import build.servera.core.said
+import build.servera.design.ActionRow
 import build.servera.design.AfterAMoment
 import build.servera.design.Button
 import build.servera.design.Chevron
@@ -274,9 +275,8 @@ private fun values(say: Review.Say.Values, broken: Boolean): AnnotatedString = b
 /** Discard All at the left, away from the main action; on a phone under it. */
 @Composable
 private fun ReviewActions(discards: Boolean, notes: Boolean, discard: () -> Unit, addNote: () -> Unit, main: @Composable () -> Unit) {
-    if (LocalWide.current) return Row(Modifier.fillMaxWidth().padding(top = 24.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        if (discards) Button("Discard All…", Kind.Ghost, modifier = Modifier.offset(x = (-16).dp), onClick = discard)
-        Spacer(Modifier.weight(1f))
+    if (LocalWide.current) return ActionRow(Modifier.padding(top = 24.dp), apart = if (discards) 16.dp else null) {
+        if (discards) Button("Discard All…", Kind.Ghost, onClick = discard)
         if (notes) Button("Add Note", Kind.Ghost, onClick = addNote)
         main()
     }
