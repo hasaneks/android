@@ -64,6 +64,7 @@ fun FrameQuestions() {
         FrameDialog.Review -> if (project != null) Dialog(close, DialogSize.Large, scrolls = largeType) { ReviewChanges(project) }
         FrameDialog.AddServer -> Dialog(close, DialogSize.Large) { AddServerDialog() }
         FrameDialog.SignOut -> Dialog(close, DialogSize.Small) { SignOutDialog() }
+        FrameDialog.Licences -> Dialog(close, DialogSize.Large, scrolls = false) { LicencesDialog() }
         // It is the first page again, so it is shown as that.
         FrameDialog.Connect -> Box(Modifier.fillMaxSize().background(Inks.Bg.color)) {
             WelcomePage(onLink = { close(); app.offered = it }, onDemo = { close(); app.startDemo() }, onClose = close)
