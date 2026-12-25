@@ -3,6 +3,7 @@ package build.servera.app.entrance
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.CameraState
 import androidx.camera.core.ExperimentalGetImage
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.Preview
@@ -47,7 +48,10 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.asFlow
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import build.servera.core.PairingLink
 import build.servera.design.IconButton
 import build.servera.design.Icons
@@ -62,6 +66,9 @@ import com.google.mlkit.vision.common.InputImage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import java.util.concurrent.Executors
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /** The camera, seen through the hollow of the field: it reads QR codes until one is a pairing link. `done` hears the link, or nothing when it is closed. */
 @Composable
@@ -108,6 +115,9 @@ fun CameraPage(done: (PairingLink?) -> Unit) {
     }
 }
 
+/** How long a camera may take to start, or to come back from another app that took it. */
+private const val PATIENCE = 8000L
+
 /** `failed`: the phone has no camera that can be used, whatever the reason. */
 @OptIn(ExperimentalGetImage::class)
 @Composable
@@ -134,8 +144,12 @@ private fun CodeReader(failed: () -> Unit, read: (String) -> Unit) {
         try {
             camera.unbindAll()
             val lens = if (camera.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)) CameraSelector.DEFAULT_BACK_CAMERA else CameraSelector.DEFAULT_FRONT_CAMERA
-            camera.bindToLifecycle(owner, lens, preview, analysis)
-            kotlinx.coroutines.awaitCancellation()
+            val state = camera.bindToLifecycle(owner, lens, preview, analysis).cameraInfo.cameraState
+            // What stops it once it is bound is told here, not thrown.
+            owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                state.asFlow().map { if (it.type == CameraState.Type.OPEN) null else if (it.error?.type == CameraState.ErrorType.CRITICAL) 0 else PATIENCE }
+                    .distinctUntilChanged().collectLatest { wait -> if (wait != null) { delay(wait); fails() } }
+            }
         } catch (e: CancellationException) { throw e } catch (_: Exception) { fails() } finally { camera.unbind(preview, analysis) }
     }
     AndroidView({ view }, Modifier.fillMaxSize())
