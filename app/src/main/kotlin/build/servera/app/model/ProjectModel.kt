@@ -84,7 +84,7 @@ class ProjectModel(val installation: Installation, val client: APIClient, val id
         while (true) {
             load()
             // Where nothing tells of changes, a quiet project is read every 9 seconds, and work that starts meanwhile is followed right away.
-            for (i in 0 until if (!moving && !live.connected) 3 else 1) { live.wait(3, id); if (moving) break }
+            for (i in 0 until if (!moving && !live.connected) 3 else 1) { live.wait(3, id, busy = moving); if (moving) break }
         }
     }
 
