@@ -66,6 +66,10 @@ class AddMaker(
     suspend fun database(database: AddDatabase, version: String?) = put(database.name) { AddFilled(add(listOf(AddNewService(database.name, template = database.key, version = version)), it)) }
     suspend fun bucket() = put("storage") { AddFilled(add(listOf(AddNewService("Bucket", template = "bucket")), it)) }
     suspend fun template(template: AddTemplate) = put(template.name) { deploying(client.act("POST", "/projects/${it.project}/stacks/${template.key}"), it) }
+    /** A project the workspace saved, with the values it was saved without. */
+    suspend fun saved(template: SavedTemplate, given: Map<String, String> = emptyMap()) = put(template.name) {
+        deploying(client.call("POST", "/projects/${it.project}/templates/${template.id}", body = mapOf("answers" to template.answers(given))), it)
+    }
     suspend fun compose(name: String, content: String) = put(name) { deploying(client.call("POST", "/projects/${it.project}/compose", body = mapOf("content" to content)), it) }
 
     /** An empty service in a project; at home, an empty project called `name`. */
