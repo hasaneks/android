@@ -243,8 +243,9 @@ fun StepButton(icon: Icons, label: String, size: Dp = 16.dp, enabled: Boolean = 
     // Letting go of it is a press too, which is not for another step.
     var went by remember { mutableStateOf(false) }
     LaunchedEffect(pressed) {
-        if (!pressed) return@LaunchedEffect
+        // Also when it is let go of beside the button, or can go no further: no press comes then, and the next one counts.
         went = false
+        if (!pressed) return@LaunchedEffect
         delay(400)
         went = true
         var pause = 150L
