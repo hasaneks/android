@@ -7,9 +7,6 @@ import android.graphics.Color
 import android.graphics.ImageDecoder
 import android.graphics.Paint
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -74,14 +71,8 @@ fun NamePictureDialog(name: String, address: String?, person: Boolean, longest: 
     val dismiss = LocalDismiss.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val pick = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch {
-            failure = null
-            val square = squarePicture(context, uri, person)
-            if (square != null) picture = square else failure = APIError(0, "This picture cannot be read. Choose a PNG, JPEG or HEIC.")
-        }
-    }
-    fun choose() = pick.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+    var choosing by remember { mutableStateOf(false) }
+    fun choose() { choosing = true }
     val now = picture
     val stored = address?.takeIf { it.isNotEmpty() && now == NewPicture.Kept }
     val has = stored != null || now is NewPicture.New
@@ -104,7 +95,16 @@ fun NamePictureDialog(name: String, address: String?, person: Boolean, longest: 
                     else if (person) Avatar(called.ifEmpty { name }, stored, 80.dp) else ProjectLogo(stored, 80.dp)
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Button(if (has) "Change Picture…" else "Choose Picture…", scale = Scale.Small) { choose() }
+                    Box {
+                        Button(if (has) "Change Picture…" else "Choose Picture…", scale = Scale.Small) { choose() }
+                        PictureMenu(choosing, { choosing = false }) { uri ->
+                            scope.launch {
+                                failure = null
+                                val square = squarePicture(context, uri, person)
+                                if (square != null) picture = square else failure = APIError(0, "This picture cannot be read. Choose a PNG, JPEG or HEIC.")
+                            }
+                        }
+                    }
                     if (has) Button("Remove", Kind.Ghost, Scale.Small) { picture = if (address.isNullOrEmpty()) NewPicture.Kept else NewPicture.Gone }
                 }
             }

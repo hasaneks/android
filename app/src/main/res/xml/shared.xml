@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the app hands to others: only what was put here to be shared. -->
+<paths>
+    <cache-path name="shared" path="shared/" />
+</paths>

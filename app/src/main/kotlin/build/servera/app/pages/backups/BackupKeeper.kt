@@ -8,10 +8,13 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import build.servera.app.entrance.Field
+import build.servera.app.frame.Sharing
 import build.servera.app.model.InstallationHome
 import build.servera.app.model.ProjectModel
+import build.servera.app.model.Store
 import build.servera.app.model.client
 import build.servera.app.pages.database.losses
+import build.servera.app.pages.service.does
 import build.servera.core.APIError
 import build.servera.core.CanvasService
 import build.servera.core.Id
@@ -410,7 +413,7 @@ class BackupSaver(private val project: ProjectModel, private val home: Installat
         home.scope.launch {
             try {
                 val name = BackupDownloader.download(uri, path(id), project.installation, project.id) { share = it }
-                home.toasts.show("${name ?: "The backup"} saved")
+                home.toasts.show("${name ?: "The backup"} saved", action = "Share") { home.does { Sharing.send(Store.context, uri, "application/octet-stream") } }
             } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e.message ?: "The backup was not downloaded.") } finally { backup = null }
         }
     }

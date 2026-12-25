@@ -1,5 +1,6 @@
 package build.servera.app
 
+import build.servera.app.frame.Sharing
 import java.io.File
 import kotlin.concurrent.thread
 import android.app.Application
@@ -20,7 +21,7 @@ class ServeraApp : Application() {
         super.onCreate()
         Store.open(this)
         // A folder that was being sent when the system ended the app: nothing sends it any more.
-        thread { File(cacheDir, "folders").deleteRecursively() }
+        thread { File(cacheDir, "folders").deleteRecursively(); Sharing.room(this).deleteRecursively() }
         val network = getSystemService(ConnectivityManager::class.java)
         Unread.isOffline = { network.getNetworkCapabilities(network.activeNetwork)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) != true }
     }
