@@ -2,6 +2,7 @@ package build.servera.app.frame
 
 import android.content.Intent
 import android.net.Uri
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,6 +64,9 @@ fun android.content.Context.browse(address: String) {
     if (uri.scheme?.lowercase() !in setOf("https", "http")) return
     runCatching { startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE)) }
 }
+
+/** Opens a page over the app, in the phone's browser; whether it could. */
+fun android.content.Context.browseHere(address: String): Boolean = runCatching { CustomTabsIntent.Builder().build().launchUrl(this, Uri.parse(address)) }.isSuccess
 
 @Composable
 private fun PathMenu(hint: String, name: String, menu: @Composable ColumnScope.() -> Unit, label: @Composable () -> Unit) =

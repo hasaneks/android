@@ -11,7 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import build.servera.app.model.LocalHome
-import build.servera.app.pages.settings.IdentityFields
+import build.servera.app.pages.settings.OwnerFields
 import build.servera.app.pages.settings.rememberProof
 import build.servera.app.pages.settings.updates.StepRow
 import build.servera.core.Tone
@@ -68,11 +68,11 @@ fun MoveHomeQuestion(node: ServerNode, servers: ServersModel) = CompositionLocal
         QuestionFrame("Move Servera to ${node.name}?", "Move", known.question, danger = false, more = {
             Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 if (opens != null) LinkedText("Your apps and the dashboard then open to everyone at **$opens**. The dashboard asks for a sign-in.", Step.Body, Inks.FgMuted)
-                IdentityFields(identity, code = home.session.user?.twoStep == true) { identity = it }
+                OwnerFields(identity) { identity = it }
             }
         }) {
             // A code counts once.
-            try { proof.run(identity.password) { servers.moveHome(node, identity) } } catch (e: Exception) { identity = identity.copy(code = ""); throw e }
+            try { proof.run(identity.password.ifEmpty { null }) { servers.moveHome(node, identity) } } catch (e: Exception) { identity = identity.copy(code = ""); throw e }
             dismiss()
         }
     } else DialogFrame(if (known == null) "Move Servera to ${node.name}?" else "Servera Cannot Move to ${node.name} Yet", actions = listOfNotNull(
