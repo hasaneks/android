@@ -27,7 +27,13 @@ data class SavedTemplate(val id: Id, val name: String, val description: String =
     companion object {
         const val CATEGORY = "Your Templates"
 
-        /** As it was copied, with the line ends a key file has. */
-        fun lines(pasted: String): String = pasted.replace("\r\n", "\n").replace('\r', '\n')
+        /** Whether a value has several lines, as a key file has. */
+        fun several(value: String): Boolean = value.trim().any { it == '\n' }
+
+        /** As it was copied, with the line ends a key file has. The end of a single line is no part of a value. */
+        fun lines(pasted: String): String {
+            val text = pasted.replace("\r\n", "\n").replace('\r', '\n')
+            return if (several(text)) text else text.replace("\n", "")
+        }
     }
 }

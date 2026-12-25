@@ -42,6 +42,8 @@ class SavedTemplateTest {
         assertEquals(mapOf("1" to "", "2" to ""), saved(asks).answers(emptyMap()))
         assertEquals(mapOf("1" to key, "2" to ""), saved(asks).answers(mapOf("1" to key, "gone" to "x")))
         assertEquals("a\nb\n", SavedTemplate.lines("a\r\nb\r\n"))
+        assertEquals("token", SavedTemplate.lines("token\r\n"))
+        assertEquals("", SavedTemplate.lines("\n"))
     }
 
     @Test fun isFoundByItsName() {

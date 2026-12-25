@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,7 +25,6 @@ import build.servera.design.CancelButton
 import build.servera.design.Dialog
 import build.servera.design.DialogFrame
 import build.servera.design.DialogSize
-import build.servera.design.Field
 import build.servera.design.FormField
 import build.servera.design.Hairline
 import build.servera.design.IconButton
@@ -32,6 +32,7 @@ import build.servera.design.Icons
 import build.servera.design.Inks
 import build.servera.design.Kind
 import build.servera.design.LocalDismiss
+import build.servera.design.LocalReturns
 import build.servera.design.Medium
 import build.servera.design.QuestionFrame
 import build.servera.design.Size
@@ -49,6 +50,16 @@ fun AskedValuesDialog(add: AddModel, template: SavedTemplate) {
     // Secrets among them: they are kept nowhere but here.
     val values = remember { mutableStateMapOf<String, String>() }
     var problem by remember { mutableStateOf<String?>(null) }
+    // The field that is to take the keyboard, and how often one was asked to.
+    var next by remember { mutableStateOf("" to 0) }
+    val returns = LocalReturns.current
+
+    /** The keyboard's own key goes to the next value, and only from the last one does it create. */
+    fun enter(from: SavedTemplate.Ask) {
+        val after = template.asks.drop(template.asks.indexOf(from) + 1).firstOrNull { !SavedTemplate.several(values[it.id].orEmpty()) }
+        if (after == null) returns?.press() else next = after.id to next.second + 1
+    }
+
     DialogFrame(template.name, "It was saved without these values. One left empty can be set later.", actions = listOf({ CancelButton() }, {
         WorkButton("Create", Kind.Primary) {
             problem = null
@@ -56,7 +67,11 @@ fun AskedValuesDialog(add: AddModel, template: SavedTemplate) {
         }
     })) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            for (ask in template.asks) FormField(ask.key, hint = ask.hint) { AskedValue(ask, values[ask.id].orEmpty()) { values[ask.id] = it; problem = null } }
+            for (ask in template.asks) key(ask.id) {
+                FormField(ask.key, hint = ask.hint) {
+                    AskedValue(ask, values[ask.id].orEmpty(), if (next.first == ask.id) next.second else 0, { values[ask.id] = it; problem = null }) { enter(ask) }
+                }
+            }
             problem?.let { Text(it, Step.Body, ink = Inks.Danger) }
         }
     }
@@ -64,14 +79,14 @@ fun AskedValuesDialog(add: AddModel, template: SavedTemplate) {
 
 /** One value: of a secret with several lines, as a key file is, only how many there are. */
 @Composable
-private fun AskedValue(ask: SavedTemplate.Ask, value: String, write: (String) -> Unit) {
-    val several = value.trim().any { it == '\n' }
+private fun AskedValue(ask: SavedTemplate.Ask, value: String, asked: Int, write: (String) -> Unit, enter: () -> Unit) {
+    val several = SavedTemplate.several(value)
     val change = { text: String -> write(SavedTemplate.lines(text)) }
     if (ask.secret && several) Row(Modifier.fillMaxWidth().fieldGround(false).heightIn(min = Size.Field).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("${value.trim().lines().size} lines", Step.Body, ink = Inks.Fg, modifier = Modifier.weight(1f).semantics { contentDescription = "${ask.key}, hidden, ${value.trim().lines().size} lines" })
         IconButton(Icons.X, "Remove") { write("") }
     }
-    else if (ask.secret) Field(ask.key, value, change, secure = true, mono = true)
+    else if (!several) PasteLine(ask.key, value, change, secure = ask.secret, asked = asked, paste = change, enter = enter)
     else TextArea(ask.key, value, change, mono = true, lines = 1..6)
 }
 

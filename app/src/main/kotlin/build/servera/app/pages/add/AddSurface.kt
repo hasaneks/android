@@ -111,7 +111,7 @@ private fun AddQuestions(add: AddModel, leave: () -> Unit, modifier: Modifier) {
     val wide = LocalWide.current
     val still = stillMotion
     LaunchedEffect(add, add.workspace?.id, add.admin) { add.run() }
-    LaunchedEffect(add) { launch { add.home.model.askFolders() }; if (add.admin) launch { add.home.model.askDokploy() } }
+    LaunchedEffect(add) { launch { add.home.model.askFolders() }; launch { add.home.model.askDokploy() } }
     LaunchedEffect(view.items.firstOrNull()?.id) { add.answerEarly() }
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(add, owner) { owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { add.returned() } }

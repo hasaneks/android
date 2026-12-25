@@ -71,7 +71,8 @@ fun SaveTemplateDialog(project: ProjectModel, workspace: UUID, called: String) {
         val of = environment ?: return
         draft = null
         unread = null
-        try { draft = ask(of) } catch (e: CancellationException) { throw e } catch (e: Exception) { unread = e.said }
+        // Another environment may have been chosen meanwhile.
+        try { ask(of).let { if (environment == of) draft = it } } catch (e: CancellationException) { throw e } catch (e: Exception) { if (environment == of) unread = e.said }
     }
     LaunchedEffect(environment) { read() }
 
