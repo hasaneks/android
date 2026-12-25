@@ -216,7 +216,7 @@ private fun Ask(desk: FnDesk, busy: Boolean, can: Boolean, modifier: Modifier, g
         },
         trail = { WorkButton("Send", Kind.Primary, Scale.Small, goesOn = busy, enabled = can, modifier = Modifier.testTag("test-send")) { go() } },
     )
-    if (request.method != "GET") TextArea("Body", request.body, { desk.request = desk.request.copy(body = it) }, "{\"hello\": \"world\"}", mono = true)
+    if (request.method != "GET") TextArea("Body", request.body, { desk.request = desk.request.copy(body = it) }, "{\"hello\": \"world\"}", mono = true, lang = Syntax.Lang.Value)
 }
 
 @Composable

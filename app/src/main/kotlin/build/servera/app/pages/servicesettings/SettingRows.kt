@@ -112,6 +112,7 @@ import build.servera.design.TextArea
 import build.servera.design.Tinted
 import build.servera.design.WorkButton
 import build.servera.design.breaking
+import build.servera.design.codeColours
 import build.servera.design.coloured
 import build.servera.design.fieldGround
 import build.servera.design.ink
@@ -332,7 +333,7 @@ fun SettingField(
             textStyle = type(if (machine) Step.Caption else Step.Body, mono = machine, color = Inks.Fg.color),
             // With "done" the keyboard has no key for a new line.
             keyboardOptions = keyboard(keys, if (lines) ImeAction.Default else ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }), singleLine = !long && !lines, maxLines = if (long || lines) 18 else 1, cursorBrush = SolidColor(Inks.Fg.color),
+            keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }), singleLine = !long && !lines, maxLines = if (long || lines) 18 else 1, cursorBrush = SolidColor(Inks.Fg.color), visualTransformation = codeColours(lang),
             decorationBox = { inner ->
                 Row(
                     Modifier.fieldGround(focused, draft.problem != null).heightIn(min = Size.Field).padding(start = 14.dp, end = if (steps != null || offers.isNotEmpty() || menu != null) 4.dp else 14.dp),
@@ -583,6 +584,8 @@ fun FormInput(
     wants: String? = null,
     /** What is wrong is said once it was left, the dialog was sent or nobody types any more. */
     patient: Boolean = false, modifier: Modifier = Modifier,
+    /** What it is written in, for its colours. */
+    lang: Syntax.Lang = if (mono && long) Syntax.Lang.Shell else Syntax.Lang.Text,
 ) {
     var left by remember { mutableStateOf(false) }
     val problem = if (text.isBlank()) wants else check?.invoke(text.trim())
@@ -590,24 +593,24 @@ fun FormInput(
     if (patient) LaunchedEffect(text) { if (text.isNotEmpty()) { left = false; delay(1500); left = true } }
     FormField(label, hint, wrong, problem, modifier) {
         val watch = Modifier.onFocusChanged { if (!it.hasFocus && text.isNotEmpty()) left = true }
-        if (!LocalSettings.current.canEdit) ReadInput(label, text, prompt, unit, mono)
-        else if (long) TextArea(label, text, onChange, prompt, mono, 1..6, wrong != null, focusesFirst, modifier = watch)
+        if (!LocalSettings.current.canEdit) ReadInput(label, text, prompt, unit, mono, lang)
+        else if (long) TextArea(label, text, onChange, prompt, mono, 1..6, wrong != null, focusesFirst, modifier = watch, lang = lang)
         else Field(
             label, text, onChange, prompt, mono, wrong = wrong != null, focusesFirst = focusesFirst, keyboard = when (keys) { Keys.Code -> KeyboardType.Ascii; Keys.Name, Keys.Value -> KeyboardType.Text; Keys.Number -> KeyboardType.Decimal },
-            capitals = if (keys == Keys.Name) KeyboardCapitalization.Sentences else KeyboardCapitalization.None, modifier = watch,
+            capitals = if (keys == Keys.Name) KeyboardCapitalization.Sentences else KeyboardCapitalization.None, modifier = watch, lang = lang,
             trail = unit?.let { { Text(it, Step.Body, ink = Inks.FgSubtle, modifier = Modifier.padding(end = 8.dp)) } },
         )
     }
 }
 
 @Composable
-private fun ReadInput(label: String, text: String, prompt: String, unit: String?, mono: Boolean) {
+private fun ReadInput(label: String, text: String, prompt: String, unit: String?, mono: Boolean, lang: Syntax.Lang) {
     val set = text.isNotEmpty()
     val shown = if (set) text else prompt
     Box(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Control.dp)).background(Inks.Field.color).heightIn(min = Size.Field).padding(horizontal = 14.dp, vertical = 9.dp).semantics(mergeDescendants = true) { contentDescription = label },
         Alignment.CenterStart,
-    ) { SelectionContainer { Text(if (unit != null && shown.toDoubleOrNull() != null) "$shown $unit" else shown, if (mono && set) Step.Caption else Step.Body, ink = if (set) Inks.Fg else Inks.FgMuted, mono = mono && set) } }
+    ) { SelectionContainer { Text(if (unit != null && shown.toDoubleOrNull() != null) AnnotatedString("$shown $unit") else coloured(shown, if (set) lang else Syntax.Lang.Text), if (mono && set) Step.Caption else Step.Body, ink = if (set) Inks.Fg else Inks.FgMuted, mono = mono && set) } }
 }
 
 /** Something in a dialog that is on or off, and what that does. */

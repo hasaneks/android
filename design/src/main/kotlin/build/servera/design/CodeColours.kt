@@ -5,8 +5,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.input.OffsetMapping
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.withStyle
 import build.servera.core.code.Syntax
+import build.servera.core.variables.Reference
 
 /** The colours of code, the same ones wherever it is typed or read. */
 val Syntax.Look.ink: Ink get() = when (this) {
@@ -64,3 +68,26 @@ fun coloured(
 
 /** Between the parts of an address, and of what is written like one. */
 private const val STEPS = "/@:?&=,-"
+
+/** The same colours in a field, as it is typed. Of a field that hides what is in it, never. */
+@Composable
+fun codeColours(lang: Syntax.Lang): VisualTransformation = if (lang == Syntax.Lang.Text) VisualTransformation.None else CodeInks(lang, LocalGround.current, LocalDark.current)
+
+/**
+ * Colours what is typed and changes no letter of it. Of two that are equal the field takes the first, and lays its
+ * text out once: so whatever the colours depend on is part of it, and `isBroken` answers by `references`.
+ */
+data class CodeInks(private val lang: Syntax.Lang, private val ground: Ground, private val dark: Boolean, private val references: Any? = null) : VisualTransformation {
+    private var isBroken: (Reference) -> Boolean = { false }
+
+    /** `references`: what tells whether one leads nowhere, which is amber then. */
+    constructor(lang: Syntax.Lang, ground: Ground, dark: Boolean, references: Any?, isBroken: (Reference) -> Boolean) : this(lang, ground, dark, references) { this.isBroken = isBroken }
+
+    override fun filter(text: AnnotatedString): TransformedText {
+        val looks = Syntax.looks(text.text, lang, isBroken)
+        if (looks.isEmpty()) return TransformedText(text, OffsetMapping.Identity)
+        val out = AnnotatedString.Builder(text)
+        for (stretch in looks) out.addStyle(SpanStyle(stretch.look.ink.on(ground, dark)), stretch.start, stretch.end)
+        return TransformedText(out.toAnnotatedString(), OffsetMapping.Identity)
+    }
+}

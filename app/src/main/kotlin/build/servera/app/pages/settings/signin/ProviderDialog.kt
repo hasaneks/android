@@ -26,6 +26,7 @@ import build.servera.app.pages.settings.TickRow
 import build.servera.app.pages.settings.rememberOpener
 import build.servera.app.pages.settings.rememberProof
 import build.servera.core.attempt
+import build.servera.core.code.Syntax
 import build.servera.core.settings.GitHubStatus
 import build.servera.core.settings.ProviderForm
 import build.servera.core.settings.ProviderPreset
@@ -163,7 +164,7 @@ private fun Given(preset: ProviderPreset, provider: SignInProvider?, form: Provi
             Box(Modifier.fillMaxWidth()) {
                 if (form.pasted) FormField(
                     if (provider == null) "XML" else "Metadata XML", hint = if (has) "Empty keeps what it has" else null, wants = if (form.metadata.isBlank() && !has) "Paste the XML" else null,
-                ) { TextArea("Metadata XML", form.metadata, { change(form.copy(metadata = it)) }, prompt = "<EntityDescriptor …>", mono = true, lines = 4..8) }
+                ) { TextArea("Metadata XML", form.metadata, { change(form.copy(metadata = it)) }, prompt = "<EntityDescriptor …>", mono = true, lines = 4..8, lang = Syntax.Lang.Xml) }
                 else Plain(
                     if (provider == null) "URL" else "Metadata URL", form.metadataUrl, prompt = "https://idp.example.com/metadata",
                     hint = if (provider == null) null else "Read again on every save, for a renewed certificate", wants = "Enter the URL", address = true,

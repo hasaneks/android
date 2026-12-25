@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import build.servera.app.pages.variables.splits
 import build.servera.core.add.ComposePlan
 import build.servera.core.add.ComposeValues
+import build.servera.core.code.Syntax
 import build.servera.design.ActionRow
 import build.servera.design.Corner
 import build.servera.design.Inks
@@ -47,6 +48,7 @@ import build.servera.design.PaneRows
 import build.servera.design.Size
 import build.servera.design.Step
 import build.servera.design.Text
+import build.servera.design.codeColours
 import build.servera.design.fieldGround
 import build.servera.design.type
 
@@ -80,7 +82,7 @@ private fun ValueRow(v: ComposePlan.Variable, work: ComposeImport, wanted: Wante
         Text(v.name.splits, Step.Caption, Medium, Inks.Fg, Modifier.weight(1f), mono = true)
         BasicTextField(
             text, { work.typed[v.name] = it }, Modifier.weight(1f).widthIn(max = 224.dp).focusRequester(focus).onFocusChanged { focused = it.isFocused }.semantics { contentDescription = v.name },
-            textStyle = type(Step.Caption, mono = true, color = Inks.Fg.color), singleLine = true, cursorBrush = SolidColor(Inks.Fg.color),
+            textStyle = type(Step.Caption, mono = true, color = Inks.Fg.color), singleLine = true, cursorBrush = SolidColor(Inks.Fg.color), visualTransformation = codeColours(Syntax.Lang.Value),
             keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { submit() }),
             decorationBox = { inner ->
                 Row(Modifier.fieldGround(focused, work.asked && v.required && !made && text.isBlank()).heightIn(min = 40.dp).padding(start = 14.dp), verticalAlignment = Alignment.CenterVertically) {

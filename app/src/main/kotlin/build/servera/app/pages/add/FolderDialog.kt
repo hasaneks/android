@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import build.servera.core.Format
+import build.servera.core.code.Syntax
 import build.servera.core.folder.FolderPlan
 import build.servera.core.folder.FolderQuestions
 import build.servera.core.folder.PackedFolder
@@ -168,7 +169,7 @@ private fun FolderReview(work: FolderWork, folder: PackedFolder, asks: FolderQue
                 val label = if (asks.starts.size > 1) "Start command of ${app.name}" else "Start command"
                 val wrong = pressed && start[app.name].isNullOrBlank()
                 FormField(label, "Nothing in the folder says how it starts", if (wrong) "Type the command that starts it" else null) {
-                    PasteLine(label, start[app.name].orEmpty(), { start[app.name] = it }, wrong = wrong, asked = asked("start:${app.name}"), paste = { start[app.name] = FolderQuestions.oneLine(it) }, enter = ::enter)
+                    PasteLine(label, start[app.name].orEmpty(), { start[app.name] = it }, wrong = wrong, asked = asked("start:${app.name}"), paste = { start[app.name] = FolderQuestions.oneLine(it) }, lang = Syntax.Lang.Shell, enter = ::enter)
                 }
             }
             for (v in asks.needed) key(v.name) { value(v) }
@@ -207,7 +208,7 @@ private fun FolderValue(v: FolderPlan.Variable, apps: String?, text: String, wri
             Text(v.name.replace("_", "_\u200B"), Step.Caption, Medium, Inks.Fg, Modifier.weight(1f).alignByBaseline(), mono = true)
             if (apps != null) Text(apps, Step.Caption, ink = Inks.FgSubtle, align = TextAlign.End, modifier = Modifier.weight(1f, fill = false).alignByBaseline())
         }
-        if (text.any { it == '\n' }) TextArea(v.name, text, write, mono = true, lines = 5..5)
+        if (text.any { it == '\n' }) TextArea(v.name, text, write, mono = true, lines = 5..5, lang = Syntax.Lang.Value)
         else PasteLine(v.name, text, write, v.value.orEmpty(), v.secret == true, asked = asked, paste = paste, enter = enter)
         // An address in what the folder says opens.
         v.hint?.let { hint -> LinkedText(FolderQuestions.hint(hint).replace(address) { "[${it.value.drop(8)}](${it.value})" }, Step.Caption, Inks.FgSubtle) }

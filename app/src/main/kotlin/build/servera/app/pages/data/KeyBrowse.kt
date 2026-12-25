@@ -368,7 +368,7 @@ private fun AddKey(keys: KeysDesk, added: (String) -> Unit) {
                 val text = first[part].orEmpty()
                 val write = { next: String -> first = first + (part to next) }
                 FormField(label, wants = if (part != "value" && text.isEmpty()) "Enter a ${label.lowercase()}" else null) {
-                    if (part == "value") TextArea(label, text, write, mono = true, lines = (if (parts.size > 1) 3 else 4)..10) else DigitKeys(Digits.Number.takeIf { part == "score" }) { Field(label, text, write, mono = true) }
+                    if (part == "value") TextArea(label, text, write, mono = true, lines = (if (parts.size > 1) 3 else 4)..10, lang = Syntax.Lang.Value) else DigitKeys(Digits.Number.takeIf { part == "score" }) { Field(label, text, write, mono = true) }
                 }
             }
             FormField("Expires after", wants = stay.wants) { Expiry(stay) }
