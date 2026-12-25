@@ -28,6 +28,7 @@ import build.servera.app.pages.settings.agents.AgentsPane
 import build.servera.app.pages.settings.backups.InstallationBackupsPane
 import build.servera.app.pages.settings.domains.DomainsPane
 import build.servera.app.pages.settings.notifications.NotificationsPane
+import build.servera.app.pages.settings.people.AdministratorsPane
 import build.servera.app.pages.settings.people.PeoplePane
 import build.servera.app.pages.settings.signin.SignInPane
 import build.servera.app.pages.settings.sources.SourcesPane
@@ -50,7 +51,7 @@ fun SettingsPage() {
     val pane = LocalPlace.current.pane
     val chosen = if (LocalWide.current) pane?.parent ?: pane else null
     SettingsFrame(panes(home.session).map { it to it.label }, chosen, { home.route.openSettings(it) }) { shown ->
-        // Agents and Tokens open from You, Sign-In and the Activity Log from People.
+        // Agents and Tokens open from You, Administrators, Sign-In and the Activity Log from People.
         if (pane != null && pane.parent == shown) Closer(pane.label, { home.route.openSettings(shown) }) { PaneContent(pane) } else PaneContent(shown)
     }
 }
@@ -101,6 +102,7 @@ private fun PaneContent(pane: SettingsPane) {
         SettingsPane.People -> PeoplePane()
         SettingsPane.Updates -> UpdatesPane()
         SettingsPane.Agents -> AgentsPane()
+        SettingsPane.Administrators -> AdministratorsPane()
         SettingsPane.SignIn -> SignInPane()
         SettingsPane.Activity -> ActivityPane()
     }

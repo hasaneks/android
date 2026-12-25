@@ -30,6 +30,7 @@ data class PushPayload(
                     if (type.startsWith("deployment.")) items += "tab" to "deployments"
                     if (type.startsWith("backup.")) items += "tab" to "backups"
                 } else if (project == null && node != null) uuidOrNull(node)?.let { items += "at" to "%2Fservers%2F$it" }
+                else if (project == null && type == "platform.administrators") items += "at" to "%2Fsettings%2Fadministrators"
             }
             return "servera://open?" + items.joinToString("&") { "${it.first}=${it.second}" }
         }

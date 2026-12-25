@@ -223,6 +223,7 @@ private fun WorkspaceRows(workspace: Me.Workspace) {
             }
         } })
         if (session.isWorkspaceAdmin && templates.isNotEmpty()) PaneRow("Templates", value = Format.count(templates.size), onClick = { listing = true })
+        if (session.isAdmin && session.knowsAdministrators == true) PaneRow("Administrators", onClick = { home.route.openSettings(SettingsPane.Administrators) })
         if (session.isAdmin) PaneRow("Sign-In", onClick = { home.route.openSettings(SettingsPane.SignIn) })
         if (session.isWorkspaceAdmin) PaneRow("Activity Log", onClick = { home.route.openSettings(SettingsPane.Activity) })
     }

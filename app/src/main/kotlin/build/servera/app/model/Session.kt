@@ -36,6 +36,9 @@ class Session(installation: Installation, val client: APIClient) {
         private set
     var baseDomain by mutableStateOf<String?>(null)
         private set
+    /** The installation is new enough to show its administrators; null until an administrator's app has asked. */
+    var knowsAdministrators by mutableStateOf<Boolean?>(null)
+        private set
     /** How the outside reaches it; "none" while it is private. */
     var door by mutableStateOf<String?>(null)
         private set
@@ -76,6 +79,7 @@ class Session(installation: Installation, val client: APIClient) {
         invitations = me.invitations.orEmpty()
         baseDomain = me.baseDomain
         door = me.door
+        if (isAdmin && knowsAdministrators != true) knowsAdministrators = client.knows("/settings/administrators") ?: knowsAdministrators
         if (workspace?.id != workspaceID) workspaceID = workspace?.id
         val id = workspace?.id ?: run { alone = true; return }
         alone = (attempt { client.get<People>("/workspaces/$id/members") }?.members?.size ?: 1) < 2
