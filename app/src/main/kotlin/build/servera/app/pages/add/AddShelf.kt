@@ -88,6 +88,9 @@ class AddShelf private constructor(private val client: APIClient, private val sc
         }
     }
 
+    /** Whether to offer that a project of this workspace is saved as one. When asking failed too: the dialog says what is wrong. */
+    fun offersTemplates(workspace: UUID?): Boolean = savesTemplates ?: (saved(workspace).error != null)
+
     suspend fun delete(template: SavedTemplate, workspace: UUID) {
         // Somebody else may have deleted it a moment ago.
         try { client.delete("/workspaces/$workspace/templates/${template.id}") } catch (e: APIError) { if (e.status != 404) throw e }
