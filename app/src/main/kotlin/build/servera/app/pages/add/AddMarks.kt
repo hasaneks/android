@@ -48,6 +48,7 @@ private val AddChoice.icon: Icons get() = when (this) {
     AddChoice.Bucket -> Icons.Archive
     AddChoice.Compose -> Icons.FileCode2
     AddChoice.Railway -> Icons.TrainFront
+    AddChoice.Dokploy -> Icons.ArrowRightLeft
     AddChoice.Empty -> Icons.SquareDashed
     AddChoice.Prompt -> Icons.Bot
 }

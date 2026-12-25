@@ -71,8 +71,12 @@ private fun AddModel.start(): AddView {
     return AddView(ask, items)
 }
 
-/** An older installation plans no folder. */
-private fun AddModel.offers(choice: AddChoice) = choice != AddChoice.Folder || home.model.plansFolders == true
+/** An older installation plans no folder and moves nothing from Dokploy, which only its administrator does. */
+private fun AddModel.offers(choice: AddChoice) = when (choice) {
+    AddChoice.Folder -> home.model.plansFolders == true
+    AddChoice.Dokploy -> admin && home.model.movesDokploy == true
+    else -> true
+}
 
 /** The phone chooses a folder and a file each in its own way, so what is one file has a row of its own. */
 private fun AddModel.choices(choice: AddChoice, logos: Boolean = false, hint: String? = null): List<AddItem> =
@@ -91,6 +95,8 @@ private fun AddModel.choice(choice: AddChoice, logos: Boolean, hint: String?): A
         AddChoice.Bucket -> Act.Work { make { bucket() } }
         AddChoice.Compose -> Act.Now { go(AddStep.Compose) }
         AddChoice.Railway -> Act.Now { railway() }
+        // The dashboard has its steps.
+        AddChoice.Dokploy -> Act.Open(home.installation.dashboardURL.trimEnd('/') + "/import/dokploy")
         AddChoice.Empty -> if (atHome) Act.Now { naming = true } else Act.Work { make { empty() } }
         AddChoice.Prompt -> Act.Now { go(AddStep.Prompt) }
     }

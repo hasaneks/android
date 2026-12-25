@@ -19,6 +19,7 @@ enum class AddChoice(val raw: String, private val said: String, val words: Strin
     Bucket("bucket", "Bucket", "s3 storage object files uploads images minio r2"),
     Compose("compose", "Compose File", "docker yaml yml stack import"),
     Railway("railway", "Move from Railway", "import migrate migration"),
+    Dokploy("dokploy", "Move from Dokploy", "import migrate migration"),
     Empty("empty", "Empty Service", "blank nothing scratch");
 
     /** At home the last way to start with nothing is a project, in a project it is a service. */
