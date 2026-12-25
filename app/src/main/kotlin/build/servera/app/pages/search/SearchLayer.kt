@@ -67,6 +67,7 @@ import build.servera.app.model.FrameDialog
 import build.servera.app.model.InstallationHome
 import build.servera.app.model.LocalApp
 import build.servera.app.model.LocalHome
+import build.servera.app.model.Saving
 import build.servera.app.pages.add.aboveKeyboard
 import build.servera.app.pages.project.MapLook
 import build.servera.app.pages.project.arrangeMap
@@ -329,7 +330,8 @@ private suspend fun act(deed: SearchDeed, home: InstallationHome, app: AppModel,
         is SearchDeed.Appearance -> app.look(deed.id)
         is SearchDeed.Workspace -> { home.session.workspaceID = deed.id; route.home() }
         is SearchDeed.Installation -> app.select(deed.id)
-        Plain.Review -> route.dialog = FrameDialog.Review
+        // The list has what was being typed too: Deploy takes it along.
+        Plain.Review -> { Saving.done(focus); route.dialog = FrameDialog.Review }
         Plain.Add -> route.add()
         Plain.Arrange -> if (project != null) arrangeMap(home, project)
         Plain.Everything -> project?.let { MapLook.of(it).refit++ }
