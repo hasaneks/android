@@ -32,6 +32,8 @@ import build.servera.app.model.LocalPlace
 import build.servera.app.model.ProjectModel
 import build.servera.core.CanvasService
 import build.servera.core.ServicePlace
+import build.servera.core.attempt
+import build.servera.core.servicesettings.ServicePort
 import build.servera.core.servicesettings.SettingPart
 import build.servera.design.Groups
 import build.servera.design.Inks
@@ -94,13 +96,21 @@ private fun SettingsOfService(database: Boolean) {
 
 /** An app's: its name, its parts, its end. */
 @Composable
-private fun AppSettings() = Groups {
-    Pane {
-        NameSetting()
-        IconSetting()
+private fun AppSettings() {
+    val settings = LocalSettings.current
+    val sends = settings.onlySends
+    var ports by remember { mutableStateOf(emptyList<ServicePort>()) }
+    LaunchedEffect(settings, sends) { if (sends) attempt { settings.client.get<List<ServicePort>>("${settings.path}/tcp-proxies", settings.query) }?.let { ports = it } }
+    // Nothing listens where only a request is sent, so it has no address, unless one was left from before.
+    val listens = !sends || !settings.item.domains.isNullOrEmpty() || ports.isNotEmpty() || settings.isSet("networking.port")
+    Groups {
+        Pane {
+            NameSetting()
+            IconSetting()
+        }
+        SettingsColumn { Groups { for (part in SettingPart.entries) if (part != SettingPart.Networking || listens) key(part) { PartOfSettings(part) } } }
+        DeleteSetting()
     }
-    SettingsColumn { Groups { for (part in SettingPart.entries) key(part) { PartOfSettings(part) } } }
-    DeleteSetting()
 }
 
 /** One part of the page under its name, where an address can lead (?section=networking). */

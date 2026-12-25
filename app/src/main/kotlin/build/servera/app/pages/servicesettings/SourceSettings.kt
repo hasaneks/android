@@ -63,6 +63,7 @@ fun SourceSettings() = when (LocalSettings.current["source.type"].string.orEmpty
     "code" -> FunctionSource()
     "repo" -> RepositorySource()
     "image" -> ImageSource()
+    "http" -> RequestSource()
     else -> NoSource()
 }
 

@@ -66,6 +66,17 @@ class SettingsTest {
         assertTrue(config["deploy.replicas"].isNull)
     }
 
+    /** It goes with its source, and a directory deployed over it is no request. */
+    @Test fun request() {
+        val config = JSONValue.parse("""{"source":{"type":"http","request":{"url":"https://a.dev","method":"POST"}},"deploy":{"cronSchedule":"0 3 * * *"}}""")
+        assertEquals("POST", SettingRules.clean(config)["source.request.method"].string)
+        assertTrue(SettingRules.clean(config.with("source.type", Str("image")).with("source.image", Str("redis:7")))["source.request"].isNull)
+        fun deployment(source: String) = read<Deployment>("""{"id":"${UUID.randomUUID()}","status":"active","createdAt":"2026-12-20T10:00:00Z","source":$source}""")
+        assertTrue(SettingRules.onlySends(config, null) && SettingRules.onlySends(config, deployment("{}")))
+        assertFalse(SettingRules.onlySends(config, deployment("""{"upload":"u1"}""")))
+        assertFalse(SettingRules.onlySends(config.with("source.type", Str("image")), null))
+    }
+
     @Test fun saysASwitchThatIsOnByItself() {
         val deployed = JSONValue.parse("""{"deploy":{"pageCheck":true}}""")
         assertEquals(true, SettingRules.written(JSONValue.obj(), deployed)["deploy.pageCheck"].bool)
