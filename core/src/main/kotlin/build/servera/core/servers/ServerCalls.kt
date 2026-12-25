@@ -80,9 +80,10 @@ class ServerCalls(private val client: APIClient) {
     suspend fun empty(id: UUID, to: UUID) = client.send("POST", "/nodes/$id/empty", Taker(to))
     /** What is moving still arrives; nothing further begins. */
     suspend fun stopEmptying(id: UUID) = client.delete("/nodes/$id/empty")
-    suspend fun add(name: String, behindRouter: Boolean): ServerJoin {
-        @Serializable class New(val name: String, val noPublicAddress: Boolean)
-        return client.call("POST", "/nodes", New(name, behindRouter))
+    /** `address`: where an installation without a public address of its own finds the server. */
+    suspend fun add(name: String, behindRouter: Boolean, address: String? = null): ServerJoin {
+        @Serializable class New(val name: String, val noPublicAddress: Boolean, val address: String? = null)
+        return client.call("POST", "/nodes", New(name, behindRouter, address))
     }
     /** A new command to join with; the one before it stops working. */
     suspend fun newCommand(id: UUID): ServerJoin = client.act("POST", "/nodes/$id/token")

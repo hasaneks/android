@@ -109,6 +109,11 @@ fun ServerView(
     node: ServerNode, servers: ServersModel, told: ServersTold,
     /** It was opened from the list, so on a phone the bar has its name. */
     pushed: Boolean = false,
+    /**
+     * Asks for another server, where this is the only one. The page asks, not this view: with two servers it is a
+     * list, and the command to join with, shown once, must stay.
+     */
+    add: (() -> Unit)? = null,
 ) {
     val home = LocalHome.current
     val wide = LocalWide.current
@@ -159,7 +164,7 @@ fun ServerView(
         Groups {
             Head(node, now, wide || !pushed, if (wide && pushed && others.isNotEmpty()) { { home.route.farther() } } else null) {
                 ServerMenuItems(
-                    node, others.isNotEmpty(), canMove, node.canBeHome(servers.home), servers.behind(node), ask = { asking = it }, add = others.isEmpty(), free = ::free,
+                    node, others.isNotEmpty(), canMove, node.canBeHome(servers.home), servers.behind(node), ask = { asking = it }, add = add?.takeIf { others.isEmpty() }, free = ::free,
                     take = { new -> home.saving.launch { try { servers.take(node, new) } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) } } },
                 )
             }
@@ -184,14 +189,13 @@ fun ServerView(
             }
         }
     }
-    Dialog(asking, { asking = null }, if (asking == ServerQuestion.Command || asking == ServerQuestion.Add) DialogSize.Large else DialogSize.Medium) {
+    Dialog(asking, { asking = null }, if (asking == ServerQuestion.Command) DialogSize.Large else DialogSize.Medium) {
         when (it) {
             ServerQuestion.Details -> ServerDetails(node)
             ServerQuestion.Move -> ServerMove(node, servers)
             ServerQuestion.Home -> MoveHomeQuestion(node, servers)
             ServerQuestion.Remove -> ServerRemove(node, servers, canMove) { home.route.home(HomePlace.Servers) }
             ServerQuestion.Command -> ServerNewCommand(node, servers)
-            ServerQuestion.Add -> AddServerDialog()
         }
     }
 }

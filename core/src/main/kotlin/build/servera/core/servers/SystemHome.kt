@@ -120,10 +120,19 @@ fun ServerNode.canBeHome(home: SystemHome?): Boolean = home != null && !leads &&
 object DialsOut {
     fun from(door: String?): Boolean = door == "none" || door == "cloudflare"
     /**
-     * It runs on somebody's computer, which nothing finds: a server with an address is there for Servera to move to. It
-     * stays reached through its tunnel after that.
+     * It runs on somebody's computer, which nothing finds: a server behind a router could not join it, and one with an
+     * address is there for Servera to move to. It stays reached through its tunnel after that.
      */
     fun fromComputer(door: String?, lead: ServerNode?): Boolean = from(door) && lead?.meshEndpoint.isNullOrEmpty()
+    fun isAddress(text: String): Boolean = Regex("""(\d{1,3}\.){3}\d{1,3}""").matches(text)
+
+    /** Nothing could join one of these before Servera could move (ADR 0115), and such a server refuses it still. */
+    fun alone(door: String?, movesHome: Boolean?): String? = when {
+        movesHome != false -> null
+        door == "cloudflare" -> "This Servera is reached through a Cloudflare Tunnel, and runs on one server for now."
+        door == "none" -> "This Servera is private, on this computer only. Other servers cannot join it."
+        else -> null
+    }
 }
 
 /** GET /nodes/{id}/names: the DNS records that lead to a server. */

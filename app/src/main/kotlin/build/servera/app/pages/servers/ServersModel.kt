@@ -188,7 +188,7 @@ class ServersModel private constructor(home: InstallationHome) {
 
     suspend fun pointNames(node: ServerNode) { names[node.id] = calls.pointNames(node.id) }
 
-    suspend fun add(name: String, behindRouter: Boolean): ServerJoin = calls.add(name, behindRouter).also { load() }
+    suspend fun add(name: String, behindRouter: Boolean = false, address: String? = null): ServerJoin = calls.add(name, behindRouter, address).also { load() }
 
     suspend fun newCommand(node: ServerNode): ServerJoin {
         val join = calls.newCommand(node.id)
