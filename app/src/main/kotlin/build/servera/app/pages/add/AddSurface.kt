@@ -55,6 +55,8 @@ import build.servera.core.Place
 import build.servera.core.add.AddTemplate
 import build.servera.core.folder.FolderPlace
 import build.servera.design.Clipboard
+import build.servera.design.Dialog
+import build.servera.design.DialogSize
 import build.servera.design.Icon
 import build.servera.design.IconButton
 import build.servera.design.Icons
@@ -112,6 +114,7 @@ private fun AddQuestions(add: AddModel, leave: () -> Unit, modifier: Modifier) {
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(add, owner) { owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { add.returned() } }
     AddChoosers(add)
+    if (add.naming) Dialog({ add.naming = false }, DialogSize.Small) { NameProjectDialog(add) }
     // The system's way back goes one question back before it leaves.
     BackHandler(!add.isFirst || !add.isEmpty) { add.back() }
 

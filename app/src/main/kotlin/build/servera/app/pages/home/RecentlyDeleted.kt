@@ -27,8 +27,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import build.servera.app.model.FrameDialog
 import build.servera.app.model.LocalHome
-import build.servera.app.model.LocalPlace
-import build.servera.app.model.ProjectModel
 import build.servera.core.DeletedList
 import build.servera.core.Format
 import build.servera.core.HomePlace
@@ -182,11 +180,10 @@ private class Seen {
     val notes = HashMap<UUID, Toasts.Note>()
 }
 
-/** Says when someone else, or an agent holding a token, deletes something while the app is open: on the list of projects, and in the project it was in. */
+/** Says when someone else, or an agent holding a token, deletes something while the app is open: on the list of projects, and on every page of the project it was in. */
 @Composable
-fun DeletedNews(project: ProjectModel?) {
+fun DeletedNews() {
     val home = LocalHome.current
-    val place = LocalPlace.current
     val model = home.model
     val now = model.deleted
     LaunchedEffect(now) {
@@ -201,7 +198,8 @@ fun DeletedNews(project: ProjectModel?) {
         for ((item, note) in seen.notes.toMap()) if (now.items.none { it.id == item }) { home.toasts.remove(note); seen.notes -= item }
         // The list itself is open.
         if (home.route.dialog == FrameDialog.Deleted) return@LaunchedEffect
-        val here = if (home.route.place.page != null) emptyList() else now.items.filter { if (project == null) place.home == HomePlace.Projects else it.projectId == project.id }
+        val place = home.route.place
+        val here = if (place.page != null) emptyList() else now.items.filter { if (place.project == null) place.home == HomePlace.Projects else it.projectId == place.project }
         for (item in here) if (item.deletedAt > last && item.id !in model.own && (item.byToken == true || item.deletedBy != home.session.user?.name)) {
             val what = if (item.kind == "project") item.name else "${item.name} in ${item.project}"
             seen.notes[item.id] = home.toasts.show("$what was deleted${item.by}", Tone.Neutral, news = true, action = "Put Back") {

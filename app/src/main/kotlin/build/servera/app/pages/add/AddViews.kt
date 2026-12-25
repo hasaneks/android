@@ -88,7 +88,7 @@ private fun AddModel.choice(choice: AddChoice, logos: Boolean, hint: String?): A
         AddChoice.Bucket -> Act.Work { make { bucket() } }
         AddChoice.Compose -> Act.Now { go(AddStep.Compose) }
         AddChoice.Railway -> Act.Now { railway() }
-        AddChoice.Empty -> Act.Work { make { empty() } }
+        AddChoice.Empty -> if (atHome) Act.Now { naming = true } else Act.Work { make { empty() } }
         AddChoice.Prompt -> Act.Now { go(AddStep.Prompt) }
     }
     return AddItem(
