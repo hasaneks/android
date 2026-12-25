@@ -98,6 +98,16 @@ class NeedsTest {
         assertEquals("1 needs you", list.word.label)
     }
 
+    /** A row or a fact that cannot be read is left out, and the others are still said. */
+    @Test fun unreadableRow() {
+        val now: NeedsList = read("""{"state":"needs","count":3,"rows":[{"id":"a","rank":"broken","title":"api is down","action":{"label":"Open","url":"/a"}},{"id":"b","rank":"waiting","title":"web","action":{"kind":"later"}},7],"facts":[{"id":"x"},{"id":"y","text":"3 servers"}]}""")
+        assertEquals(listOf("api is down"), now.rows.map { it.title })
+        assertEquals(listOf("3 servers"), now.facts.map { it.text })
+        assertEquals("3 need you", now.word.label)
+        // What is no list at all says nothing about what is wrong, and does not pass for "All fine".
+        assertTrue(runCatching { read<NeedsList>("""{"state":"needs","count":1,"rows":"many","facts":[]}""") }.isFailure)
+    }
+
     /** Tables that disappeared (ADR 0107) are one event, and its sentence says when. */
     @Test fun lostTables() {
         val at = LocalDate.now().atTime(0, 2).atZone(ZoneId.systemDefault()).toInstant()

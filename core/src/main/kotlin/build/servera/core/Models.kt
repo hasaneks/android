@@ -3,6 +3,7 @@ package build.servera.core
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.encoding.Decoder
@@ -187,7 +188,10 @@ data class CanvasService(
 @Serializable
 data class NeedsList(
     /** fine, needs or unknown. */
-    val state: String, val count: Int, val rows: List<Need> = emptyList(), val facts: List<Fact> = emptyList(), val checkedAt: Time? = null,
+    val state: String, val count: Int,
+    /** One that a newer installation writes in another way is left out: the trouble in the others is still said. */
+    @Serializable(with = EachSerializer::class) val rows: List<Need> = emptyList(),
+    @Serializable(with = EachSerializer::class) val facts: List<Fact> = emptyList(), val checkedAt: Time? = null,
 ) {
     @Serializable
     data class Need(
@@ -217,6 +221,14 @@ data class NeedsList(
 /** A value that is null where it cannot be read, instead of failing what it stands in. */
 @Serializable(with = LossySerializer::class)
 data class Lossy<T>(val value: T?)
+
+/** A list that is read one by one: what this version cannot read is left out, and the rest is there. */
+class EachSerializer<T : Any>(inner: KSerializer<T>) : KSerializer<List<T>> {
+    private val items = ListSerializer(LossySerializer(inner))
+    override val descriptor = items.descriptor
+    override fun deserialize(decoder: Decoder): List<T> = items.deserialize(decoder).mapNotNull { it.value }
+    override fun serialize(encoder: Encoder, value: List<T>) = items.serialize(encoder, value.map { Lossy(it) })
+}
 
 class LossySerializer<T>(private val inner: KSerializer<T>) : KSerializer<Lossy<T>> {
     private val element = kotlinx.serialization.json.JsonElement.serializer()
