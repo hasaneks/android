@@ -130,7 +130,7 @@ fun ServiceOverviewPage(project: ProjectModel, item: CanvasService) {
             ServiceHead(project, item)
             ServiceFailure(project, item)
             if (attention.isNotEmpty()) Pane { for (a in attention) Needs(project, item, a) }
-            if (item.service.database?.engine == "postgres") LostTables(project, item)
+            if (item.service.losesTables) LostTables(project, item)
             if (item.service.restoredFrom != null || item.service.restoringTo != null) RestoredFrom(project, item)
             if (item.service.kind == "database") ConnectionString(project, item) { ServiceReach(project, item) } else ServiceReach(project, item)
             // Nothing measures the runs of a cron job.

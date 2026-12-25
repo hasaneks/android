@@ -241,7 +241,10 @@ data class Service(
     /** What it can do as a database; only databases have it. */
     val database: DatabaseAbilities? = null,
     val canvasX: Double? = null, val canvasY: Double? = null,
-)
+) {
+    /** Servera notices when tables of this database disappear (MariaDB's engine is mysql too). */
+    val losesTables: Boolean get() = database?.engine == "postgres" || database?.engine == "mysql"
+}
 
 @Serializable
 data class DatabaseAbilities(
