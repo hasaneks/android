@@ -194,11 +194,14 @@ private fun MoveMenu(m: Moving) {
     // The step waits on for records that are changed by hand.
     val switched = move.env.cutover?.state == "switched" || last?.state == Move.State.Done
     val switches = railway && rights.switches && move.domains.isNotEmpty() && last?.state == Move.State.Later
-    val copies = railway && rights.manages && !acting && !switched && move.data.isNotEmpty() && now != Move.Kind.Data
+    // The step has no button while something runs, though its command may have been broken off.
+    val broken = rights.manages && !railway && !acting && move.data.any { it.state == "running" }
+    val copies = rights.manages && !acting && !switched && move.data.isNotEmpty() && (now != Move.Kind.Data || !railway && move.data.any { it.state == "done" })
     if (now == Move.Kind.Finish && !copies) return
     RowMenu {
         if (switches) MenuItem("Switch Now…") { follow.asking = MoveFollow.Question.Switch }
-        if (copies) MenuItem("Copy the Data Again…") { follow.asking = MoveFollow.Question.Copy }
+        if (broken) MenuItem("New Command…") { follow.asking = MoveFollow.Question.Missing }
+        if (copies) MenuItem(if (move.data.any { it.state != "none" }) "Copy the Data Again…" else "Copy the Data First…") { follow.asking = if (railway) MoveFollow.Question.Copy else MoveFollow.Question.All }
         val there = m.migration.address
         if (now != Move.Kind.Finish && there != null) MenuItem("Open on ${move.from.title}") { context.browse(there) }
         if (rights.manages && !acting && now != Move.Kind.Finish) MenuItem("Finish…") { follow.asking = MoveFollow.Question.Finish }
@@ -210,10 +213,11 @@ private fun MoveMenu(m: Moving) {
 @Composable
 private fun MoveQuestions(m: Moving) {
     val asking = m.follow.asking ?: return
-    Dialog({ m.follow.asking = null }, if (asking == MoveFollow.Question.Switch) DialogSize.Large else DialogSize.Small) {
+    Dialog({ m.follow.asking = null }, if (asking in setOf(MoveFollow.Question.Switch, MoveFollow.Question.Missing, MoveFollow.Question.All)) DialogSize.Large else DialogSize.Small) {
         when (asking) {
             MoveFollow.Question.Switch -> SwitchDialog(m.follow, if (m.migration.environments.size > 1) m.follow.project.environment?.name else null, m.move.env.lastCopyTook(m.move.from))
             MoveFollow.Question.Copy -> CopyQuestion(m)
+            MoveFollow.Question.Missing, MoveFollow.Question.All -> MoveCommandDialog(m.follow, m.move, asking == MoveFollow.Question.All)
             MoveFollow.Question.Back -> MoveBackQuestion(m)
             MoveFollow.Question.Finish -> FinishQuestion(m)
         }
@@ -296,7 +300,7 @@ private fun MoveSteps(m: Moving, leave: () -> Unit) {
                         when (step.id) {
                             Move.Kind.Bring -> {}
                             Move.Kind.Data -> DataStep(m) { open(it) }
-                            Move.Kind.Services -> HealthStep(m.move) { open(it) }
+                            Move.Kind.Services -> HealthStep(m) { open(it) }
                             Move.Kind.Switch -> SwitchStep(m) { open(it, networking = true) }
                             Move.Kind.Finish -> FinishStep(m) { open(it, networking = true) }
                         }
@@ -328,7 +332,10 @@ private fun ColumnScope.DataStep(m: Moving, open: (UUID) -> Unit) {
         if (together) StepPart("done", "$here copied")
     } else if (!waiting) Quiet(ImportWords.names(move.data.map { it.name }, 4))
     if (waiting) Quiet("Waiting for the command on Dokploy’s server")
-    if (rights.manages && !running && move.from == MoveSource.Railway) Actions {
+    if (rights.manages && !running) Actions {
+        if (move.from == MoveSource.Dokploy) return@Actions Button(if (waiting) "New Command…" else if (failed.isEmpty()) "Copy…" else "Try Again…", if (waiting) Kind.Secondary else Kind.Primary, Scale.Small) {
+            m.follow.asking = MoveFollow.Question.Missing
+        }
         val label = if (failed.isEmpty()) "Copy the Data" else "Try Again"
         // Nothing of it is here yet, so there is nothing to warn of; only a missing token is asked for.
         if (m.migration.hasToken) WorkButton(label, Kind.Primary, Scale.Small) { m.follow.copy(failed.map { it.service }.distinct()) }
@@ -337,12 +344,16 @@ private fun ColumnScope.DataStep(m: Moving, open: (UUID) -> Unit) {
 }
 
 @Composable
-private fun HealthStep(move: Move, open: (UUID) -> Unit) {
+private fun HealthStep(m: Moving, open: (UUID) -> Unit) {
+    val move = m.move
     val problems = move.problems
     if (problems.isEmpty()) return Quiet("${move.well} of ${move.all} online")
     // As a sentence, each name a way to its service.
     val said = if (problems.size > 4) problems.take(3) else problems
     Quiet(sentence(said.map { it.service.name to { open(it.id) } }, problems.size - said.size) + AnnotatedString(" ${if (problems.size > 1) "are" else "is"} not online"))
+    // An app may need its data to start.
+    if (MoveRights(LocalHome.current.session).manages && move.from == MoveSource.Dokploy && move.data.isNotEmpty() && move.data.all { it.state == "none" })
+        Actions { Button("Copy the Data First…", scale = Scale.Small) { m.follow.asking = MoveFollow.Question.All } }
 }
 
 @Composable

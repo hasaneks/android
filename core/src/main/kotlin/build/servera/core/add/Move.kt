@@ -104,6 +104,11 @@ data class MoveEnvironment(val environmentId: Id, val services: List<Service> = 
     /** The databases and folders that a switch copies right now. */
     val copyingNow: List<String> get() = data.filter { it.state == "running" }.map { it.name }
     val isBusy: Boolean get() = cutover?.acts == true || copies.any { it.state == "running" } || commandOut()
+    /**
+     * A command was made since the one that was to expire then, on another device or by somebody else: only the last one
+     * works. They are told apart by when they were made, as the same one lasts longer once it runs.
+     */
+    fun replaces(expiresAt: Instant): Boolean = command != null && command.madeAt > expiresAt.minusSeconds(3599)
     /** It is waited for only so long. */
     fun commandOut(now: Instant = Instant.now()): Boolean = command != null && now < command.expiresAt
 
@@ -192,6 +197,12 @@ class Move private constructor(val env: MoveEnvironment, ours: List<CanvasServic
             Kind.Switch -> if (failed && co?.isCancelled != true) Tone.Danger else if (acting) Tone.Warning else null
             Kind.Bring, Kind.Finish -> null
         }
+    }
+
+    /** What a new command is for: each service that something is missing of, or all when nothing is. */
+    val missing: List<Copying> get() {
+        val of = data.filter { it.state != "done" }.map { it.service }
+        return if (of.isEmpty()) data else data.filter { it.service in of }
     }
 
     /** Imported from Dokploy before its data could be copied (v0.1.0-rc.51): nothing says what it was there. */
@@ -325,11 +336,18 @@ data class SwitchPlan(
     }
 }
 
+/** A command for Dokploy's server, as the installation gives it, once. It holds a token that works once: it is kept in memory alone, and never written down. */
+@Serializable
+class MoveCommand(val command: String, val expiresAt: Time) {
+    override fun toString() = "MoveCommand"
+}
+
 /** What a move is asked for and told. Every change answers with the whole move; `query` names the environment in view. */
 class MoveCalls(private val client: APIClient, project: UUID, private val query: Map<String, String>) {
     private val path = "/projects/$project/migration"
 
     @Serializable private data class Token(val serviceId: Id? = null, val token: String? = null)
+    @Serializable private data class Services(val serviceIds: List<Id>)
     @Serializable private data class Begin(val pause: Boolean, val hashes: Map<String, String>, val token: String?)
 
     /** What an installation can do with a move from Dokploy; null until it has said so. */
@@ -355,6 +373,8 @@ class MoveCalls(private val client: APIClient, project: UUID, private val query:
     suspend fun read(): Migration? = try { client.get(path) } catch (e: APIError) { if (e.status == 404) null else throw e }
     /** One database, or all of them. */
     suspend fun copy(service: UUID?, token: String?): Migration = client.call("POST", "$path/copy", Token(service, token), query)
+    /** The command that sends the data of these services here, run on Dokploy's server. It takes the place of the one before it. */
+    suspend fun command(services: List<UUID>): MoveCommand = client.call("POST", "$path/command", Services(services), query)
     suspend fun moveBack(token: String?): Migration = client.call("POST", "$path/move-back", Token(token = token), query)
     suspend fun finish(): Migration = client.call("POST", "$path/finish", Token(), query)
     suspend fun plan(): SwitchPlan = client.get("$path/cutover", query)
