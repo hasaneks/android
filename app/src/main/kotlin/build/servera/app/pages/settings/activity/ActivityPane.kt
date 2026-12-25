@@ -35,6 +35,7 @@ import build.servera.app.pages.settings.ReadsAgain
 import build.servera.app.pages.settings.UnknownPerson
 import build.servera.core.Format
 import build.servera.core.Unread
+import build.servera.core.code.Syntax
 import build.servera.core.settings.ActivityPage
 import build.servera.core.settings.Agent
 import build.servera.core.settings.LogActor
@@ -251,7 +252,7 @@ private fun EntryDialog(entry: LogEntry) {
                 (if (actor.kind == "device") "In the app on" else "With") to actor.token.orEmpty(),
                 "Agent" to actor.agent?.takeIf { actor.token?.contains(it) != true }.orEmpty(), "Project" to entry.project.orEmpty(),
             ) + details.facts)
-            details.more?.let { CodeBlock(it, title = "As stored") }
+            details.more?.let { CodeBlock(it, title = "As stored", lang = Syntax.Lang.Json) }
         }
     }
 }

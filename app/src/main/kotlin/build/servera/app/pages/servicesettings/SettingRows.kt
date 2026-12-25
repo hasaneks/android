@@ -59,6 +59,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -68,6 +69,7 @@ import androidx.compose.ui.unit.dp
 import build.servera.app.model.Saving
 import build.servera.core.JSONValue
 import build.servera.core.Tone
+import build.servera.core.code.Syntax
 import build.servera.core.project.ChangeWords
 import build.servera.core.project.label
 import build.servera.core.said
@@ -108,6 +110,7 @@ import build.servera.design.TextArea
 import build.servera.design.Tinted
 import build.servera.design.WorkButton
 import build.servera.design.breaking
+import build.servera.design.coloured
 import build.servera.design.fieldGround
 import build.servera.design.ink
 import build.servera.design.largeType
@@ -281,6 +284,8 @@ fun SettingField(
     long: Boolean = false,
     /** Several lines: Return begins the next one. */
     lines: Boolean = false,
+    /** What it is written in, for its colours. */
+    lang: Syntax.Lang = Syntax.Lang.Text,
     /** What it could look like, in an empty field. */
     example: String? = null,
     /** − and + at its end. */
@@ -295,7 +300,7 @@ fun SettingField(
     save: suspend (String) -> Unit,
 ) {
     val settings = LocalSettings.current
-    if (!settings.canEdit || locked) return ShownSetting(title, value, hint, waiting, prompt, unit, mono, modifier, mark, lines)
+    if (!settings.canEdit || locked) return ShownSetting(title, value, hint, waiting, prompt, unit, mono, modifier, mark, lines, lang)
     val draft = remember(settings) { Draft(settings) }
     SideEffect { draft.title = title; draft.value = value; draft.prompt = prompt; draft.check = check; draft.save = save }
     DisposableEffect(draft) { draft.here = true; onDispose { draft.here = false; draft.commit() } }
@@ -368,7 +373,7 @@ private fun FieldEnd(icon: Icons) = Box(Modifier.size(Size.Target), Alignment.Ce
 
 /** Only to be read: a long one is there whole, on a phone under its name. */
 @Composable
-internal fun ShownSetting(title: String, value: String, hint: String?, waiting: String?, prompt: String, unit: String?, mono: Boolean, modifier: Modifier, mark: (@Composable () -> Unit)?, lines: Boolean = false) {
+internal fun ShownSetting(title: String, value: String, hint: String?, waiting: String?, prompt: String, unit: String?, mono: Boolean, modifier: Modifier, mark: (@Composable () -> Unit)?, lines: Boolean = false, lang: Syntax.Lang = Syntax.Lang.Text) {
     val wide = LocalWide.current
     val long = value.length > 18 || "\n" in value
     val machine = mono && value.isNotEmpty()
@@ -379,7 +384,7 @@ internal fun ShownSetting(title: String, value: String, hint: String?, waiting: 
         ) {
             mark?.invoke()
             // The body of a request can have thousands of lines, and what stands below it is to be reached.
-            SelectionContainer(if (lines && long) Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()) else Modifier) { Text(if (value.isEmpty()) prompt else if (unit != null) "$value $unit" else value, if (machine) Step.Caption else Step.Body, ink = Inks.FgMuted, mono = machine, tabular = true, align = if (wide) TextAlign.End else TextAlign.Start) }
+            SelectionContainer(if (lines && long) Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()) else Modifier) { Text(if (value.isEmpty()) AnnotatedString(prompt) else if (unit != null) AnnotatedString("$value $unit") else coloured(value, lang), if (machine) Step.Caption else Step.Body, ink = Inks.FgMuted, mono = machine, tabular = true, align = if (wide) TextAlign.End else TextAlign.Start) }
         }
     }
 }
@@ -389,13 +394,13 @@ internal fun ShownSetting(title: String, value: String, hint: String?, waiting: 
 fun TextSetting(
     path: String, hint: String? = null, prompt: String = "", check: Check? = null, mono: Boolean = false, long: Boolean = false,
     offers: List<String> = emptyList(), offersNote: String? = null, locked: Boolean = false, mark: (@Composable () -> Unit)? = null, menu: (@Composable ColumnScope.() -> Unit)? = null,
-    lines: Boolean = false, example: String? = null, keys: Keys = Keys.Code,
+    lines: Boolean = false, example: String? = null, keys: Keys = Keys.Code, lang: Syntax.Lang = ChangeWords.lang(path),
     /** What is meant by what was typed: an image's name, of its page's address. */
     read: (String) -> String = { it },
 ) {
     val settings = LocalSettings.current
     SettingField(
-        ChangeWords.label(path), settings[path].string.orEmpty(), hint, settings.waiting(path), prompt, check, mono = mono, long = long, lines = lines, example = example, offers = offers, offersNote = offersNote,
+        ChangeWords.label(path), settings[path].string.orEmpty(), hint, settings.waiting(path), prompt, check, mono = mono, long = long, lines = lines, lang = lang, example = example, offers = offers, offersNote = offersNote,
         locked = locked, keys = keys, modifier = Modifier.anchored(path), mark = mark, menu = menu,
     ) { settings.save(path, JSONValue.text(read(it))) }
 }

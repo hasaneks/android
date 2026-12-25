@@ -30,6 +30,7 @@ import build.servera.app.model.LocalRoute
 import build.servera.core.Format
 import build.servera.core.ServicePlace
 import build.servera.core.Tone
+import build.servera.core.code.Syntax
 import build.servera.core.data.DBFinding
 import build.servera.core.data.DBHealth
 import build.servera.core.data.DataPlace
@@ -70,6 +71,7 @@ import build.servera.design.SkeletonRows
 import build.servera.design.Step
 import build.servera.design.Text
 import build.servera.design.WorkButton
+import build.servera.design.coloured
 import build.servera.design.pressRow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -231,7 +233,7 @@ private fun Numbers(scene: DataScene, list: DataPlace.Listing, table: HealthTabl
             if (index > 0) Hairline(Modifier.padding(start = 20.dp))
             Box {
                 Column(Modifier.fillMaxWidth().pressRow(onLong = { pressed = true }) { desk.reading = index }.padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.spacedBy(6.dp)) {
-                    Text(line.id, Step.Caption, ink = Inks.Fg, mono = true, lines = 2)
+                    Text(coloured(line.id, Syntax.Lang.Sql), Step.Caption, ink = Inks.Fg, mono = true, lines = 2)
                     val (_, average, calls, total) = line.cells.map { it.text }
                     Text("$total in total · $average on average · $calls ${if (calls == "1") "call" else "calls"}", Step.Caption, ink = Inks.FgMuted, tabular = true)
                 }

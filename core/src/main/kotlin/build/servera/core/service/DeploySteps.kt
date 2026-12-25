@@ -6,6 +6,7 @@ import build.servera.core.DeploymentStatus
 import build.servera.core.Format
 import build.servera.core.JSONValue
 import build.servera.core.Words
+import build.servera.core.code.Syntax
 import build.servera.core.project.ChangeWords
 import java.time.Instant
 
@@ -88,7 +89,7 @@ fun Deployment.reach(steps: List<DeployStep>): Double? {
 }
 
 /** A setting a deployment ran with, and what it is today where that is something else. */
-data class DeploySetting(val name: String, val value: String, val now: String? = null)
+data class DeploySetting(val name: String, val value: String, val now: String? = null, val lang: Syntax.Lang = Syntax.Lang.Text)
 
 /** The settings it ran with that were not left to Servera, or are not today. */
 fun Deployment.settings(now: JSONValue?): List<DeploySetting> {
@@ -96,11 +97,12 @@ fun Deployment.settings(now: JSONValue?): List<DeploySetting> {
     val current = named(now ?: config ?: JSONValue.Null)
     return then.zip(current).mapNotNull { (a, b) ->
         val name = ChangeWords.label(a.first)
-        if (a.second == b.second) return@mapNotNull if (a.second.isEmpty()) null else DeploySetting(name, ChangeWords.brief(a.first, a.second))
+        val lang = ChangeWords.lang(a.first)
+        if (a.second == b.second) return@mapNotNull if (a.second.isEmpty()) null else DeploySetting(name, ChangeWords.brief(a.first, a.second), lang = lang)
         val unset = ChangeWords.unset(a.first)
         val was = ChangeWords.brief(a.first, a.second, b.second)
         val today = ChangeWords.brief(a.first, b.second, a.second)
-        DeploySetting(name, was.ifEmpty { unset }, today.ifEmpty { unset.replaceFirstChar { it.lowercase() } })
+        DeploySetting(name, was.ifEmpty { unset }, today.ifEmpty { unset.replaceFirstChar { it.lowercase() } }, lang)
     }
 }
 

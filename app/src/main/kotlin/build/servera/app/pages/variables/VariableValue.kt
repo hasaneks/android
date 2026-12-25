@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import build.servera.core.code.Syntax
 import build.servera.core.variables.ListedVariable
 import build.servera.core.variables.Reference
 import build.servera.core.variables.References
@@ -42,6 +43,7 @@ import build.servera.design.Icons
 import build.servera.design.Inks
 import build.servera.design.Step
 import build.servera.design.Text
+import build.servera.design.coloured
 import java.util.WeakHashMap
 
 /**
@@ -82,7 +84,7 @@ private fun QuietWord(text: String) = Text(text, Step.Caption, ink = Inks.FgSubt
 
 @Composable
 internal fun ShownValue(value: String, lines: Int = 4) =
-    Text(value.followed, Step.Caption, ink = Inks.FgMuted, mono = true, lines = lines, modifier = Modifier.semantics { contentDescription = value })
+    Text(coloured(value, Syntax.Lang.Value, breaks = true), Step.Caption, ink = Inks.FgMuted, mono = true, lines = lines, modifier = Modifier.semantics { contentDescription = value })
 
 private fun VariableStore.scope(r: Reference): References.Scope? = if (r.isShared) null else if (r.scope.isEmpty()) refs?.byId(own) else refs?.service(r.scope)
 private fun VariableStore.marked(r: Reference): Boolean = refs != null && (r.isShared || scope(r) != null)
@@ -102,13 +104,6 @@ private fun ReferencePath(store: VariableStore, r: Reference, modifier: Modifier
         withStyle(SpanStyle(key)) { append(r.key.splits) }
     }, Step.Caption, mono = true)
 }
-
-private val between = Regex("""[/@:?&=,\-](?=[^/@:?&=,\-])""")
-/**
- * What a reference leads to, mostly an address: shown, it breaks between its parts, and within one only where
- * that is longer than a line. Never copied like this.
- */
-internal val String.followed: String get() = if (length > 1000) this else replace(between) { "${it.value}\u200B" }
 
 @Composable
 fun SealedWord() = Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {

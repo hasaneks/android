@@ -2,6 +2,7 @@ package build.servera.core.project
 
 import build.servera.core.Format
 import build.servera.core.JSONValue
+import build.servera.core.code.Syntax
 import kotlin.math.abs
 import kotlin.math.floor
 
@@ -42,6 +43,14 @@ object ChangeWords {
         "deploy.startCommand", "deploy.workingDir", "deploy.preDeployCommand", "deploy.healthcheckPath", "deploy.healthcheckCommand", "deploy.cronSchedule",
         "source.request.url", "source.request.headers", "source.request.body",
     )
+
+    /** What a setting is written in, for its colours. */
+    fun lang(path: String): Syntax.Lang = when (path) {
+        "build.buildCommand", "deploy.startCommand", "deploy.preDeployCommand", "deploy.healthcheckCommand" -> Syntax.Lang.Shell
+        "source.request.url", "source.request.body" -> Syntax.Lang.Value
+        "source.request.headers" -> Syntax.Lang.HeaderList
+        else -> Syntax.Lang.Text
+    }
 
     /** The server sends an unset one as null, which for them means off. */
     private val switches = setOf("source.autoDeploy", "source.waitForCI", "build.spaFallback", "build.buildServer", "deploy.liveness")

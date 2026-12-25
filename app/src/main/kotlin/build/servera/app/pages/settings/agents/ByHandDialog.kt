@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import build.servera.app.pages.settings.AgentMark
+import build.servera.core.code.Syntax
 import build.servera.core.settings.Agent
 import build.servera.core.settings.AgentWords
 import build.servera.design.CodeBlock
@@ -49,8 +50,8 @@ fun ByHandDialog(origin: String) {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Marks(agent) { agent = it }
             Segmented("How", way, listOf(Way.Terminal to "Terminal", Way.Token to "Token", Way.File to "AGENTS.md")) { way = it }
-            CodeBlock(when (way) { Way.Terminal -> AgentWords.commands(origin, agent); Way.Token -> AgentWords.withToken(origin, agent); Way.File -> AgentWords.file(origin) })
-            if (way != Way.File && agent == null) CodeBlock(AgentWords.settings, title = "Its MCP settings")
+            CodeBlock(when (way) { Way.Terminal -> AgentWords.commands(origin, agent); Way.Token -> AgentWords.withToken(origin, agent); Way.File -> AgentWords.file(origin) }, lang = if (way == Way.File) Syntax.Lang.Markdown else Syntax.Lang.Shell)
+            if (way != Way.File && agent == null) CodeBlock(AgentWords.settings, title = "Its MCP settings", lang = Syntax.Lang.Json)
         }
     }
 }
