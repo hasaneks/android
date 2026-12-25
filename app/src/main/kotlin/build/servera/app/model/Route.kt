@@ -30,6 +30,7 @@ sealed interface FrameDialog {
     data object AddServer : FrameDialog
     data object SignOut : FrameDialog
     data object Connect : FrameDialog
+    data object Licences : FrameDialog
 }
 
 /** Where the app is, and the ways from there: every link, menu and row changes this and nothing else. */
