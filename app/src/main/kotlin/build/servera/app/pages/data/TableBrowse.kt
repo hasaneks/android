@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import build.servera.app.frame.NotHere
 import build.servera.app.model.LocalRoute
 import build.servera.app.model.Route
 import build.servera.core.Format
@@ -96,7 +97,7 @@ fun TableBrowse(scene: DataScene) {
         NamesList("Tables", "Search tables", desk.tables, if (wide) table?.id else null, desk.edits.keys, desk::loadTables) { route.browse(it.id, wide) }
     }) {
         if (table != null) key(table.id) { Rows(scene, desk.rows(table)) }
-        else if (desk.tables != null) EmptyState("This table is gone")
+        else if (desk.tables != null) NotHere({ it.copy(open = null) }) { EmptyState("This table is gone") }
         else WaitingRows()
     }
 }

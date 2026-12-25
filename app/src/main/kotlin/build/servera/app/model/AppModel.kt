@@ -13,6 +13,7 @@ import build.servera.core.Destination
 import build.servera.core.Installation
 import build.servera.core.Json
 import build.servera.core.KeptInstallations
+import build.servera.core.KeptPlace
 import build.servera.core.Pairing
 import build.servera.core.PairingLink
 import build.servera.core.Place
@@ -62,6 +63,11 @@ class AppModel {
 
     /** What an installation's pages share, kept while the screen turns or the app is away. */
     private var home: InstallationHome? = null
+    /** Where the app was when Android ended it. The first installation that shows takes it, if it is the one. */
+    private var back: KeptPlace? = null
+    /** While the app lives it knows better where it is than what was left of it. */
+    fun comeBack(text: String?) { if (home == null) back = KeptPlace.read(text) }
+    fun left(): String? = home?.takeIf { it.installation.id == currentID }?.left()?.text
     private val kept: KeptInstallations
 
     init {
@@ -79,7 +85,7 @@ class AppModel {
     fun home(of: Installation): InstallationHome {
         home?.takeIf { it.installation.id == of.id && it.installation.server == of.server }?.let { return it }
         home?.close()
-        return InstallationHome(of, this).also { home = it }
+        return InstallationHome(of, this, back?.on(of.id)).also { home = it; back = null }
     }
 
     /** What went wrong on an installation that does not show any more is said on the one that does. */

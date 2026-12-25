@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import build.servera.app.entrance.Field
+import build.servera.app.frame.NotHere
 import build.servera.app.frame.Sharing
 import build.servera.app.frame.WhileSeen
 import build.servera.app.frame.browse
@@ -178,7 +179,7 @@ fun DeploymentPage(project: ProjectModel, item: CanvasService, deployment: UUID)
         if (LocalWide.current && !LocalTight.current) IconButton(Icons.ChevronLeft, "Back", modifier = Modifier.padding(start = 14.dp, top = 16.dp)) { route.farther() }
         val failure = stream.failure
         Box(Modifier.fillMaxSize(), Alignment.Center) {
-            if (stream.missing) EmptyState("This deployment is not here", "It may have been deleted.") { Button("All Deployments") { route.settle { it.copy(deployment = null) } } }
+            if (stream.missing) NotHere({ it.copy(deployment = null) }) { EmptyState("This deployment is not here", "It may have been deleted.") { Button("All Deployments") { route.settle { it.copy(deployment = null) } } } }
             else if (failure != null) PageError(failure, "This deployment could not be read") { stream.again() }
         }
     }
