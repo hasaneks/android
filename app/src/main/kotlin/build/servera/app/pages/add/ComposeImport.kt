@@ -24,8 +24,11 @@ import build.servera.core.add.previewCompose
 import build.servera.core.words
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import java.util.UUID
 
 /** An import that was started: the pill waits with it, and says why it did not work. */
@@ -50,7 +53,7 @@ class ImportRun(private val scope: CoroutineScope) {
  * that. Nothing is created until `run`. Without a project the services would join, `into`, the import makes one.
  */
 @Stable
-class ComposeImport(private val client: APIClient, scope: CoroutineScope, val into: UUID?, start: String = "") {
+class ComposeImport(private val client: APIClient, private val scope: CoroutineScope, val into: UUID?, start: String = "") {
     var content by mutableStateOf(start)
         private set
     val typed = mutableStateMapOf<String, String>()
@@ -112,6 +115,15 @@ class ComposeImport(private val client: APIClient, scope: CoroutineScope, val in
         if (text.isBlank() || isEmpty) origin = null
         hurried = whole
         content = text
+    }
+
+    private var fetching: Job? = null
+
+    /** Reads a chosen file. One that lies in a cloud is fetched only then: what was written meanwhile stays, and of two the last one counts. */
+    fun fetch(context: Context, uri: Uri, done: (Result<String>) -> Unit) {
+        val before = content
+        fetching?.cancel()
+        fetching = scope.launch { val file = runInterruptible(Dispatchers.IO) { open(context, uri) }; if (content == before) done(file) }
     }
 
     /** Another file in its place. */

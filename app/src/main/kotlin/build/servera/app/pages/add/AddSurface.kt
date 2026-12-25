@@ -163,7 +163,7 @@ private fun AddChoosers(add: AddModel) {
         add.done()
         FolderWork.of(add.home).open(context.applicationContext, uri, tree, place)
     }
-    val file = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) add.chose(context.smallText(uri)) }
+    val file = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) add.chose { context.applicationContext.smallText(uri) } }
     val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { chosen(it, tree = true) }
     val archive = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { chosen(it, tree = false) }
     LaunchedEffect(add.choosing) {

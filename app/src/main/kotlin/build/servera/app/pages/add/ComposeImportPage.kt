@@ -103,7 +103,7 @@ fun ComposeImportPage(into: UUID?) {
     val context = LocalContext.current
     var returned by remember { mutableIntStateOf(0) }
     val file = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) ComposeImport.open(context, uri).onSuccess { work.replace(it); page.map = true }.onFailure { home.toasts.fail(it) }
+        if (uri != null) work.fetch(context.applicationContext, uri) { file -> file.onSuccess { work.replace(it); page.map = true }.onFailure { home.toasts.fail(it) } }
     }
     LaunchedEffect(Unit) { route.compose = null }
     LaunchedEffect(work.request, returned) { work.read(again = work.missesImage) }
