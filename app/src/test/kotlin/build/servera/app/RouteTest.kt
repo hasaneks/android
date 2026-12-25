@@ -4,7 +4,9 @@ import build.servera.app.model.Route
 import build.servera.core.FullPage
 import build.servera.core.Place
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.UUID
 
@@ -33,5 +35,19 @@ class RouteTest {
         route.follow(writing)
         assertNull(route.question)
         assertEquals(writing, route.place)
+    }
+
+    /** It came back only until somebody goes anywhere; a mended place is no step. */
+    @Test fun `coming back lasts until somebody goes somewhere`() {
+        val project = Place(project = UUID.randomUUID())
+        val route = Route(project.copy(service = UUID.randomUUID()), cameBack = true)
+        route.settle(Place::leavingService)
+        assertTrue(route.cameBack && route.previous == null && route.place == project)
+        route.openService(UUID.randomUUID())
+        assertFalse(route.cameBack)
+        val followed = Route(project, cameBack = true)
+        followed.follow(project)
+        assertFalse(followed.cameBack)
+        assertFalse(Route().cameBack)
     }
 }

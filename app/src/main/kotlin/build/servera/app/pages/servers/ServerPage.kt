@@ -3,6 +3,7 @@ package build.servera.app.pages.servers
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
+import build.servera.app.frame.NotHere
 import build.servera.app.model.LocalHome
 import build.servera.core.HomePlace
 import build.servera.design.Button
@@ -18,8 +19,8 @@ fun ServerPage(server: UUID) {
     val servers = ServersModel.of(home)
     ServersGate(servers) { list ->
         val node = list.firstOrNull { it.id == server }
-        if (node == null) Page {
-            EmptyState("This server is not here", "It may have been removed.", action = { Button("Show Servers") { route.home(HomePlace.Servers) } })
+        if (node == null) NotHere({ it.copy(server = null) }) {
+            Page { EmptyState("This server is not here", "It may have been removed.", action = { Button("Show Servers") { route.home(HomePlace.Servers) } }) }
         } else {
             LaunchedEffect(node.name) { route.names[server] = node.name }
             // The only one is what Servers shows: the way back leads home, not to itself.

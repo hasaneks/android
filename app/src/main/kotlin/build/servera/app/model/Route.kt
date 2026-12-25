@@ -36,7 +36,10 @@ sealed interface FrameDialog {
 
 /** Where the app is, and the ways from there: every link, menu and row changes this and nothing else. */
 @Stable
-class Route(place: Place = Place()) {
+class Route(place: Place = Place(), cameBack: Boolean = false) {
+    /** The app came back here by itself after Android had ended it, and nobody has gone anywhere since. */
+    var cameBack by mutableStateOf(cameBack)
+        private set
     var place by mutableStateOf(place)
         private set
     private val before = ArrayDeque<Place>()
@@ -89,6 +92,7 @@ class Route(place: Place = Place()) {
         // What was begun in Add belongs to the page it was opened over.
         if (next.page != place.page) work.clear() else if (next.project != place.project || next.home != place.home) work.keys.removeAll { it.startsWith("add ") }
         escape = null
+        cameBack = false
         place = next
     }
 
@@ -124,6 +128,8 @@ class Route(place: Place = Place()) {
     /** Goes where a link, a row or a notification leads. A question is asked over the place one is at, and answering it leads back there. */
     fun follow(next: Place) {
         searching = false; showingState = false; question = null
+        // Also a link to where it is already was asked for.
+        cameBack = false
         go(next)
     }
     fun show(page: FullPage) = go { it.copy(page = page) }

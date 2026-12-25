@@ -2,7 +2,7 @@
 
 Every Swift file of the iOS app that could have a counterpart here, and what became of it: what is under
 `Servera/`, `Shared/`, and the extensions for widgets and notifications. Both sides were read for each,
-except where the table says so. Of 387 files 336 are ported, 45 differ in something a person may notice, 6 are
+except where the table says so. Of 388 files 336 are ported, 46 differ in something a person may notice, 6 are
 not on Android and 0 are missing as a whole. What is missing within a file is under "What remains".
 
 Code for the Mac only (`Mac/`, `Host/`, This Mac, and whatever a file has under `#if os(macOS)`) has no place
@@ -117,6 +117,7 @@ the modules; everything else is in `app`.
 | AccountMenu | frame/Menus | ported |
 | Approach | frame/Cards, Stages, Frames | differs: a page scales and fades in from its card's place; the card itself does not grow |
 | Bar | frame/Bar, Fitting | ported |
+| ComingBack | core ComingBack, frame/NotHere | differs: Android keeps the place while the app is among the recent ones; swiped away, it begins anew |
 | ConnectAnother | frame/FrameQuestions, entrance/ConnectDialog | ported |
 | DebugStart | frame/DebugStart | ported |
 | FrameQuestions | frame/FrameQuestions | differs: new Workspace does not wait half a second for the accounts it may offer |
