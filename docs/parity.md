@@ -1,12 +1,17 @@
 # The iPhone app and this one, file by file
 
+Compared with commit [8366fd0](https://github.com/servera-build/ios/commit/8366fd0) of servera-build/ios, of
+25 December 2026. Every file was read on 23 December; what iOS changed after that was followed commit by commit.
+Whoever compares again begins with `git log 8366fd0..` there, and puts the new commit and date here.
+
 Every Swift file of the iOS app that could have a counterpart here, and what became of it: what is under
 `Servera/`, `Shared/`, and the extensions for widgets and notifications. Both sides were read for each,
-except where the table says so. Of 388 files 336 are ported, 46 differ in something a person may notice, 6 are
+except where the table says so. Of 393 files 346 are ported, 40 differ in something a person may notice, 7 are
 not on Android and 0 are missing as a whole. What is missing within a file is under "What remains".
 
-Code for the Mac only (`Mac/`, `Host/`, This Mac, and whatever a file has under `#if os(macOS)`) has no place
-here and is not mentioned again, except where a whole file under `Servera/` is the Mac's.
+Code for the Mac only (`Mac/`, `Host/`, `HostShared/`, This Mac, and whatever a file has under
+`#if os(macOS)`) has no place here and is not mentioned again, except where a whole file under `Servera/` is the
+Mac's.
 
 ## What differs everywhere
 
@@ -39,13 +44,10 @@ With a hardware keyboard:
 
 Small things on a page:
 
-- Holding + or - of a database's pool size does not repeat.
 - Large figures in Health do not shrink to fit.
 - The map forgets that a deployment has just ended once it is left.
-- Numbers in a column's filter and a key's score come without the keyboard for numbers.
 - A terminal names a proxy that lets no WebSockets through only when that proxy answers 426. iOS asks a second
   time to find out, and here it says "Servera did not answer".
-- A picture cannot be chosen from files, only from the photos.
 - Marks from the web are fetched again after each start of the app.
 - Nothing can be dragged onto the app from another window.
 - A screen reader hears a chart's last and highest value, not its points one by one.
@@ -87,9 +89,11 @@ the modules; everything else is in `app`.
 | Answers | design Ink, States | ported |
 | Buttons | design Buttons, Wants | ported |
 | ChartScale | core/charts ChartScale | ported |
+| CodeColours | design CodeColours | ported |
 | Copying | design Copying | ported |
 | Depth | design Ink | differs: glass without blur |
 | DialogScroll | design Dialog | ported |
+| Echo |  | not on Android: a field here is drawn from what it wrote itself, so no older text comes back into it |
 | Fields | design Fields | ported |
 | Floating | design Dialog, Toasts | differs: Return with nothing focused does not press a dialog's button |
 | HostName | design Type | ported |
@@ -103,6 +107,7 @@ the modules; everything else is in `app`.
 | Page | design Page | ported |
 | Pane | design Pane, Menu | ported |
 | States | design States | ported |
+| Syntax | core/code Syntax | ported |
 | TimeChart | design TimeChart | differs: a screen reader hears the last and highest value, not every point (Android has no chart descriptor) |
 | Trend | design Trend | ported |
 | Type | design Type | ported |
@@ -218,6 +223,7 @@ the modules; everything else is in `app`.
 | FolderDialog | pages/add/FolderDialog | ported |
 | FolderWork | pages/add/FolderWork | ported |
 | PasteLine | pages/add/PasteLine | ported |
+| ValueField | pages/add/FolderDialog, PasteLine | ported |
 
 ### Servera/Pages/Approve
 
@@ -389,7 +395,7 @@ the modules; everything else is in `app`.
 | --- | --- | --- |
 | CodeField | pages/code/CodeField, core/code CodeText, CodeGrammar | ported |
 | CollectionDesk | pages/data/CollectionDesk | ported |
-| ColumnMenu | pages/data/ColumnMenu | differs: a number is typed on the keyboard for text |
+| ColumnMenu | pages/data/ColumnMenu | ported |
 | DataDesk | pages/data/DataDesk, core/data DataCalls, Models | ported |
 | DataEdits | core/data Edits | ported |
 | DataValues | core/data Values, Refused | ported |
@@ -403,7 +409,7 @@ the modules; everything else is in `app`.
 | HealthPage | pages/data/HealthPage | ported |
 | HeldPill | pages/data/HeldPill | differs: no Ctrl S |
 | JSONTreeView | pages/data/JSONTree | ported |
-| KeyBrowse | pages/data/KeyBrowse | differs: a score is typed on another keyboard |
+| KeyBrowse | pages/data/KeyBrowse | ported |
 | KeyParts | pages/data/KeyParts | ported |
 | KeysDesk | pages/data/KeysDesk, core/data Keys | ported |
 | NamesList | pages/data/NamesList | ported |
@@ -417,7 +423,7 @@ the modules; everything else is in `app`.
 | Swift | Kotlin | State |
 | --- | --- | --- |
 | AvailabilityRows | pages/database/AvailabilityRows, core/database Standby | ported |
-| ConnectionRows | pages/database/ConnectionRows, core/database Connecting, Versions | differs: holding + or - of the pool size does not repeat |
+| ConnectionRows | pages/database/ConnectionRows, core/database Connecting, Versions | ported |
 | DataLoss | core/database DataLoss, pages/database/LostTables | ported |
 | DatabaseSettings | pages/database/DatabaseSettings, core/database Versions | ported |
 | ExtensionsRow | pages/database/ExtensionsRow | ported |
@@ -476,7 +482,7 @@ the modules; everything else is in `app`.
 | IdentityGate | pages/settings/Proof | ported |
 | InstallationBackupsPane | pages/settings/backups/InstallationBackupsPane, InstallationBackups | ported |
 | NamedRow | pages/settings/NamedRow, Parts, frame/Pictures | ported |
-| NamePictureDialog | pages/settings/NamePictureDialog | differs: a picture comes from the system's photo picker only, not from files |
+| NamePictureDialog | pages/settings/NamePictureDialog | ported |
 | OwnBackupsDialog | pages/settings/backups/OwnBackupsDialog | ported |
 | PasskeyConfirmation | core/settings PasskeyConfirmation, pages/settings/Proof | ported |
 | PeoplePane | pages/settings/people/PeoplePane | ported |
@@ -606,7 +612,7 @@ the modules; everything else is in `app`.
 
 | Swift | Kotlin | State |
 | --- | --- | --- |
-| ImageFileImporter | pages/settings/NamePictureDialog, pages/project/settings/ProjectGeneralPane | differs: the system's photo picker |
+| ImageFileImporter | pages/settings/PictureMenu | ported |
 
 ### Servera/Views/Project
 
@@ -642,6 +648,7 @@ the modules; everything else is in `app`.
 | Swift | Kotlin | State |
 | --- | --- | --- |
 | DesignTokens.generated | design Tokens.generated | ported |
+| Each | core Models, core/extensions ExtUI | ported |
 | Format | core Format | ported |
 | Ink | design Ink | ported |
 | Keychain | model/Store | differs: not compared line by line. Sealed with a key in Android's Keystore; what is no secret is in SharedPreferences |
