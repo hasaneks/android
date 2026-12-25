@@ -28,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,10 +61,12 @@ import build.servera.core.servers.ServerNode
 import build.servera.core.servers.ServerStanding
 import build.servera.core.servers.ServerTaker
 import build.servera.core.servers.ServerTrouble
+import build.servera.core.servers.ServerUse
 import build.servera.core.servers.ServersTold
 import build.servera.core.servers.canBeHome
 import build.servera.core.servers.emptied
 import build.servera.core.servers.tone
+import build.servera.core.service.stopwatch
 import build.servera.design.ActionRow
 import build.servera.design.Button
 import build.servera.design.Clipboard
@@ -96,6 +99,7 @@ import build.servera.design.ink
 import build.servera.design.largeType
 import build.servera.design.pressRow
 import build.servera.design.type
+import java.time.Instant
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -142,6 +146,15 @@ fun ServerView(
         }
     }
 
+    fun use(use: ServerUse) {
+        if (use == ServerUse.EndBuilds(asks = true)) { asking = ServerQuestion.EndBuilds; return }
+        home.saving.launch {
+            try {
+                when (use) { ServerUse.Open -> servers.take(node, true); ServerUse.Close -> servers.take(node, false); ServerUse.Build -> servers.build(node, true); is ServerUse.EndBuilds -> servers.build(node, false) }
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) }
+        }
+    }
+
     if (!node.joining) WhileSeen(node.id) { while (true) { servers.loadContents(node.id); delay(if (servers.contents[node.id]?.emptying?.runs == true) 4000 else 10_000) } }
 
     // The move of Servera itself that was seen under way here.
@@ -164,8 +177,8 @@ fun ServerView(
         Groups {
             Head(node, now, wide || !pushed, if (wide && pushed && others.isNotEmpty()) { { home.route.farther() } } else null) {
                 ServerMenuItems(
-                    node, others.isNotEmpty(), canMove, node.canBeHome(servers.home), servers.behind(node), ask = { asking = it }, add = add?.takeIf { others.isEmpty() }, free = ::free,
-                    take = { new -> home.saving.launch { try { servers.take(node, new) } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) } } },
+                    node, node.uses(others.isNotEmpty(), node.buildsLost(others, servers.contents[node.id])), canMove, node.canBeHome(servers.home), servers.behind(node), ask = { asking = it }, add = add?.takeIf { others.isEmpty() }, free = ::free,
+                    use = ::use,
                 )
             }
             if (node.joining) Joining(node, servers) else {
@@ -179,8 +192,9 @@ fun ServerView(
                 servers.home?.let { HomeMoveRows(node, it, servers, saw) { asking = ServerQuestion.Home } }
                 contents?.emptying?.let { EmptyingRows(node, it, contents.volumes, servers) }
                 if (emptied != null) EmptiedRow(node, emptied, servers.names[node.id], servers.home) { asking = ServerQuestion.Remove }
-                Wrong(node, now, contents, wrong, wide || !pushed, canMove, emptied != null || contents?.emptying?.runs == true, freeing, ::free, { asking = ServerQuestion.Move }) { servers.take(node, true) }
+                Wrong(node, servers.list.orEmpty(), now, contents, wrong, wide || !pushed, canMove, emptied != null || contents?.emptying?.runs == true, freeing, ::free, { asking = ServerQuestion.Move }) { servers.take(node, true) }
                 if (!away) Meters(node, servers, now.answers, wrong, chosen) { chosen = it; by = it }
+                if (!away && node.builds && contents != null) Building(contents)
                 Takers(
                     node, contents, servers.contentsFailure[node.id], away, by ?: if (ofDisk || onlyData) ServerMeasure.Disk else ServerMeasure.Memory,
                     freeing, freed, if (ofDisk || !node.online) null else ::free,
@@ -194,6 +208,7 @@ fun ServerView(
             ServerQuestion.Details -> ServerDetails(node)
             ServerQuestion.Move -> ServerMove(node, servers)
             ServerQuestion.Home -> MoveHomeQuestion(node, servers)
+            ServerQuestion.EndBuilds -> ServerEndBuilds(node, servers)
             ServerQuestion.Remove -> ServerRemove(node, servers, canMove) { home.route.home(HomePlace.Servers) }
             ServerQuestion.Command -> ServerNewCommand(node, servers)
         }
@@ -248,7 +263,7 @@ private fun CopiedText(text: String) {
 /** What is wrong, worst first, each with the button that mends it. Most servers have none of it. */
 @Composable
 private fun Wrong(
-    node: ServerNode, now: ServerStanding, contents: ServerContents?, found: List<ServerTrouble>,
+    node: ServerNode, servers: List<ServerNode>, now: ServerStanding, contents: ServerContents?, found: List<ServerTrouble>,
     /** The page's head says its name, so how it is stands here. */
     named: Boolean,
     /** There is a server that can take its services. */
@@ -258,8 +273,8 @@ private fun Wrong(
 ) {
     val route = LocalHome.current.route
     val away = !node.online && !now.busy
-    val paused = node.online && !node.schedulable && !leaving
-    val meanwhile = node.meanwhile(contents, canMove)
+    val paused = node.online && !node.schedulable && !node.builds && !leaving
+    val meanwhile = node.meanwhile(contents, canMove, servers)
     // What can move leaves a server with a public address by itself.
     val waits = canMove && node.behindRouter && contents?.services?.isNotEmpty() == true
     if (!(away && (named || meanwhile != null) || paused || found.isNotEmpty())) return
@@ -273,7 +288,7 @@ private fun Wrong(
                 ServerTrouble.Kind.Disk, ServerTrouble.Kind.DiskSoon -> { { FreeButton(node, freeing, free) } }
                 ServerTrouble.Kind.Version -> { { Button("Update…", scale = Scale.Small) { route.openSettings(SettingsPane.Updates) } } }
                 ServerTrouble.Kind.FailingDisk, ServerTrouble.Kind.Raid -> elsewhere.takeIf { canMove }
-                ServerTrouble.Kind.Mesh, ServerTrouble.Kind.Memory -> null
+                ServerTrouble.Kind.Mesh, ServerTrouble.Kind.Memory, ServerTrouble.Kind.Builds -> null
             })
         }
         if (paused) PaneRow("Takes no new services", whole = true, lead = { Dot(Tone.Neutral) }, trail = { WorkButton("Take New Services", scale = Scale.Small, action = take) })
@@ -324,6 +339,25 @@ private fun MeterCell(node: ServerNode, measure: ServerMeasure, answers: Boolean
         Text(measure.label, Step.Caption, ink = Inks.FgMuted, lines = 1)
         Text(ServerMeasure.share(value), Step.Heading, Semibold, tone?.ink ?: Inks.Fg, tabular = true, lines = 1)
         Meter(value, tone, 6.dp, Modifier.padding(top = 12.dp))
+    }
+}
+
+// What it builds
+
+/** What it builds now for the others, each leading to its deployment. */
+@Composable
+private fun Building(contents: ServerContents) {
+    val route = LocalHome.current.route
+    val building = contents.building.orEmpty()
+    val now by produceState(Instant.now(), building.isEmpty()) { while (building.isNotEmpty()) { value = Instant.now(); delay(1000) } }
+    Pane("Building") {
+        for (it in building) key(it.deploymentId) {
+            // Two builds of one service differ only in where it belongs: that stands on a line of its own.
+            TextRow(it.serviceName, note = it.of, value = stopwatch(it.startedAt, now), onClick = { route.go(it::open) }, lead = {
+                ServiceIcon(it.serviceKind, it.serviceTemplate, it.serviceIcon, it.sourceType, it.repo, it.image, 24.dp)
+            })
+        }
+        if (building.isEmpty()) EmptyRow(contents.buildsNothing)
     }
 }
 
