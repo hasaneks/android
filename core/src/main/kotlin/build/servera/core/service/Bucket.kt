@@ -11,7 +11,10 @@ import kotlin.time.Duration.Companion.seconds
 /** GET /services/{id}/bucket: a bucket's address, its keys, how much is in it, and its backup. */
 @Serializable
 data class BucketInfo(
-    val bucket: String = "", val endpoint: String = "", val region: String = "", val accessKeyId: String? = null, val secretAccessKey: String? = null,
+    val bucket: String = "", val endpoint: String = "",
+    /** Where the services here reach it inside their private network; a server that does not know it leaves it out. */
+    val privateEndpoint: String? = null,
+    val region: String = "", val accessKeyId: String? = null, val secretAccessKey: String? = null,
     /** Left out when the storage does not answer. */
     val objects: Int? = null,
     val sizeBytes: Double? = null,
@@ -41,12 +44,28 @@ data class BucketInfo(
         }
     }
 
+    /** One thing an S3 client asks for: its name, its variable, and its value or the reference to it. */
+    data class Fact(val name: String, val key: String, val text: String)
+
+    /** What an S3 client asks for: as it is, or as the variables of a service here say it. */
+    fun facts(name: String, references: Boolean): List<Fact> = listOf(
+        // The private one leads nowhere outside a service's private network, so it is no value for a client elsewhere.
+        Fact("Endpoint", "ENDPOINT", endpoint), Fact("Private endpoint", PRIVATE, if (references) privateEndpoint.orEmpty() else ""),
+        Fact("Bucket", "BUCKET", bucket), Fact("Region", "REGION", region),
+        Fact("Access key ID", "ACCESS_KEY_ID", accessKeyId.orEmpty()), Fact("Secret access key", "SECRET_ACCESS_KEY", secretAccessKey.orEmpty()),
+    ).filter { it.text.isNotEmpty() }.map { if (references) it.copy(text = "\${{$name.${it.key}}}") else it }
+
     /** Nothing is in it while its backup has something: lost, or emptied on purpose. */
     val emptied: Boolean get() = objects == 0 && (backup?.kept ?: 0) > 0
     /** The backup would lose something if the bucket were backed up as it is: its restore broke off. */
     val unfinished: Boolean get() = !emptied && backup?.restoreState == "failed" && backup.kept > 0
 
     companion object {
+        private const val PRIVATE = "PRIVATE_ENDPOINT"
+
+        /** To paste into the variables of a service here, or into a .env file anywhere else. */
+        fun lines(facts: List<Fact>): String = (facts.filter { it.key != PRIVATE }.map { "S3_${it.key}=${it.text}" } + "S3_FORCE_PATH_STYLE=true").joinToString("\n")
+
         /** How soon to ask again. `failed`: the last answer was none, or that it is not created. */
         fun pause(info: BucketInfo?, failed: Boolean): Duration = when {
             info?.backup?.restoreState == "running" -> 2.seconds

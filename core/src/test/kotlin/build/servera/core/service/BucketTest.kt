@@ -21,6 +21,17 @@ class BucketTest {
         assertEquals(2.seconds, BucketInfo.pause(well.copy(backup = BucketInfo.Backup(restoreState = "running")), false))
     }
 
+    /** Its private address is for the services here alone: a reference, never a value, and not among the variables. */
+    @Test fun saysWhatAClientNeeds() {
+        val old = BucketInfo(bucket = "uploads", endpoint = "https://s3.example.com", region = "auto", accessKeyId = "GK1", secretAccessKey = "s")
+        val info = old.copy(privateEndpoint = "http://uploads.servera.internal:3900")
+        assertEquals(listOf("ENDPOINT", "BUCKET", "REGION", "ACCESS_KEY_ID", "SECRET_ACCESS_KEY"), info.facts("Uploads", false).map { it.key })
+        assertEquals("\${{Uploads.PRIVATE_ENDPOINT}}", info.facts("Uploads", true).single { it.key == "PRIVATE_ENDPOINT" }.text)
+        assertTrue(old.facts("Uploads", true).none { it.key == "PRIVATE_ENDPOINT" })
+        assertEquals("S3_ENDPOINT=https://s3.example.com\nS3_BUCKET=uploads\nS3_REGION=auto\nS3_ACCESS_KEY_ID=GK1\nS3_SECRET_ACCESS_KEY=s\nS3_FORCE_PATH_STYLE=true", BucketInfo.lines(info.facts("Uploads", false)))
+        assertFalse("PRIVATE" in BucketInfo.lines(info.facts("Uploads", true)))
+    }
+
     @Test fun isBeingCreated() {
         assertTrue(BucketInfo.creating(true, false, ServiceState("down")))
         assertTrue(BucketInfo.creating(false, false, ServiceState("none", doing = "queued")))

@@ -233,15 +233,12 @@ private fun BucketConnection(name: String, info: BucketInfo) {
     var shown by remember { mutableStateOf(false) }
     // The keys are for those who may deploy, and so are references: only they write variables.
     val mine = !info.secretAccessKey.isNullOrEmpty()
-    val facts = listOf(
-        Triple("Endpoint", "ENDPOINT", info.endpoint), Triple("Bucket", "BUCKET", info.bucket), Triple("Region", "REGION", info.region),
-        Triple("Access key ID", "ACCESS_KEY_ID", info.accessKeyId.orEmpty()), Triple("Secret access key", "SECRET_ACCESS_KEY", info.secretAccessKey.orEmpty()),
-    ).filter { it.third.isNotEmpty() }.map { (title, key, text) -> Triple(title, key, if (references) "\${{$name.$key}}" else text) }
+    val facts = info.facts(name, references)
     DialogFrame("Connect to $name") {
         if (mine) FlowRow(Modifier.fillMaxWidth().padding(bottom = 12.dp), Arrangement.SpaceBetween, Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Segmented("As", references, listOf(false to "Values", true to "References")) { references = it }
             // To paste into the variables of a service here, or into a .env file anywhere else.
-            WorkButton("Copy All", scale = Scale.Small, done = "Copied") { Clipboard.copy(context, (facts.map { "S3_${it.second}=${it.third}" } + "S3_FORCE_PATH_STYLE=true").joinToString("\n"), secret = !references) }
+            WorkButton("Copy All", scale = Scale.Small, done = "Copied") { Clipboard.copy(context, BucketInfo.lines(facts), secret = !references) }
         }
         for ((title, key, text) in facts) {
             val secret = key == "SECRET_ACCESS_KEY" && !references
