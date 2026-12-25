@@ -136,6 +136,10 @@ fun ServerView(
 
     if (!node.joining) WhileSeen(node.id) { while (true) { servers.loadContents(node.id); delay(10_000) } }
 
+    // The names that lead to it are looked up one by one, so they are asked for only where they are shown.
+    val showsNames = servers.home?.wasOn(node.id) == true
+    if (showsNames) WhileSeen(node.id to "names") { while (true) { servers.loadNames(node.id); delay(30_000) } }
+
     Page {
         Groups {
             Head(node, now, wide || !pushed, if (wide && pushed && others.isNotEmpty()) { { home.route.farther() } } else null) {
@@ -152,12 +156,14 @@ fun ServerView(
                 // Data is all there is to show of one that is away when nothing else is on it, or when Servera itself
                 // was restarted since and only its volumes are known.
                 val onlyData = away && contents != null && contents.services.isEmpty() && contents.volumes.isNotEmpty()
+                servers.home?.let { ComesThrough(node, it) }
                 Wrong(node, now, contents, wrong, wide || !pushed, canMove, freeing, ::free, { asking = ServerQuestion.Move }) { servers.take(node, true) }
                 if (!away) Meters(node, servers, now.answers, wrong, chosen) { chosen = it; by = it }
                 Takers(
                     node, contents, servers.contentsFailure[node.id], away, by ?: if (ofDisk || onlyData) ServerMeasure.Disk else ServerMeasure.Memory,
                     freeing, freed, if (ofDisk || !node.online) null else ::free,
                 ) { servers.loadContents(node.id) }
+                servers.home?.let { FormerHome(node, it, servers) }
             }
         }
     }
