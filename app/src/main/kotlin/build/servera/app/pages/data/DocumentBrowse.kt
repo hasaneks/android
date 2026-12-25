@@ -47,6 +47,7 @@ import build.servera.app.frame.NotHere
 import build.servera.app.model.LocalRoute
 import build.servera.app.pages.service.FirstFit
 import build.servera.core.Unread
+import build.servera.core.code.Syntax
 import build.servera.core.data.DBJSON
 import build.servera.core.data.DocumentTable
 import build.servera.core.data.GridSpot
@@ -75,6 +76,7 @@ import build.servera.design.Size
 import build.servera.design.Step
 import build.servera.design.Text
 import build.servera.design.Toasts
+import build.servera.design.codeColours
 import build.servera.design.type
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -246,6 +248,7 @@ private fun DocumentFilter(docs: CollectionDesk, modifier: Modifier = Modifier) 
         text, { text = it }, modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.onEscape(text != docs.filter) { text = docs.filter }.semantics { contentDescription = "Filter" }, singleLine = true,
         textStyle = type(Step.Caption, mono = true, color = Inks.Fg.color), cursorBrush = SolidColor(Inks.Fg.color),
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Search), keyboardActions = KeyboardActions { find() },
+        visualTransformation = codeColours(Syntax.Lang.Mongo),
         decorationBox = { inner ->
             Row(
                 Modifier.heightIn(min = Size.Button).clip(CircleShape).background((if (focused) Inks.Bg else Inks.Field).color)

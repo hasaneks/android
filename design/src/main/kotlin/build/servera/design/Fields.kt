@@ -58,9 +58,9 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import build.servera.core.code.Syntax
 
 /** One line to type in. `label` says what it is to a screen reader; what is shown above it is a [FormField]'s. */
 @Composable
@@ -69,14 +69,17 @@ fun Field(
     /** It takes the keyboard when it appears. */
     focusesFirst: Boolean = false,
     enabled: Boolean = true, keyboard: KeyboardType = KeyboardType.Text, capitals: KeyboardCapitalization = KeyboardCapitalization.None,
-    action: ImeAction? = null, modifier: Modifier = Modifier, lead: (@Composable () -> Unit)? = null, trail: (@Composable () -> Unit)? = null, submit: (() -> Unit)? = null,
+    action: ImeAction? = null, modifier: Modifier = Modifier, lead: (@Composable () -> Unit)? = null, trail: (@Composable () -> Unit)? = null,
+    /** What is typed is code, and in what. */
+    lang: Syntax.Lang = Syntax.Lang.Text,
+    submit: (() -> Unit)? = null,
 ) = Typed(
     label, text, onChange, prompt, mono, secure, wrong, focusesFirst, enabled,
     KeyboardOptions(
         // A name of the machine's is not a word of the reader's language.
         capitals, autoCorrectEnabled = !mono && capitals != KeyboardCapitalization.None,
         keyboardType = if (secure) KeyboardType.Password else keyboard, imeAction = action ?: if (submit != null || LocalReturns.current != null) ImeAction.Done else ImeAction.Default,
-    ), 1..1, modifier, lead, trail, submit,
+    ), 1..1, modifier, lead, trail, lang, submit,
 )
 
 /** What is typed in a field where a number is wanted, for the keys the phone shows. */
@@ -100,16 +103,16 @@ fun DigitKeys(digits: Digits?, content: @Composable () -> Unit) {
 @Composable
 fun TextArea(
     label: String, text: String, onChange: (String) -> Unit, prompt: String = "", mono: Boolean = false, lines: IntRange = 3..12, wrong: Boolean = false,
-    focusesFirst: Boolean = false, enabled: Boolean = true, modifier: Modifier = Modifier,
+    focusesFirst: Boolean = false, enabled: Boolean = true, modifier: Modifier = Modifier, lang: Syntax.Lang = Syntax.Lang.Text,
 ) = Typed(
     label, text, onChange, prompt, mono, false, wrong, focusesFirst, enabled,
-    KeyboardOptions(if (mono) KeyboardCapitalization.None else KeyboardCapitalization.Sentences, autoCorrectEnabled = !mono), lines, modifier, null, null, null,
+    KeyboardOptions(if (mono) KeyboardCapitalization.None else KeyboardCapitalization.Sentences, autoCorrectEnabled = !mono), lines, modifier, null, null, lang, null,
 )
 
 @Composable
 private fun Typed(
     label: String, text: String, onChange: (String) -> Unit, prompt: String, mono: Boolean, secure: Boolean, wrong: Boolean, focusesFirst: Boolean, enabled: Boolean,
-    options: KeyboardOptions, lines: IntRange, modifier: Modifier, lead: (@Composable () -> Unit)?, trail: (@Composable () -> Unit)?, submit: (() -> Unit)?,
+    options: KeyboardOptions, lines: IntRange, modifier: Modifier, lead: (@Composable () -> Unit)?, trail: (@Composable () -> Unit)?, lang: Syntax.Lang, submit: (() -> Unit)?,
 ) {
     var focused by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
@@ -129,7 +132,7 @@ private fun Typed(
         enabled = enabled, textStyle = type(Step.Body, mono = mono, color = Inks.Fg.color), keyboardOptions = options,
         keyboardActions = KeyboardActions(onDone = { if (submit != null) submit() else if (returns != null) returns.press() else defaultKeyboardAction(ImeAction.Done) }, onSearch = { submit?.invoke() }, onGo = { submit?.invoke() }, onSend = { submit?.invoke() }),
         singleLine = one, minLines = lines.first, maxLines = lines.last,
-        visualTransformation = if (secure) PasswordVisualTransformation() else VisualTransformation.None, cursorBrush = SolidColor(Inks.Fg.color),
+        visualTransformation = if (secure) PasswordVisualTransformation() else codeColours(lang), cursorBrush = SolidColor(Inks.Fg.color),
         decorationBox = { inner ->
             Row(
                 Modifier.fieldGround(focused, wrong || asked > 0, enabled).heightIn(min = Size.Field)

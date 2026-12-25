@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import build.servera.core.add.SavedTemplate
+import build.servera.core.code.Syntax
 import build.servera.core.said
 import build.servera.design.CancelButton
 import build.servera.design.Dialog
@@ -87,7 +88,7 @@ private fun AskedValue(ask: SavedTemplate.Ask, value: String, asked: Int, write:
         IconButton(Icons.X, "Remove") { write("") }
     }
     else if (!several) PasteLine(ask.key, value, change, secure = ask.secret, asked = asked, paste = change, enter = enter)
-    else TextArea(ask.key, value, change, mono = true, lines = 1..6)
+    else TextArea(ask.key, value, change, mono = true, lines = 1..6, lang = Syntax.Lang.Value)
 }
 
 /** Whether a saved template should go, wherever it is listed. */

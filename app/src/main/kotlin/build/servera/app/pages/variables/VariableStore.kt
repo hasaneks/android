@@ -19,6 +19,7 @@ import build.servera.core.Id
 import build.servera.core.Tone
 import build.servera.core.Unread
 import build.servera.core.attempt
+import build.servera.core.code.Syntax
 import build.servera.core.said
 import build.servera.core.variables.Dotenv
 import build.servera.core.variables.ListedVariable
@@ -662,7 +663,7 @@ class ListAsText(
     /** The list as it was when the text was made: what someone else adds meanwhile is not a line that is gone. */
     private val from: VariableList, refs: References?, private val service: String?, text: String = from.asText,
 ) {
-    val typed = TypedText(text, start = TypedText.Start.End, references = refs, service = service)
+    val typed = TypedText(text, start = TypedText.Start.End, references = refs, service = service, lang = Syntax.Lang.Env)
     var error by mutableStateOf<String?>(null)
     /** Saved, or given up on purpose. */
     internal var done = false

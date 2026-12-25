@@ -67,12 +67,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import build.servera.app.model.LocalHome
+import build.servera.core.code.Syntax
 import build.servera.core.variables.Reference
 import build.servera.core.variables.ReferenceMatch
 import build.servera.core.variables.References
 import build.servera.core.variables.TypedReference
 import build.servera.core.variables.VariableList
+import build.servera.design.CodeInks
 import build.servera.design.Inks
+import build.servera.design.LocalDark
+import build.servera.design.LocalGround
 import build.servera.design.Regular
 import build.servera.design.Size
 import build.servera.design.Step
@@ -96,6 +100,8 @@ class TypedText(
     references: References? = null,
     /** The service the value belongs to, none for a shared one. */
     val service: String? = null, name: String = "",
+    /** What it is written in, for its colours. */
+    val lang: Syntax.Lang = if (isName) Syntax.Lang.Text else Syntax.Lang.Value,
 ) {
     sealed interface Start {
         data object All : Start
@@ -257,28 +263,6 @@ object TypedMetrics {
     @Composable fun style(weight: FontWeight = Regular) = type(Step.Caption, weight, mono = true, color = Inks.Fg.color).copy(lineHeight = 20.sp)
 }
 
-/** The braces of a reference step back, and one that leads nowhere is amber. */
-private class ReferenceInks(private val typed: TypedText, private val references: References?, private val quiet: Color, private val broken: Color) : VisualTransformation {
-    override fun filter(text: AnnotatedString): TransformedText {
-        if (typed.isName || "\${{" !in text.text) return TransformedText(text, OffsetMapping.Identity)
-        val out = AnnotatedString.Builder(text.text)
-        for (part in Reference.split(text.text)) {
-            val r = part.reference ?: continue
-            val inside = part.text.substring(3, part.text.length - 2)
-            val from = part.at + 3 + inside.length - inside.trimStart().length
-            val to = part.at + 3 + inside.trimEnd().length
-            out.addStyle(SpanStyle(quiet), part.at, from)
-            out.addStyle(SpanStyle(quiet), to, part.at + part.text.length)
-            if (references?.gap(r, typed.service) != null) out.addStyle(SpanStyle(broken), from, to)
-        }
-        return TransformedText(out.toAnnotatedString(), OffsetMapping.Identity)
-    }
-
-    // A new one with the same words and colours is the same: the field lays its text out once.
-    override fun equals(other: Any?) = other is ReferenceInks && other.typed === typed && other.references === references && other.quiet == quiet && other.broken == broken
-    override fun hashCode() = typed.hashCode()
-}
-
 /**
  * A field for a name, a value, or a text of many lines. It stands exactly where the text it opens over stood,
  * and grows with what is typed.
@@ -298,7 +282,8 @@ fun TypedField(
     val many = height != null
     val inset = if (tall) PaddingValues(14.dp, maxOf(10.dp, (Size.Field - TypedMetrics.line) / 2)) else PaddingValues(12.dp, TypedMetrics.room)
     val style = TypedMetrics.style(weight)
-    val inks = ReferenceInks(typed, typed.references, Inks.FgSubtle.color, Inks.Warning.color)
+    val refs = typed.references
+    val inks = if (typed.isName) VisualTransformation.None else CodeInks(typed.lang, LocalGround.current, LocalDark.current, refs) { refs?.gap(it, typed.service) != null }
     val scroll = rememberScrollState()
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     var bounds by remember { mutableStateOf(Rect.Zero) }

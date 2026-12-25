@@ -25,12 +25,13 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import build.servera.core.code.Syntax
 import build.servera.design.Inks
 import build.servera.design.Size
 import build.servera.design.Step
 import build.servera.design.Text
+import build.servera.design.codeColours
 import build.servera.design.fieldGround
 import build.servera.design.type
 
@@ -40,7 +41,7 @@ import build.servera.design.type
  */
 @Composable
 fun PasteLine(
-    label: String, text: String, write: (String) -> Unit, prompt: String = "", secure: Boolean = false, wrong: Boolean = false, asked: Int = 0, paste: (String) -> Unit, enter: () -> Unit,
+    label: String, text: String, write: (String) -> Unit, prompt: String = "", secure: Boolean = false, wrong: Boolean = false, asked: Int = 0, paste: (String) -> Unit, lang: Syntax.Lang = Syntax.Lang.Value, enter: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
@@ -51,7 +52,7 @@ fun PasteLine(
         textStyle = type(Step.Body, mono = true, color = Inks.Fg.color),
         keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, keyboardType = if (secure) KeyboardType.Password else KeyboardType.Text, imeAction = ImeAction.Next),
         keyboardActions = KeyboardActions(onNext = { enter() }), singleLine = true,
-        visualTransformation = if (secure) PasswordVisualTransformation() else VisualTransformation.None, cursorBrush = SolidColor(Inks.Fg.color),
+        visualTransformation = if (secure) PasswordVisualTransformation() else codeColours(lang), cursorBrush = SolidColor(Inks.Fg.color),
         decorationBox = { inner ->
             Box(Modifier.fieldGround(focused, wrong).heightIn(min = Size.Field).padding(horizontal = 14.dp), Alignment.CenterStart) {
                 if (text.isEmpty()) Text(prompt, Step.Body, ink = Inks.FgSubtle, mono = true, lines = 1)
