@@ -110,7 +110,7 @@ fun ChangesPill(project: ProjectModel, only: UUID? = null, modifier: Modifier = 
     /** The list has what was being typed too: Deploy takes it along. */
     fun review() {
         home.scope.launch {
-            Saving.done(focus)
+            Saving.done(home.installation.id, focus)
             reviewing = true
         }
     }
@@ -195,7 +195,7 @@ class DeployResult(val started: Boolean, val problems: List<String>)
 
 /** Deploys what waits in these services, and says what did not start. */
 suspend fun ProjectModel.deployChanges(services: List<UUID>, note: String?, focus: FocusManager): DeployResult {
-    Saving.done(focus)
+    Saving.done(installation.id, focus)
     // A phone asks for its owner before it changes what runs (ADR 0075).
     if (!OwnerCheck.confirm("Deploy ${Format.plural(services.size, "service")}")) return DeployResult(false, emptyList())
     return try {

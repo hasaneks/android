@@ -198,7 +198,7 @@ private fun PhoneFrame(system: PaddingValues) {
             try {
                 progress.collect { pages.seekTo(it.progress * 0.35f, under) }
                 route.place.fartherOnPhone?.let(route::go)
-            } catch (e: CancellationException) { scope.launch { pages.animateTo(steps) }; throw e }
+            } catch (e: CancellationException) { scope.launch { pages.animateTo(Step.to(route.place)) }; throw e }
         }
         CompositionLocalProvider(LocalCards provides cards) {
             moving.AnimatedContent(

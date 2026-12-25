@@ -330,8 +330,8 @@ private suspend fun act(deed: SearchDeed, home: InstallationHome, app: AppModel,
         is SearchDeed.Appearance -> app.look(deed.id)
         is SearchDeed.Workspace -> { home.session.workspaceID = deed.id; route.home() }
         is SearchDeed.Installation -> app.select(deed.id)
-        // The list has what was being typed too: Deploy takes it along.
-        Plain.Review -> { Saving.done(focus); route.dialog = FrameDialog.Review }
+        // The list has what was being typed too: Deploy takes it along. Who went on to another project meanwhile is not asked there.
+        Plain.Review -> { val here = route.place.project; Saving.done(home.installation.id, focus); if (route.place.project == here) route.dialog = FrameDialog.Review }
         Plain.Add -> route.add()
         Plain.Arrange -> if (project != null) arrangeMap(home, project)
         Plain.Everything -> project?.let { MapLook.of(it).refit++ }

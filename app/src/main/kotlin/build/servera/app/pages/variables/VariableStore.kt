@@ -248,7 +248,7 @@ class VariableStore(
     /** Goes on when the page is left meanwhile. */
     private suspend fun inTurn(names: Set<String>, send: suspend () -> Unit) {
         val before = names.mapNotNull(turns::get)
-        val mine = home.saving.async { Saving.hold { before.joinAll(); send() } }
+        val mine = home.saving.async { Saving.hold(home.installation.id) { before.joinAll(); send() } }
         for (name in names) turns[name] = mine
         mine.await()
     }

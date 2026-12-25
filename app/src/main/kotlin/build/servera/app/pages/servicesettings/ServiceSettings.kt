@@ -102,7 +102,7 @@ class ServiceSettings(val project: ProjectModel, val home: InstallationHome, pri
         val edit = Edit(change)
         edits += edit
         try {
-            Saving.hold { turn.withLock { saved = client.changeConfig(service, query) { SettingRules.written(change(it), deployed) } } }
+            Saving.hold(home.installation.id) { turn.withLock { saved = client.changeConfig(service, query) { SettingRules.written(change(it), deployed) } } }
         } finally { edits -= edit }
         project.edited += service
         home.scope.launch { project.loadServices() }

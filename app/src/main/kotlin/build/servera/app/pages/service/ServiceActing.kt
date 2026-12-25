@@ -294,8 +294,10 @@ class DeployPeople(private val project: ProjectModel, private val session: Sessi
         val me = session.user?.id ?: return
         val workspace = project.project?.workspaceId ?: return
         if (read || deployments.none { it.triggeredBy != null && it.triggeredBy != me }) return
+        val answer = attempt { project.client.get<Answer>("/workspaces/$workspace/members") }
+        // Only now: a look that is cut short, as when a deployment begins, asks again.
         read = true
-        names = attempt { project.client.get<Answer>("/workspaces/$workspace/members") }?.members?.associate { it.userId to it.name } ?: return
+        names = answer?.members?.associate { it.userId to it.name } ?: return
     }
 
     fun name(deployment: Deployment): String? = deployment.person(names, session.user?.id)

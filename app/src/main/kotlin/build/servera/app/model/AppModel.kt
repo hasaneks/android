@@ -121,7 +121,8 @@ class AppModel {
     /** Unpairs from an installation: its device token is revoked there, then forgotten here, whoever stopped waiting. */
     suspend fun unpair(installation: Installation) = scope.launch {
         if (!installation.isDemo) attempt { installation.client().delete("/account/devices/${installation.deviceID}") }
-        forget(installation.id)
+        // Paired again meanwhile, it is another device: that one stays.
+        if (installations.any { it.id == installation.id && it.deviceID == installation.deviceID }) forget(installation.id)
     }.join()
 
     /** Forgets an installation whose token stopped working (unpaired from its dashboard). */

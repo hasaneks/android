@@ -158,7 +158,7 @@ private fun NameRow(project: ProjectModel, name: String) {
         saving = true
         home.saving.launch {
             try {
-                Saving.hold { project.client.send("PATCH", "/projects/${project.id}", body = mapOf("name" to wanted)) }
+                Saving.hold(home.installation.id) { project.client.send("PATCH", "/projects/${project.id}", body = mapOf("name" to wanted)) }
                 coroutineScope { launch { project.load() }; launch { home.model.load() } }
                 // Unless something else was typed in the meantime.
                 if (draft?.trim() == wanted) draft = null
