@@ -1,10 +1,9 @@
-# Porting the iPhone app
+# How the app talks to an installation
 
-The [iPhone app](https://github.com/servera-build/ios) is the reference: where this page is silent, do
-what it does. Paths like `Servera/API/…` below are in that repository, `docs/adr/…` in
-[servera-build/servera](https://github.com/servera-build/servera). Its
-[pictures](https://github.com/servera-build/ios/tree/main/docs/app-store/screenshots) and
-[demo](https://github.com/servera-build/ios/blob/main/docs/demo.md) show how it looks.
+What this app and the [iPhone app](https://github.com/servera-build/ios) agree on with a server. The iPhone app is the
+reference: where this page is silent, do what it does. Paths like `Servera/API/…` are in its repository, `docs/adr/…` in
+[servera-build/servera](https://github.com/servera-build/servera). [parity.md](parity.md) says where each of its files
+is here.
 
 ## Pairing
 
@@ -84,30 +83,15 @@ dashboard, such as `at=/settings/backups` (`Servera/Model/Destination.swift`).
 
 ## Notifications
 
-Do not ask the server from the background to make notifications of your own: many phones stop that
-to save power, and it is not needed. When something happens, the installation seals the notification
-for this phone and gives it to the [relay](https://github.com/servera-build/push), which hands it to
-the phone's push service ([ADR
-0077](https://github.com/servera-build/servera/blob/main/docs/adr/0077-phone-notifications.md)).
-
-> **The relay sends only to Apple today.** Android needs Firebase Cloud Messaging in it, which is the
-> project's part. Leave notifications out until then; nothing else depends on them.
-
-What will stay as it is: the app makes an X25519 key pair for each installation and gives it the
-public half. A notification is opened on the phone with HPKE (RFC 9180: DHKEM(X25519, HKDF-SHA256),
-HKDF-SHA256, ChaCha20-Poly1305, info `servera push v1`; the first 32 bytes are the encapsulated
-key). `Shared/PushBox.swift` is the whole of it, `Shared/PushWords.swift` what the person reads.
-
-Google's Tink can open them. Use the variant without a prefix
-(`DHKEM_X25519_HKDF_SHA256_HKDF_SHA256_CHACHA20_POLY1305_RAW`), give it all the bytes as they came, with the info
-string as the context. The installation gets the raw 32 bytes of the public key in base64, not a Tink keyset.
+The app does not ask the server from the background to make notifications of its own: many phones stop that to save
+power. The installation seals one for this phone and hands it to the [relay](https://github.com/servera-build/push),
+which speaks to Apple only so far. [push.md](push.md) has what is missing and how a message is opened.
 
 ## Widget
 
-One request, `GET /needs`: whether everything is fine, or what needs the person. The iPhone's asks every 30
-minutes, every 15 while something is wrong, and claims nothing that is older than two hours. WorkManager
-does this well, and 15 minutes is the shortest it can. Being late does no harm: refresh it too
-when the app is opened.
+One request, `GET /needs`: whether everything is fine, or what needs the person. It claims nothing that is older than
+two hours. WorkManager asks no more often than every 15 minutes, and being late does no harm: it also looks again when
+the app is opened.
 
 ## How it looks and what it says
 
@@ -117,28 +101,11 @@ when the app is opened.
 - The app wears the dashboard's look, not Material's: its colours, shapes and layouts, in light and dark, from
   `shared/design-tokens.json`. What belongs to the system stays Android's: the back gesture, permissions,
   sharing, the keyboard, text size.
-- Words for states, and how times, sizes and counts are written, come from `shared/words.json`. It carries
-  cases to test yours against, as the other apps do.
+- Words for states, and how times, sizes and counts are written, come from `shared/words.json`, with the cases the tests
+  try.
 - Icons are [Lucide](https://lucide.dev). A template's mark comes from the installation:
   `GET /api/v1/stacks/<key>/icon.svg`.
 - Less is better: a screen that explains itself needs no sentence about it.
-
-## Where things are
-
-| In the iPhone app | Holds |
-|---|---|
-| `Servera/API/` | Requests, streams, the answers it reads |
-| `Servera/Model/` | Installations, pairing, live changes, links, notifications, the demo |
-| `Servera/Frame/` | The bar, the way from one place to the next |
-| `Servera/Pages/` | The pages, a folder for each place |
-| `Servera/Design/`, `Shared/` | The parts every page is made of; colours, words, numbers |
-
-A good order: pairing, projects, a project's map, a service with its deployments and logs, redeploy and
-rollback, what needs you, then settings. `shared/demo.json` answers a sample installation's requests, so the
-screens can be built and tested without a server.
-
-**Leave out** what only a Mac can do (`Mac/`, `Host/`, `HostShared/`: being a server, a dropped folder). A Live
-Activity has no counterpart that is needed now.
 
 ## Names
 

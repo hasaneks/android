@@ -42,7 +42,7 @@ Android Studio, or a JDK 17 or newer with the Android SDK (platform 37):
 `minSdk` is 28 (Android 9). A release for a store needs a signing key of its own in `app/build.gradle.kts`.
 
 - [Contributing](CONTRIBUTING.md): how a change gets in.
-- [Porting guide](docs/porting.md): how an app talks to an installation, and what is different on Android.
+- [docs/porting.md](docs/porting.md): how the app talks to an installation, and what it shares with the iPhone app.
 - [docs/architecture.md](docs/architecture.md): how the app is built, and how to write a page.
 - [docs/parity.md](docs/parity.md): every file of the iOS app, and what became of it here.
 - `scripts/sync-design.py <a clone of servera-build/ios>` takes over new tokens, icons and marks.
