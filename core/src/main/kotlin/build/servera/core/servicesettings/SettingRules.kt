@@ -57,6 +57,7 @@ object SettingRules {
         "deploy.replicas" to Num(1.0), "deploy.restartPolicy" to Str("on-failure"), "deploy.maxRestarts" to Num(10.0),
         "deploy.healthcheckTimeout" to Num(300.0), "deploy.drainSeconds" to Num(10.0), "deploy.shmSizeMB" to Num(64.0),
         "backup.retentionDays" to Num(14.0), "source.mode" to Str("http"), "deploy.pageCheck" to Bool(true),
+        "source.request.method" to Str("GET"), "source.request.timeoutSeconds" to Num(30.0),
     )
 
     /** How it is built: rows that stand together, open as soon as one of these is set. */
@@ -96,7 +97,7 @@ object SettingRules {
         if (config == null || deployed == null) return null
         val waiting = paths.filter { !same(config, deployed, it) }
         val first = waiting.firstOrNull() ?: return null
-        return notDeployed(if (waiting.size == 1) ChangeWords.value(first, deployed[first]) else null)
+        return notDeployed(if (waiting.size == 1) ChangeWords.values(first, deployed[first], config[first]).first else null)
     }
 
     /** What the mark of a change says, with what runs now where that is one value. */
@@ -112,7 +113,8 @@ object SettingRules {
      */
     fun putBack(config: JSONValue, deployed: JSONValue?): JSONValue {
         if (deployed == null) return config
-        return defaults.keys.filter { same(config, deployed, it) && (!onByItself(it) || config[it].isNull) }.fold(config) { c, path -> c.put(path, deployed[path]) }
+        // One that is the same already is left alone: writing a method where there is no request would make one.
+        return defaults.keys.filter { same(config, deployed, it) && config[it] != deployed[it] && (!it.startsWith("source.request.") || !config["source.request"].isNull) && (!onByItself(it) || config[it].isNull) }.fold(config) { c, path -> c.put(path, deployed[path]) }
     }
 
     /**

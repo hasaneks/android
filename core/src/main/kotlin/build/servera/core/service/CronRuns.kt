@@ -33,6 +33,9 @@ data class CronRun(
             else -> null
         }
 
+    /** What it printed, and whether that is only the end of it: from a line's beginning, or from within a long one. */
+    val printed: Pair<String, Boolean> get() = output.orEmpty().let { it.removePrefix("…\n") to it.startsWith("…") }
+
     private val took get() = Format.duration(seconds(startedAt, finishedAt ?: startedAt))
 }
 

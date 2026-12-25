@@ -71,8 +71,33 @@ object ChangeWords {
     /** A setting's name; one this app does not know yet reads as its path. */
     fun label(path: String): String = labels[path] ?: path
 
+    /** As much of a request's setting as is read in a list: a body can be as long as a file. */
+    private const val MOST = 300
+    /** How much stands before the place where two of them differ. */
+    private const val LEAD = 20
+
+    /** A long value of a request cut, and beside another one from shortly before they differ. */
+    fun brief(path: String, value: String, beside: String = ""): String {
+        val size = value.codePointCount(0, value.length)
+        if (!path.startsWith("source.request.") || maxOf(size, beside.codePointCount(0, beside.length)) <= MOST) return value
+        val same = if (value.isEmpty() || beside.isEmpty() || value == beside) 0 else value.commonPrefixWith(beside).let { it.codePointCount(0, it.length) }
+        val from = if (same < MOST / 2) 0 else same - LEAD
+        val start = value.offsetByCodePoints(0, from)
+        val end = value.offsetByCodePoints(start, minOf(MOST, size - from))
+        return (if (from > 0) "…" else "") + value.substring(start, end) + if (end < value.length) "…" else ""
+    }
+
     /** A setting's value in words; null when it is not set. */
-    fun value(path: String, value: JSONValue?): String? {
+    fun value(path: String, value: JSONValue?): String? = inWords(path, value)?.let { brief(path, it) }
+
+    /** What it was and what it is, where one stands beside the other. */
+    fun values(path: String, from: JSONValue?, to: JSONValue?): Pair<String?, String?> {
+        val was = inWords(path, from)
+        val now = inWords(path, to)
+        return was?.let { brief(path, it, now.orEmpty()) } to now?.let { brief(path, it, was.orEmpty()) }
+    }
+
+    private fun inWords(path: String, value: JSONValue?): String? {
         // On when it is not set (ADR 0105).
         if (path == "deploy.pageCheck") return if (value?.bool == false) "off" else "on"
         choices[path]?.get(value?.string.orEmpty())?.let { return it }

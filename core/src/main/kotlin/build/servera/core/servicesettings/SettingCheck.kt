@@ -1,6 +1,8 @@
 package build.servera.core.servicesettings
 
 import build.servera.core.Format
+import build.servera.core.JSONValue
+import build.servera.core.add.AddRequest
 import build.servera.core.service.has
 import build.servera.core.service.parts
 import build.servera.core.service.without
@@ -42,6 +44,25 @@ object SettingCheck {
         has("""^[\p{L}\p{N}._@+~/-]*$""", text) -> null
         else -> "Use only letters, digits and . _ - @ + ~ /"
     }
+
+    /** The address a cron job calls. What a variable holds is only known when it is sent. */
+    fun requestURL(text: String): String? = when {
+        text.isEmpty() -> "It needs a URL to call."
+        "\${{" in text -> if (text.without("""\$\{\{[^{}]*\}\}""").any { it.isWhitespace() }) "A URL has no spaces." else null
+        AddRequest.isAddress(text) -> null
+        else -> "Use a whole address: https://api.example.com/jobs."
+    }
+
+    fun headers(lines: List<String>): String? =
+        lines.firstOrNull { !has("""^[A-Za-z0-9_!#$%&'*+.^`|~-]+:\s*\S""", it) }?.let { "Write “${if (it.length > 24) "${it.take(24)}…" else it}” as Name: value." }
+
+    fun requestSize(request: JSONValue): String? {
+        val all = listOf(request["url"].string, request["body"].string) + request["headers"].array.orEmpty().map { it.string }
+        return if (all.sumOf { it.orEmpty().toByteArray().size } > 64 * 1024) "The URL, the headers and the body can have 64 KB together." else null
+    }
+
+    /** What is written on each line, without the empty ones. */
+    fun lines(text: String): List<String> = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
 
     /** Where a volume is mounted: a folder of its own. */
     fun mountPath(text: String): String? = when {

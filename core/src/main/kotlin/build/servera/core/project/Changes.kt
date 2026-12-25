@@ -113,7 +113,7 @@ data class Review(
                 val changes = c.fields.orEmpty().map { f ->
                     // A function's code is known here by its fingerprint only.
                     val say = if (f.path == "source.bundle") Say.Saying("Edited")
-                    else Say.Values(ChangeWords.value(f.path, f.from), ChangeWords.value(f.path, f.to), ChangeWords.unset(f.path), f.path in ChangeWords.code)
+                    else ChangeWords.values(f.path, f.from, f.to).let { (now, next) -> Say.Values(now, next, ChangeWords.unset(f.path), f.path in ChangeWords.code) }
                     Change("setting:${f.path}", ChangeWords.label(f.path), say = say, by = f.by, at = f.at, undo = Undo(paths = listOf(f.path)))
                 } + c.parts.map { Change("part:$it", ChangeWords.parts.getValue(it), say = Say.Saying("Changed")) } +
                     c.variables.orEmpty().map { variable(it, "variable", named, if (c.variablesRestorable == true) Undo(keys = listOf(it.key)) else null) }
