@@ -7,11 +7,14 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * One press sends one request. The same change asked for again while it is on its way, or within a
  * double click, is the same press: it gets the same answer. What was refused is asked anew, and so is
- * everything after another change was sent, since that may have made the answer an old one.
+ * everything after another change was sent, since that may have made the answer an old one. Once the double click is
+ * over it is forgotten: what was sent may hold a password.
  */
 class OnePress<T>(private val clock: () -> Long = System::nanoTime) {
     private inner class Sent(val what: List<Any>) {
@@ -24,6 +27,7 @@ class OnePress<T>(private val clock: () -> Long = System::nanoTime) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val lock = Any()
     private var last: Sent? = null
+    internal val keeps: Boolean get() = synchronized(lock) { last != null }
 
     suspend fun send(what: List<Any>, work: suspend () -> T): T {
         val sent = join(what, work)
@@ -47,6 +51,7 @@ class OnePress<T>(private val clock: () -> Long = System::nanoTime) {
             try {
                 val answer = work()
                 synchronized(lock) { sent.ended = true }
+                scope.launch { delay(DOUBLE_CLICK_MILLIS); synchronized(lock) { if (last === sent) last = null } }
                 answer
             } catch (e: Throwable) {
                 synchronized(lock) { if (last === sent) last = null }

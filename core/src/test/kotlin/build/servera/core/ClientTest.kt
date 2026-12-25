@@ -18,6 +18,7 @@ import mockwebserver3.SocketEffect
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -163,5 +164,14 @@ class ClientTest {
         if (DemoAnswers.answer(APIClient(Demo.SERVER, null).let { it.request(it.url(key)).build() })?.stream == true)
             withTimeout(5000) { demo.events(key).first() }
         Unit
+    }
+
+    /** What was sent may hold a password: it is gone with the double click it was kept for. */
+    @Test fun forgetsWhatWasSent() = runBlocking {
+        val presses = OnePress<Int>()
+        assertEquals(1, presses.send(listOf("secret")) { 1 })
+        assertTrue(presses.keeps)
+        delay(OnePress.DOUBLE_CLICK_MILLIS + 250)
+        assertFalse(presses.keeps)
     }
 }
