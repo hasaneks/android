@@ -46,6 +46,7 @@ import build.servera.app.pages.service.FirstFit
 import build.servera.core.Tone
 import build.servera.core.code.CodeGrammar
 import build.servera.core.code.Refusal
+import build.servera.core.code.Syntax
 import build.servera.core.data.DBRedisKey
 import build.servera.core.data.DBRedisKeyDetail
 import build.servera.core.data.JSONText
@@ -92,6 +93,7 @@ import build.servera.design.TextArea
 import build.servera.design.TroubleNote
 import build.servera.design.WantsLine
 import build.servera.design.WorkButton
+import build.servera.design.coloured
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.Base64
@@ -297,7 +299,7 @@ private fun StringValue(detail: DBRedisKeyDetail) {
             val json = remember(text) { JSONText.parse(text) }
             if (json != null) JSONTree(json, if (json.entries.isNullOrEmpty()) Modifier else Modifier.offset(x = -TREE))
             else if (text.isEmpty()) Word("empty")
-            else SelectionContainer { Text(text, Step.Body, ink = Inks.Fg, mono = true) }
+            else SelectionContainer { Text(coloured(text, Syntax.Lang.Value), Step.Body, ink = Inks.Fg, mono = true) }
         } else Word(value.words)
     }
 }

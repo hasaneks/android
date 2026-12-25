@@ -63,6 +63,7 @@ import build.servera.core.code.CodePlace
 import build.servera.core.code.CodePlaces
 import build.servera.core.code.FnAnswer
 import build.servera.core.code.FnPretty
+import build.servera.core.code.Syntax
 import build.servera.core.service.stopwatch
 import build.servera.core.words
 import build.servera.design.Button
@@ -85,6 +86,7 @@ import build.servera.design.Text
 import build.servera.design.TextArea
 import build.servera.design.WorkButton
 import build.servera.design.asSentence
+import build.servera.design.coloured
 import build.servera.design.now
 import build.servera.design.path
 import java.time.Duration
@@ -242,7 +244,7 @@ private fun Answer(sent: Sent, lines: List<TestLine>, more: Boolean, files: List
         }
         if (a.body.isNotEmpty()) {
             val body = remember(a.body) { FnPretty.body(a.body) }
-            SelectionContainer { Text(body, Step.Caption, ink = Inks.Fg, mono = true, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) }
+            SelectionContainer { Text(coloured(body, Syntax.Lang.Output), Step.Caption, ink = Inks.Fg, mono = true, modifier = Modifier.fillMaxWidth().padding(top = 10.dp)) }
         }
         if (a.truncated == true) Text("Cut at 256 KB.", Step.Caption, ink = Inks.FgMuted, modifier = Modifier.padding(top = 8.dp))
     }

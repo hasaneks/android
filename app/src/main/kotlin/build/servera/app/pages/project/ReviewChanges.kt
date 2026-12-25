@@ -68,6 +68,7 @@ import build.servera.design.Step
 import build.servera.design.Text
 import build.servera.design.TickMark
 import build.servera.design.WorkButton
+import build.servera.design.coloured
 import build.servera.design.largeType
 import build.servera.design.pressRow
 import java.util.UUID
@@ -268,7 +269,7 @@ private fun ReviewRow(change: Review.Change, signed: Boolean, back: (() -> Unit)
 private fun values(say: Review.Say.Values, broken: Boolean): AnnotatedString = buildAnnotatedString {
     @Composable fun value(text: String?, ink: Ink) = withStyle(
         if (text != null && say.code) SpanStyle(ink.color, 13.sp, fontFamily = FontFamily.Monospace) else SpanStyle((if (text == null) Inks.FgMuted else ink).color),
-    ) { append(text ?: say.unset) }
+    ) { if (text == null) append(say.unset) else append(coloured(text, say.lang)) }
     value(say.now, Inks.FgMuted)
     withStyle(SpanStyle(Inks.FgSubtle.color)) { append(if (broken) "\u00A0→\n" else "\u00A0→ ") }
     value(say.next, Inks.Fg)

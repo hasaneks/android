@@ -6,6 +6,7 @@ import build.servera.core.JSONValue
 import build.servera.core.JSONValue.Num
 import build.servera.core.JSONValue.Str
 import build.servera.core.Json
+import build.servera.core.code.Syntax
 import build.servera.core.map.CardFace
 import build.servera.core.project.ChangeWords
 import build.servera.core.service.CronRun
@@ -111,8 +112,8 @@ class RequestTest {
         val longer = ran(x(5000) + "y")
         fun said(name: String, list: List<DeploySetting>) = list.firstOrNull { it.name == name }
         assertEquals(301, said("Body", body.settings(null))?.value?.length)
-        assertEquals(DeploySetting("Body", "…${x(20)}y", "…${x(20)}"), said("Body", longer.settings(body.config)))
-        assertEquals(DeploySetting("Headers", "A: 1, B: 2"), said("Headers", body.settings(null)))
+        assertEquals(DeploySetting("Body", "…${x(20)}y", "…${x(20)}", Syntax.Lang.Value), said("Body", longer.settings(body.config)))
+        assertEquals(DeploySetting("Headers", "A: 1, B: 2", lang = Syntax.Lang.HeaderList), said("Headers", body.settings(null)))
         assertEquals("60 s", said("Timeout", body.settings(null))?.value)
         val command = "echo a && ".repeat(50)
         assertEquals(command, said("Start command", deployment("active", config = """{"deploy": {"startCommand": "$command"}}""").settings(null))?.value)

@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import build.servera.core.code.Syntax
 import kotlinx.coroutines.delay
 
 object Clipboard {
@@ -90,14 +91,14 @@ fun CopyField(value: String, secret: Boolean = false, copies: Boolean = true, op
 
 /** Something to run or to paste elsewhere, whole, with one button to copy it. */
 @Composable
-fun CodeBlock(code: String, title: String? = null, copies: String? = null, secret: Boolean = false) {
+fun CodeBlock(code: String, title: String? = null, copies: String? = null, secret: Boolean = false, lang: Syntax.Lang = Syntax.Lang.Shell) {
     Column(Modifier.fillMaxWidth().background(Inks.Field.color, RoundedCornerShape(Corner.Card.dp))) {
         if (title != null) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 6.dp).heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title, Step.Caption, Medium, Inks.FgMuted, Modifier.weight(1f))
             CopyButton(copies ?: code, "Copy $title", worded = true, secret = secret)
         }
         Row(Modifier.padding(start = 16.dp, end = if (title == null) 6.dp else 16.dp, bottom = if (title == null) 0.dp else 14.dp), Arrangement.spacedBy(8.dp)) {
-            SelectionContainer(Modifier.weight(1f).padding(vertical = if (title == null) 12.dp else 0.dp)) { Text(code, Step.Caption, mono = true) }
+            SelectionContainer(Modifier.weight(1f).padding(vertical = if (title == null) 12.dp else 0.dp)) { Text(coloured(code, lang), Step.Caption, mono = true) }
             if (title == null) Box(Modifier.padding(top = 6.dp)) { CopyButton(copies ?: code, worded = true, secret = secret) }
         }
     }

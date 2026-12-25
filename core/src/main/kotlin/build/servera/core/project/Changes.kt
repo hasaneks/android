@@ -9,6 +9,7 @@ import build.servera.core.JSONValue
 import build.servera.core.Json
 import build.servera.core.Service
 import build.servera.core.Time
+import build.servera.core.code.Syntax
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.decodeFromJsonElement
 import java.text.Collator
@@ -65,7 +66,7 @@ data class Review(
     sealed interface Say {
         data class Saying(val word: String) : Say
         /** What runs now, and what will. Null is left alone, which comes to `unset`. */
-        data class Values(val now: String?, val next: String?, val unset: String = "Not set", val code: Boolean) : Say {
+        data class Values(val now: String?, val next: String?, val unset: String = "Not set", val code: Boolean, val lang: Syntax.Lang = Syntax.Lang.Text) : Say {
             /** One of them has several lines, as a command can. */
             val lines: Boolean get() = listOfNotNull(now, next).any { '\n' in it.trim() }
         }
@@ -113,7 +114,7 @@ data class Review(
                 val changes = c.fields.orEmpty().map { f ->
                     // A function's code is known here by its fingerprint only.
                     val say = if (f.path == "source.bundle") Say.Saying("Edited")
-                    else ChangeWords.values(f.path, f.from, f.to).let { (now, next) -> Say.Values(now, next, ChangeWords.unset(f.path), f.path in ChangeWords.code) }
+                    else ChangeWords.values(f.path, f.from, f.to).let { (now, next) -> Say.Values(now, next, ChangeWords.unset(f.path), f.path in ChangeWords.code, ChangeWords.lang(f.path)) }
                     Change("setting:${f.path}", ChangeWords.label(f.path), say = say, by = f.by, at = f.at, undo = Undo(paths = listOf(f.path)))
                 } + c.parts.map { Change("part:$it", ChangeWords.parts.getValue(it), say = Say.Saying("Changed")) } +
                     c.variables.orEmpty().map { variable(it, "variable", named, if (c.variablesRestorable == true) Undo(keys = listOf(it.key)) else null) }

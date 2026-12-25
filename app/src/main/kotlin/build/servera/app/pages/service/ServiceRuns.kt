@@ -41,6 +41,7 @@ import build.servera.core.attempt
 import build.servera.core.code.CodePlaces
 import build.servera.core.code.FnActivity
 import build.servera.core.code.FnInvocation
+import build.servera.core.code.Syntax
 import build.servera.core.serverless
 import build.servera.core.service.CronRun
 import build.servera.core.service.CronRuns
@@ -67,6 +68,7 @@ import build.servera.design.Step
 import build.servera.design.Text
 import build.servera.design.WorkButton
 import build.servera.design.asSentence
+import build.servera.design.coloured
 import build.servera.design.now
 import build.servera.design.path
 import java.time.Duration
@@ -168,7 +170,7 @@ private fun RunOutput(run: CronRun, request: Boolean) {
             if (text.isNotEmpty()) CopyButton(text, "Copy Output")
         }
         if (text.isEmpty()) Text(if (run.status == "running") "Nothing printed yet" else "It printed nothing", Step.Body, ink = Inks.FgMuted)
-        else Printed(text) { Text(text, Step.Caption, mono = true, ink = Inks.Fg) }
+        else Printed(text) { Text(coloured(text, Syntax.Lang.Output), Step.Caption, mono = true, ink = Inks.Fg) }
     }
 }
 
@@ -268,7 +270,7 @@ private fun RequestOutput(project: ProjectModel, item: CanvasService, r: FnInvoc
         else Printed(printed.size) {
             val danger = Inks.Danger.color
             for (line in printed) Text(
-                line.message.uncoloured, Step.Caption, mono = true, ink = Inks.Fg,
+                coloured(line.message.uncoloured, Syntax.Lang.Output), Step.Caption, mono = true, ink = Inks.Fg,
                 modifier = Modifier.fillMaxWidth().then(if (line.level == "error") Modifier.drawBehind { drawRect(danger, size = size.copy(width = 3.dp.toPx())) } else Modifier).padding(start = 12.dp),
             )
         }

@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import build.servera.core.JSONValue
 import build.servera.core.add.AddRequest
+import build.servera.core.code.Syntax
 import build.servera.core.project.ChangeWords
 import build.servera.core.servicesettings.SettingCheck
 import build.servera.design.Pane
@@ -35,7 +36,7 @@ private fun HeadersSetting(request: JSONValue) {
     fun list(text: String) = SettingCheck.lines(text).ifEmpty { null }?.let { JSONValue.Arr(it.map(JSONValue::Str)) } ?: JSONValue.Null
     SettingField(
         ChangeWords.label(path), request["headers"].array.orEmpty().mapNotNull { it.string }.joinToString("\n"), "One on each line. Keep a token in a variable.", settings.waiting(path), "None",
-        { SettingCheck.headers(SettingCheck.lines(it)) ?: SettingCheck.requestSize(request.with("headers", list(it))) }, mono = true, lines = true, example = "Authorization: Bearer \${{TOKEN}}",
+        { SettingCheck.headers(SettingCheck.lines(it)) ?: SettingCheck.requestSize(request.with("headers", list(it))) }, mono = true, lines = true, lang = Syntax.Lang.Headers, example = "Authorization: Bearer \${{TOKEN}}",
         modifier = Modifier.anchored(path),
     ) { settings.save(path, list(it)) }
 }

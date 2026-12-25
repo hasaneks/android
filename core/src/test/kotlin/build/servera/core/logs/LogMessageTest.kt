@@ -120,10 +120,15 @@ class LogMessageTest {
         val layout = LogLayout()
         val look = LogLayout.Look(width = 1080f, size = 34f, stacks = true, unit = 2.6f)
         layout.lay(many, look)
-        val started = System.nanoTime()
-        layout.lay(many + line(300_000, "a", "one more", 6000), look)
-        assertTrue("one more line is placed at once", (System.nanoTime() - started) / 1e6 < 200)
-        assertEquals(300_000, layout.item(layout.height - 1))
+        // The best of a few: a busy machine is slow now and then, and laying all of them anew is slow each time.
+        val more = (1..5).map { n -> many + (0L until n).map { line(300_000 + it, "a", "one more", 6000) } }
+        val best = more.minOf { lines ->
+            val started = System.nanoTime()
+            layout.lay(lines, look)
+            (System.nanoTime() - started) / 1e6
+        }
+        assertTrue("one more line is placed at once, not in $best ms", best < 200)
+        assertEquals(300_004, layout.item(layout.height - 1))
         assertFalse(layout.items.zipWithNext().any { (a, b) -> a.bottom != b.y })
     }
 
