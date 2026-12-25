@@ -11,7 +11,9 @@ import build.servera.app.model.Session
 import build.servera.app.model.Store
 import build.servera.core.add.Migration
 import build.servera.core.add.MoveCalls
+import build.servera.core.add.MoveCommand
 import build.servera.core.add.SwitchPlan
+import build.servera.core.attempt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import java.util.UUID
@@ -19,7 +21,8 @@ import java.util.UUID
 /** The move of one project, read again while its map is in view. */
 @Stable
 class MoveFollow private constructor(val project: ProjectModel) {
-    enum class Question { Switch, Copy, Back, Finish }
+    /** `Missing` and `All`: what a command for Dokploy's server is to send. */
+    enum class Question { Switch, Copy, Missing, All, Back, Finish }
 
     var migration by mutableStateOf<Migration?>(null)
         private set
@@ -63,6 +66,13 @@ class MoveFollow private constructor(val project: ProjectModel) {
     suspend fun copy(only: List<UUID> = emptyList(), token: String? = null) {
         if (only.isEmpty()) change { copy(null, token) }
         for (id in only) change { copy(id, token) }
+    }
+    /** One for Dokploy's server. The steps wait for it from then on. */
+    suspend fun command(services: List<UUID>): MoveCommand {
+        val made = calls.command(services)
+        turn++
+        project.begin { attempt { read() } }
+        return made
     }
     suspend fun moveBack(token: String?) = change { moveBack(token) }
     suspend fun finish() = change { finish() }

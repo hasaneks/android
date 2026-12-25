@@ -127,6 +127,24 @@ class MoveFromDokployTest {
         assertEquals(null to null, environment(emptyList()).lastCopyTook(MoveSource.Railway) to environment(emptyList()).lastCopyTook(MoveSource.Dokploy))
     }
 
+    /** The server lets a command last longer once something of it has come. */
+    @Test fun tellsANewerCommandFromOneThatRuns() {
+        fun replaced(made: String, expires: String) = environment(emptyList(), MoveEnvironment.Command(at(made), at(expires))).replaces(at("11:20:00"))
+        assertEquals(listOf(false, false, false, true), listOf(replaced("10:20:00", "11:20:00"), replaced("10:20:00", "11:45:00"), replaced("10:10:00", "11:45:00"), replaced("10:20:05", "11:20:05")))
+        assertFalse(environment(emptyList()).replaces(at("11:20:00")))
+    }
+
+    @Test fun asksForWhatIsMissing() {
+        assertEquals(listOf("web /data", "web /uploads"), move(all.dropLast(1)).missing.map { it.name })
+        assertEquals(3, move(all).missing.size)
+        val sent = requests(201 to """{"command":"curl x","expiresAt":"2026-12-22T11:20:00Z"}""") { client ->
+            val made = MoveCalls(client, UUID(0, 1), mapOf("environment" to "e")).command(listOf(web))
+            // It holds a token, which no log should have.
+            assertEquals("curl x" to "MoveCommand", made.command to "$made")
+        }
+        assertEquals(listOf("""POST /projects/${UUID(0, 1)}/migration/command?environment=e {"serviceIds":["$web"]}"""), sent)
+    }
+
     @Test fun knowsWhenASwitchUndoesWhatItDid() {
         fun step(id: String, state: String) = MoveEnvironment.Cutover.Step(id, state = state)
         assertTrue(cutover("running").copy(steps = listOf(step("copy", "failed"))).puttingBack)

@@ -125,6 +125,9 @@ class ProjectModel(val installation: Installation, val client: APIClient, val id
         scope.launch { loadServices() }
     }
 
+    /** Work that goes on when the page that began it is closed. */
+    fun begin(work: suspend () -> Unit) { scope.launch { work() } }
+
     fun runs(item: CanvasService): Boolean = item.id in jobs
     fun saw(runs: Boolean, item: CanvasService) { jobs = if (runs) jobs + item.id else jobs - item.id }
     fun asksForRuns() { runsAsked++ }
