@@ -138,6 +138,8 @@ data class Place(
     val extensionPages: List<String> = emptyList(),
     /** The page was opened by its address, so nothing is before it yet. */
     val extensionByAddress: Boolean = false,
+    /** The pages gone back from since then: two that lie under each other would lead back for ever. */
+    val extensionLeft: List<String> = emptyList(),
     val page: FullPage? = null,
     val project: UUID? = null,
     /** The environment in view; without one, the one a project opens with. */
@@ -174,19 +176,24 @@ data class Place(
 
     /** The service's place stays as it was, so that a page on its way out does not change under the eye. */
     fun leavingService() = copy(service = null, volume = null, deployment = null, section = null, open = null, terminal = false)
-    fun leavingExtension() = copy(extension = null, extensionPages = emptyList(), extensionByAddress = false)
+    fun leavingExtension() = copy(extension = null, extensionPages = emptyList(), extensionByAddress = false, extensionLeft = emptyList())
     /** One page of an extension less, or without another one the extension. */
-    fun closingExtension(): Place = if (extensionPages.isEmpty()) leavingExtension() else copy(extensionPages = extensionPages.dropLast(1), extensionByAddress = extensionByAddress && extensionPages.size > 1)
+    fun closingExtension(): Place {
+        if (extensionPages.isEmpty()) return leavingExtension()
+        val further = extensionByAddress && extensionPages.size > 1
+        return copy(extensionPages = extensionPages.dropLast(1), extensionByAddress = further, extensionLeft = if (further) extensionLeft + extensionPages.last() else emptyList())
+    }
     /** Another page of the extension. One that is already on the way is gone back to. */
     fun turning(to: String): Place {
         val at = extensionPages.indexOf(to)
         val pages = if (to == ExtUI.FIRST) emptyList() else if (at < 0) extensionPages + to else extensionPages.take(at + 1)
-        return copy(extensionPages = pages, extensionByAddress = extensionByAddress && pages.isNotEmpty())
+        val further = extensionByAddress && pages.isNotEmpty()
+        return copy(extensionPages = pages, extensionByAddress = further, extensionLeft = if (further) extensionLeft else emptyList())
     }
     /** The page in view says which one it lies under. Opened by its address it has nothing before it yet, so the way back would miss that one. */
     fun lying(page: String, under: String?): Place = when {
         !extensionByAddress || extensionPages != listOf(page) -> this
-        under == null || under == ExtUI.FIRST || under == page -> copy(extensionByAddress = false)
+        under == null || under == ExtUI.FIRST || under == page || under in extensionLeft -> copy(extensionByAddress = false, extensionLeft = emptyList())
         else -> copy(extensionPages = listOf(under, page))
     }
 

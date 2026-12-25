@@ -94,7 +94,8 @@ fun ExtensionDialog(screen: ExtensionScreen, asked: ExtUI.Button, follow: (ExtUI
     val dismiss = LocalDismiss.current
     var button by remember { mutableStateOf(asked) }
     // The row it is about, as it was when it was pressed: it may go while the question stands.
-    val row = remember { screen.view?.rowOf(asked) }
+    var about by remember { mutableStateOf(screen.view?.rowOf(asked)) }
+    val row = about
     val typed = remember { mutableStateMapOf<String, String>().apply { for (field in asked.fields) put(field.id, field.typed) } }
     val wrong = remember { mutableStateMapOf<String, String>() }
     val said = screen.said(button.spot)?.takeIf { it.by == button.id }
@@ -124,6 +125,8 @@ fun ExtensionDialog(screen: ExtensionScreen, asked: ExtUI.Button, follow: (ExtUI
                         val now = screen.view?.like(button)
                         if (now == null) { home.toasts.show(ExtensionPressing.MOVED, Tone.Warning); over = true } else {
                             for (field in now.fields) if (field.id !in typed) typed[field.id] = field.typed
+                            // What is confirmed next is what stands here now.
+                            about = screen.view?.rowOf(now)
                             button = now
                         }
                     }

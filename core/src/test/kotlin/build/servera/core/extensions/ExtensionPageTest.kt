@@ -73,7 +73,7 @@ class ExtensionPageTest {
     /** The link of a row leads into the browser; anything that is not one leads nowhere, and no page's name leads out of the extension's pages. */
     @Test fun ways() {
         fun leads(json: String) = ExtUI.Open.of(JSONValue.parse(json))?.way != null
-        for (json in listOf("""{"page":"a"}""", """{"page":"error.e1"}""", """{"url":"https://a.example"}""", """{"projectId":"${UUID(0, 1)}"}""")) assertTrue(json, leads(json))
+        for (json in listOf("""{"page":"a"}""", """{"page":"error.e1"}""", """{"url":"https://a.example"}""", """{"url":"HTTPS://a.example/list?filter=a|b&left={c}"}""", """{"projectId":"${UUID(0, 1)}"}""")) assertTrue(json, leads(json))
         for (json in listOf("""{"url":"javascript:alert(1)"}""", """{"url":"servera://open"}""", """{"url":"intent://x#Intent;end"}""", """{"page":".."}""", """{"page":"a/b"}""", """{"page":"a?b"}""", "{}")) assertFalse(json, leads(json))
     }
 

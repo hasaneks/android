@@ -55,7 +55,7 @@ fun SettingsPage() {
     val place = LocalPlace.current
     val pane = place.pane
     val chosen = if (LocalWide.current) pane?.parent ?: pane else null
-    SettingsFrame(panes(home.session).map { it to it.label }, chosen, { home.route.openSettings(it) }) { shown ->
+    SettingsFrame(panes(home.session).map { it to it.label }, chosen, { home.route.openSettings(it) }, showing = listOf(place.extension, place.extensionPages.lastOrNull())) { shown ->
         // Agents and Tokens open from You, Administrators, Sign-In and the Activity Log from People.
         if (pane != null && pane.parent == shown) Closer(pane.label, { home.route.openSettings(shown) }) { PaneContent(pane) }
         else if (shown == SettingsPane.Extensions && place.extension != null) (place.extensionPages.lastOrNull() ?: ExtUI.FIRST).let { key(place.extension, it) { ExtensionPage(place.extension!!, it) } }

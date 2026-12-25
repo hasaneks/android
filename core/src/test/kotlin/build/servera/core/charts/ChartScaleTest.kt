@@ -71,5 +71,10 @@ class ChartScaleTest {
         assertTrue(marks.isNotEmpty() && marks.zipWithNext().all { (a, b) -> b.x - a.x > 40 })
         assertTrue(marks.all { it.x >= 16 && it.x <= 324 })
         assertTrue(TimeTicks.marks(from, from, 340f) { 32f }.isEmpty())
+        // Over months not every week has room for its day.
+        for (days in listOf(90L, 500L, 3500L)) {
+            val long = TimeTicks.marks(from, from.plusSeconds(days * 86400), 234f) { 33f }
+            assertTrue("$days", long.size > 1 && long.zipWithNext().all { (a, b) -> b.x - a.x > 40 })
+        }
     }
 }

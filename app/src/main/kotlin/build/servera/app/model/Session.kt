@@ -86,7 +86,7 @@ class Session(installation: Installation, val client: APIClient) {
      */
     suspend fun loadAgain(seconds: Int = 2) {
         val since = asked?.let { SystemClock.elapsedRealtime() - it }
-        val lacks = user == null || isAdmin && knowsAdministrators == false
+        val lacks = user == null || isAdmin && (knowsAdministrators == false || knowsExtensions == false)
         if (since == null || since > (if (lacks) minOf(2, seconds) else seconds) * 1000L) load()
     }
 

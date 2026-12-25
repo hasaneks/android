@@ -79,6 +79,18 @@ class ExtensionScreenTest {
         assertEquals("No such zone", said("name" to "Taken", "zone" to "No such zone"))
     }
 
+    /** Somebody who comes back to a page is not told of a press from before. */
+    @Test fun `an old failure goes with the page`() = runBlocking {
+        val screen = screen(answering(press("failed", "No such zone"))).apply { appears() }
+        screen.press(plain)
+        assertEquals("No such zone", screen.said("/")?.text)
+        // Drawn anew, it is still the same page.
+        screen.appears(); screen.leaves()
+        assertEquals("No such zone", screen.said("/")?.text)
+        screen.leaves(); screen.appears()
+        assertNull(screen.said("/"))
+    }
+
     /** Whoever has gone on, or closed what was asked, stays where they are; why it failed is told there. */
     @Test fun `it leads nowhere once somebody has gone on`() = runBlocking {
         suspend fun led(button: ExtUI.Button, press: ExtensionPress, inView: Boolean = true, asking: Boolean = false): Pair<Boolean, List<String>> {
@@ -101,6 +113,9 @@ class ExtensionScreenTest {
         assertFalse(led(plain, press("done", open = "../../me")).first)
         assertEquals(emptyList<String>(), led(plain, failed).second)
         assertEquals(listOf("Errors: No such zone"), led(plain, failed, inView = false).second)
+        // What it says when it is done is told there as well, with whose words they are.
+        assertEquals(listOf("Sent"), led(plain, press("done", "Sent")).second)
+        assertEquals(listOf("Errors: Sent"), led(plain, press("done", "Sent"), inView = false).second)
     }
 
     /** The bar of a phone marks the pages under the first one. One that is being removed says it itself, on every page. */

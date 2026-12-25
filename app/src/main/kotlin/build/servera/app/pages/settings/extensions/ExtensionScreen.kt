@@ -61,7 +61,10 @@ class ExtensionScreen(
     /** Off once somebody has gone on to another page: what comes of a press is told there, and leads nowhere. */
     val isInView: Boolean get() = shown > 0
     /** Where a page is drawn anew the new one comes before the old one goes. */
-    fun appears() { shown++ }
+    fun appears() {
+        // It is read anew, so what was said of an old press goes. That one still works stays.
+        if (shown++ == 0) told.values.removeAll { it.by !in working }
+    }
     fun leaves() { shown--; if (!isInView) asking = null }
 
     /** The buttons at work, by their id. */
@@ -127,7 +130,8 @@ class ExtensionScreen(
     suspend fun run(button: ExtUI.Button, toasts: Toasts, input: Map<String, JSONValue>? = null, follow: (ExtUI.Way) -> Unit): ExtensionPressing.End? {
         val end = press(button, input)
         if (end is ExtensionPressing.End.Done) {
-            end.say?.let { toasts.show(it) }
+            // Elsewhere, and never in a dialog of ours, it says whose words these are.
+            end.say?.let { if (isInView) toasts.show(it) else toasts.show(listOfNotNull(ext?.name, it).joinToString(": "), news = true) }
             // Who has gone on, or closed what was asked, is not taken away from where they are.
             val open = end.open
             if (open != null && open != page && ExtUI.isPage(open) && isInView && (!button.asks || asking?.id == button.id)) follow(ExtUI.Way.Page(open))

@@ -172,6 +172,15 @@ class PlaceTest {
         assertEquals(came, came.lying("incident.1", "past"))
     }
 
+    /** Two pages that lie under each other: the way back still ends. */
+    @Test fun extensionPagesUnderEachOther() {
+        var at = Place.ofExtension(other, "a").lying("a", "b")
+        assertEquals(listOf("b", "a"), at.extensionPages)
+        at = at.closingExtension().lying("b", "a")
+        assertEquals(listOf("b"), at.extensionPages)
+        assertEquals(Place.ofExtension(other), at.closingExtension())
+    }
+
     @Test fun extensionSteps() {
         assertEquals(listOf(Step.Pane, Step.ExtensionHome), Step.to(Place.ofExtension(other)))
         val at = Place.ofExtension(other, "a").lying("a", "list")

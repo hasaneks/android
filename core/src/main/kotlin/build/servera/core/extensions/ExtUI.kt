@@ -7,7 +7,6 @@ import build.servera.core.ServicePlace
 import build.servera.core.Tone
 import build.servera.core.instantOrNull
 import build.servera.core.uuidOrNull
-import java.net.URI
 import java.time.Instant
 
 /** A page of an extension: the server's `extui.View`. */
@@ -120,7 +119,8 @@ object ExtUI {
 
             private fun way(v: JSONValue): Way? {
                 v["page"].string?.let { return if (isPage(it)) Way.Page(it) else null }
-                v["url"].string?.let { url -> return if (runCatching { URI(url).scheme?.lowercase() }.getOrNull() in setOf("http", "https")) Way.Link(url) else null }
+                // Only how it begins counts here. A browser takes "?a=b|c", which java.net.URI does not.
+                v["url"].string?.let { url -> return if (url.substringBefore("://", "").lowercase() in setOf("http", "https")) Way.Link(url) else null }
                 val project = uuidOrNull(v["projectId"].string) ?: return null
                 val service = uuidOrNull(v["serviceId"].string)
                 val deployment = if (service == null) null else uuidOrNull(v["deploymentId"].string)

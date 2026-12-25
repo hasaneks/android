@@ -71,6 +71,7 @@ import build.servera.core.charts.secondsUntil
 import java.time.Instant
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 
 /**
  * What someone points at, on every chart of a page at once: hand one to the page (`LocalChartClock provides
@@ -145,7 +146,7 @@ fun TimeChart(
     format: ((Double) -> String)? = null,
 ) {
     val say = format ?: { v -> when (unit) {
-        ChartUnit.Count -> Format.count(v.roundToInt())
+        ChartUnit.Count -> Format.count(v.roundToLong())
         ChartUnit.Percent -> Format.percent(v)
         ChartUnit.Bytes -> Format.bytes(v)
         ChartUnit.Milliseconds -> Format.latency(v)
