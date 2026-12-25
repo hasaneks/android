@@ -93,6 +93,7 @@ import build.servera.core.ServicePlace
 import build.servera.core.Tone
 import build.servera.core.attempt
 import build.servera.core.backups.write
+import build.servera.core.code.Syntax
 import build.servera.core.primary
 import build.servera.core.service.DeployProblem
 import build.servera.core.service.DeploySetting
@@ -530,7 +531,7 @@ private fun SettingsUsed(rows: List<DeploySetting>, config: JSONValue) {
     DialogFrame("Settings Used", actions = listOf({ WorkButton("Copy as JSON", done = "Copied") { Clipboard.copy(context, config.prettyPrinted) } })) {
         Pane {
             if (rows.isEmpty()) EmptyRow("Everything is automatic")
-            for (row in rows) PaneRow(row.name, note = row.now?.let { "Now $it" }, value = row.value)
+            for (row in rows) PaneRow(row.name, note = row.now?.let { "Now $it" }, value = row.value, lang = row.lang.takeIf { it != Syntax.Lang.Text })
         }
     }
 }

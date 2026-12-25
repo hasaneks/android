@@ -47,6 +47,7 @@ import build.servera.app.model.ProjectModel
 import build.servera.core.Deployment
 import build.servera.core.ServicePlace
 import build.servera.core.Unread
+import build.servera.core.code.Syntax
 import build.servera.core.logs.LogClock
 import build.servera.core.logs.LogLine
 import build.servera.core.logs.LogMessages
@@ -72,6 +73,7 @@ import build.servera.design.Size
 import build.servera.design.Skeleton
 import build.servera.design.Step
 import build.servera.design.Text
+import build.servera.design.coloured
 import build.servera.design.largeType
 import build.servera.design.layoutWider
 import kotlinx.coroutines.CancellationException
@@ -103,7 +105,7 @@ fun LogDetailFrame(title: String, /** It stands beside the list, not over it. */
 
 /** What was written, in full. */
 @Composable
-fun LogMessage(text: String) = SelectionContainer { Text(text, Step.Caption, ink = Inks.Fg, mono = true, modifier = Modifier.fillMaxWidth()) }
+fun LogMessage(text: String) = SelectionContainer { Text(coloured(text, Syntax.Lang.Output), Step.Caption, ink = Inks.Fg, mono = true, modifier = Modifier.fillMaxWidth()) }
 
 /**
  * Something known about the line. Pressing it offers what can be done with it: copy it, or look for others that

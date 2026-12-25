@@ -37,6 +37,7 @@ import build.servera.core.add.ComposeService
 import build.servera.core.add.ComposeValues
 import build.servera.core.add.ImportWords
 import build.servera.core.add.sentenceStart
+import build.servera.core.code.Syntax
 import build.servera.core.variables.Reference
 import build.servera.design.ActionRow
 import build.servera.design.DialogFrame
@@ -50,6 +51,7 @@ import build.servera.design.Size
 import build.servera.design.Step
 import build.servera.design.Switch
 import build.servera.design.Text
+import build.servera.design.coloured
 import build.servera.design.pressRow
 import java.text.NumberFormat
 import java.util.Locale
@@ -95,7 +97,7 @@ private fun Setup(work: ComposeImport, s: ComposeService, sources: () -> Unit) {
             Segmented("Address", s.public, (if (s.managed) emptyList() else listOf("domain" to "Domain")) + listOf("tcp" to "TCP Proxy", "" to "Private")) { to -> work.choose(s.name) { it.copy(public = to) } }
         })
         if (!s.managed) s.port?.let { Fact("Port", "$it") }
-        s.startCommand?.let { Fact("Start Command", it.removePrefix("exec ")) }
+        s.startCommand?.let { Fact("Start Command", it.removePrefix("exec "), lang = Syntax.Lang.Shell) }
         s.healthcheckPath?.let { Fact("Health Check", it) }
         s.replicas?.takeIf { it > 1 }?.let { Fact("Replicas", "$it") }
         if (limits.isNotEmpty()) Fact("Limits", limits)
@@ -151,7 +153,7 @@ private fun VariableLine(name: String, value: String, open: ComposePlan.Variable
             value.isEmpty() -> Text("Empty", Step.Caption, ink = Inks.FgSubtle)
             secret && !seen -> MaskedValue()
             else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                for (part in Reference.split(value)) part.reference?.let { Path(it, services) } ?: SelectionContainer { Text(part.text, Step.Caption, ink = Inks.FgMuted, mono = true) }
+                for (part in Reference.split(value)) part.reference?.let { Path(it, services) } ?: SelectionContainer { Text(coloured(part.text, Syntax.Lang.Value), Step.Caption, ink = Inks.FgMuted, mono = true) }
             }
         }
     }
@@ -171,8 +173,8 @@ private fun Path(r: Reference, services: List<ComposeService>) = Row(horizontalA
 
 /** A setting that is only read here, as it is written: a long one takes lines of its own. */
 @Composable
-private fun Fact(label: String, value: String, note: AnnotatedString? = null, warns: Boolean = false) {
-    @Composable fun said() = SelectionContainer { Text(value, Step.Caption, ink = Inks.FgMuted, mono = true) }
+private fun Fact(label: String, value: String, note: AnnotatedString? = null, warns: Boolean = false, lang: Syntax.Lang = Syntax.Lang.Text) {
+    @Composable fun said() = SelectionContainer { Text(coloured(value, lang), Step.Caption, ink = Inks.FgMuted, mono = true) }
     Column(Modifier.fillMaxWidth().heightIn(min = Size.Row).padding(horizontal = 20.dp, vertical = 14.dp), Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
         FirstThatFits(Modifier.fillMaxWidth(), {
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { Text(label, Step.Body, Medium, Inks.Fg, Modifier.padding(end = 24.dp), lines = 1); said() }

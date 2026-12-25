@@ -20,6 +20,7 @@ import build.servera.app.model.LocalHome
 import build.servera.app.model.ProjectModel
 import build.servera.core.Format
 import build.servera.core.ProjectSummary
+import build.servera.core.code.Syntax
 import build.servera.core.settings.MadeToken
 import build.servera.core.settings.TokenRules
 import build.servera.core.settings.createToken
@@ -99,7 +100,7 @@ private fun CopyToken(token: MadeToken, lock: (Boolean) -> Unit, made: (UUID) ->
     DialogFrame("Copy Your Token", "It is not shown again.", closes = false, actions = listOf({ MainButton("Done") { made(token.id); end() } })) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Segmented("How it is used", way, TokenRules.Way.entries.map { it to it.name }) { way = it }
-            CodeBlock(TokenRules.use(token.token, home.origin, way), secret = true)
+            CodeBlock(TokenRules.use(token.token, home.origin, way), secret = true, lang = when (way) { TokenRules.Way.Token -> Syntax.Lang.Text; TokenRules.Way.Terminal -> Syntax.Lang.Shell; TokenRules.Way.Agent -> Syntax.Lang.Json })
             token.expiresAt?.let { Text("Works until ${Format.shortDate(it)}", Step.Caption, ink = Inks.FgMuted) }
         }
     }

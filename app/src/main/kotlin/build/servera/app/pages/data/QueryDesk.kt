@@ -12,6 +12,7 @@ import build.servera.app.pages.code.CodeHandle
 import build.servera.core.Json
 import build.servera.core.attempt
 import build.servera.core.code.CodeGrammar
+import build.servera.core.code.Syntax
 import build.servera.core.data.QueryAnswer
 import build.servera.core.data.Refused
 import build.servera.core.data.withoutPublic
@@ -68,6 +69,8 @@ class QueryDesk(private val desk: DataDesk, environment: String) {
         else -> "select * from users limit 100"
     }
 
+    /** The same, for what is only read. */
+    val lang: Syntax.Lang get() = if (desk.engine == "mongo") Syntax.Lang.Mongo else if (desk.engine == "redis") Syntax.Lang.Shell else Syntax.Lang.Sql
     val grammar: CodeGrammar get() = if (desk.engine == "mongo") CodeGrammar.Shell else if (desk.engine == "redis") CodeGrammar.Redis else CodeGrammar.Sql
 
     /** The MongoDB database it runs on: the one chosen here, else the one that was browsed last. */

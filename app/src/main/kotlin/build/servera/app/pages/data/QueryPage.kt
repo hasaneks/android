@@ -45,6 +45,7 @@ import build.servera.app.pages.code.CodeField
 import build.servera.app.pages.code.CodeKey
 import build.servera.app.pages.logs.rememberHandedFile
 import build.servera.core.Tone
+import build.servera.core.code.Syntax
 import build.servera.core.data.GridSpot
 import build.servera.core.data.QueryAnswer
 import build.servera.design.Button
@@ -72,6 +73,7 @@ import build.servera.design.Switch
 import build.servera.design.Text
 import build.servera.design.Toasts
 import build.servera.design.WorkButton
+import build.servera.design.coloured
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -153,8 +155,8 @@ private fun RowScope.Asking(scene: DataScene) {
     if (query.history.isNotEmpty()) Box {
         IconButton(Icons.History, "History") { before = true }
         val choose = { chosen: String -> before = false; query.shown = chosen; query.editor.focus() }
-        if (wide) MenuPopup(before, { before = false }) { Box(Modifier.width(460.dp).padding(horizontal = 8.dp)) { HistoryList(query.history, choose) } }
-        else if (before) Dialog({ before = false }, scrolls = false) { DialogFrame("History") { HistoryList(query.history, choose) } }
+        if (wide) MenuPopup(before, { before = false }) { Box(Modifier.width(460.dp).padding(horizontal = 8.dp)) { HistoryList(query.history, query.lang, choose) } }
+        else if (before) Dialog({ before = false }, scrolls = false) { DialogFrame("History") { HistoryList(query.history, query.lang, choose) } }
     }
     // It works whoever asked: Health runs a statement here too.
     Box(Modifier.padding(start = 4.dp), Alignment.Center) {
@@ -190,13 +192,13 @@ private fun Afterwards(scene: DataScene) {
 
 /** What was asked here before, the latest first. */
 @Composable
-private fun HistoryList(history: List<String>, choose: (String) -> Unit) {
+private fun HistoryList(history: List<String>, lang: Syntax.Lang, choose: (String) -> Unit) {
     var text by remember { mutableStateOf("") }
     val found = remember(history, text) { history.filter { it.contains(text, ignoreCase = true) } }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (history.size > 12) FindField("Search queries", text, { text = it })
         LazyColumn(Modifier.fillMaxWidth().heightIn(max = 400.dp)) {
-            items(found, { it }) { query -> NameRow(false, { choose(query) }) { Text(remember(query) { query.replace(Regex("\\s+"), " ") }, Step.Caption, ink = Inks.Fg, mono = true, lines = 1) } }
+            items(found, { it }) { query -> NameRow(false, { choose(query) }) { Text(coloured(query, lang, flat = true), Step.Caption, ink = Inks.Fg, mono = true, lines = 1) } }
         }
         if (found.isEmpty()) Text("No query matches", Step.Body, ink = Inks.FgMuted, modifier = Modifier.padding(8.dp))
     }
@@ -217,8 +219,8 @@ private fun Answer(scene: DataScene) {
             if (answer.rows.isEmpty()) EmptyState("No rows")
         }
         is QueryAnswer.Documents -> DocumentAnswer(scene, answer.docs)
-        is QueryAnswer.Plan -> Reading { SelectionContainer { Text(answer.text, Step.Caption, ink = Inks.Fg, mono = true) } }
-        is QueryAnswer.Text -> Reading { SelectionContainer { Text(answer.text, Step.Caption, ink = Inks.Fg, mono = true) } }
+        is QueryAnswer.Plan -> Reading { SelectionContainer { Text(coloured(answer.text, Syntax.Lang.Value), Step.Caption, ink = Inks.Fg, mono = true) } }
+        is QueryAnswer.Text -> Reading { SelectionContainer { Text(coloured(answer.text, Syntax.Lang.Value), Step.Caption, ink = Inks.Fg, mono = true) } }
         is QueryAnswer.Value -> Reading { JSONTree(answer.value, if (answer.value.entries.isNullOrEmpty()) Modifier else Modifier.offset(x = -TREE)) }
         is QueryAnswer.Done, null -> Unit
     }

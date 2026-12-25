@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import build.servera.core.Tone
+import build.servera.core.code.Syntax
 
 // What pages are built from: a page is groups, a group is one grey pane of rows, a row is one line.
 // Nothing else has a box.
@@ -158,6 +159,8 @@ fun PaneRow(
     stacks: Boolean = false,
     /** It is read to its end, as what is wrong is: on a phone its button goes under the words. */
     whole: Boolean = false,
+    /** The value is code, and in what. */
+    lang: Syntax.Lang? = null,
     enabled: Boolean = true, lead: (@Composable () -> Unit)? = null, onLong: (() -> Unit)? = null, onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier, trail: (@Composable () -> Unit)? = null,
 ) {
@@ -169,7 +172,7 @@ fun PaneRow(
         val noteUnderBoth = !wide && note != null && value != null && !under
         val entire = whole || tone == Tone.Danger || tone == Tone.Warning
         @Composable fun worth(modifier: Modifier) {
-            if (value != null && !under) Text(value, Step.Body, ink = valueTone?.ink ?: Inks.FgMuted, tabular = true, lines = 1, overflow = TextOverflow.MiddleEllipsis, align = TextAlign.End, modifier = modifier)
+            if (value != null && !under) Text(coloured(value, lang ?: Syntax.Lang.Text, flat = true), if (lang == null) Step.Body else Step.Caption, ink = valueTone?.ink ?: Inks.FgMuted, mono = lang != null, tabular = true, lines = 1, overflow = TextOverflow.MiddleEllipsis, align = TextAlign.End, modifier = modifier)
         }
         Row(modifier.heightIn(min = Size.Row).padding(horizontal = 20.dp, vertical = 10.dp), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
             lead?.invoke()
@@ -177,7 +180,7 @@ fun PaneRow(
                 Ends(gap = 16.dp, first = {
                     Text(if (whole) title.breaking else title, Step.Body, Medium, Inks.Fg, lines = if (entire) Int.MAX_VALUE else if (large) 4 else if (note == null && wide) 1 else 2)
                 }, second = if (noteUnderBoth) { { worth(Modifier) } } else null)
-                if (value != null && under) Text(value, if (large) Step.Body else Step.Caption, ink = valueTone?.ink ?: Inks.FgMuted, tabular = true, lines = 3)
+                if (value != null && under) Text(coloured(value, lang ?: Syntax.Lang.Text), if (large) Step.Body else Step.Caption, ink = valueTone?.ink ?: Inks.FgMuted, mono = lang != null, tabular = true, lines = 3)
                 if (note != null) Text(note, Step.Caption, ink = tone?.ink ?: Inks.FgMuted)
             }
             // Name and value share the line: a value is never more than what the name can spare.

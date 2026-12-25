@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.withStyle
@@ -60,6 +61,7 @@ import build.servera.design.Step
 import build.servera.design.Text
 import build.servera.design.TickMark
 import build.servera.design.WorkButton
+import build.servera.design.coloured
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 
@@ -206,9 +208,10 @@ private fun SyncSays(row: SyncRow, modifier: Modifier) {
         val word = row.word
         if (word != null) return Text(word, if (row.sealed) Step.Caption else Step.Body, ink = Inks.FgMuted, lines = 4)
         val unset = ChangeWords.unset(row.path.orEmpty())
+        val lang = ChangeWords.lang(row.path.orEmpty())
         Text(buildAnnotatedString {
-            withStyle(SpanStyle(Inks.FgMuted.color)) { append("${row.now ?: unset} → ") }
-            withStyle(SpanStyle((if (row.next == null) Inks.FgMuted else Inks.Fg).color)) { append(row.next ?: unset) }
+            withStyle(SpanStyle(Inks.FgMuted.color)) { append(row.now?.let { coloured(it, lang) } ?: AnnotatedString(unset)); append(" → ") }
+            withStyle(SpanStyle((if (row.next == null) Inks.FgMuted else Inks.Fg).color)) { append(row.next?.let { coloured(it, lang) } ?: AnnotatedString(unset)) }
         }, if (row.code) Step.Caption else Step.Body, mono = row.code, lines = 4)
     }
     Box(modifier.fillMaxWidth().heightIn(min = Size.Target).padding(vertical = 12.dp), Alignment.CenterStart) {

@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import build.servera.core.code.Syntax
 import build.servera.core.said
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -279,7 +280,7 @@ fun QuestionFrame(
     ), content = if (!parts) null else { {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             more?.invoke(this)
-            if (details != null) CodeBlock(details)
+            if (details != null) CodeBlock(details, lang = Syntax.Lang.Output)
             if (typing != null) FormField("Type $typing to confirm", wants = if (typed == typing) null else if (typed.isEmpty()) "Type the name" else "That is another name") {
                 Field("Name", typed, { typed = it }, mono = true, focusesFirst = true)
             }
