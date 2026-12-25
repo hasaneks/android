@@ -74,6 +74,11 @@ class ServerCalls(private val client: APIClient) {
     suspend fun take(id: UUID, new: Boolean) = client.send("PATCH", "/nodes/$id", body = mapOf("schedulable" to new))
     /** Everything that can move by itself goes to the other servers, and nothing new comes here. */
     suspend fun moveAway(id: UUID): ServerMoved = client.act("POST", "/nodes/$id/drain")
+    @Serializable private class Taker(val toId: Id)
+    /** Everything on it goes to another one, its data with it. One of before that answers 404. */
+    suspend fun empty(id: UUID, to: UUID) = client.send("POST", "/nodes/$id/empty", Taker(to))
+    /** What is moving still arrives; nothing further begins. */
+    suspend fun stopEmptying(id: UUID) = client.delete("/nodes/$id/empty")
     suspend fun add(name: String, behindRouter: Boolean): ServerJoin {
         @Serializable class New(val name: String, val noPublicAddress: Boolean)
         return client.call("POST", "/nodes", New(name, behindRouter))
