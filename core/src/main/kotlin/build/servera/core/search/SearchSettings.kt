@@ -74,6 +74,10 @@ object SearchSettings {
             Entry("Workspace", "name and picture rename logo icon", needs = Needs.Admin),
             Entry("Delete Workspace…", "remove workspace", needs = Needs.Owner),
         ),
+        SettingsPane.Administrators to listOf(
+            Entry("Administrators", "admins superuser root installation servers"),
+            Entry("Add Administrator…", "make admin promote"),
+        ),
         SettingsPane.SignIn to listOf(
             Entry("Sign-In", "login authentication security"),
             Entry("Add Provider", "identity providers sso single sign on oidc saml openid google okta entra azure microsoft keycloak"),
