@@ -64,10 +64,12 @@ class AddView(
     val templates: List<AddTemplate>? = null,
     /** Work for an agent. */
     val agent: Boolean = false,
+    /** A URL is asked for: how it is called stands at the field's end. */
+    val call: Boolean = false,
 ) {
     data class Note(val text: String, val bad: Boolean = false)
 
     /** Two readings of one text can be the same thing: it is there once. */
     val items = items.distinctBy { it.id }
-    fun noted(note: Note) = AddView(ask, items, waiting, note, secret, templates, agent)
+    fun noted(note: Note) = AddView(ask, items, waiting, note, secret, templates, agent, call)
 }

@@ -1,5 +1,7 @@
 package build.servera.core.add
 
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+
 /** What is made is named after what it is. */
 object AddNames {
     private val adjectives = listOf("amber", "brisk", "calm", "clever", "crisp", "gentle", "golden", "lively", "lucky", "mellow", "quiet", "sunny", "swift", "tidy", "vivid", "witty")
@@ -17,6 +19,12 @@ object AddNames {
 
     /** An image's name without its registry, owner, tag and digest. */
     fun image(image: String): String = image.substringBefore('@').substringAfterLast('/').substringBefore(':').ifEmpty { image }
+
+    /** The host an address calls: a request has no other name. */
+    fun host(url: String): String = (url.toHttpUrlOrNull()?.host ?: url).lowercase().removeSuffix(".").take(LONGEST).trimEnd('.', '-', '_', ' ')
+
+    /** The most letters the server takes. A host's name can be longer. */
+    private const val LONGEST = 64
 
     /** The name, or the first one after it that is free: "api", "api-2"; "MySQL", "MySQL 2". */
     fun free(name: String, taken: Collection<String>): String {

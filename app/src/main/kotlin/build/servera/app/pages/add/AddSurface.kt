@@ -126,6 +126,7 @@ private fun AddQuestions(add: AddModel, leave: () -> Unit, modifier: Modifier) {
             Box(Modifier.size(20.dp), Alignment.Center) { if (add.isFirst) Icon(Icons.Plus, 20.dp, Inks.FgSubtle) else IconButton(Icons.ChevronLeft, "Back", 20.dp) { add.back() } }
             AddField(add, view, leave, Modifier.weight(1f))
             if (add.isEmpty) AddPaste(add.frame.step) { add.paste(it) }
+            if (view.call) MethodMenu(add)
         }
         // The keyboard covers its foot, and it keeps its place.
         Box(Modifier.weight(1f).aboveKeyboard()) {

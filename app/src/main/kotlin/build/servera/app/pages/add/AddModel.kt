@@ -89,6 +89,8 @@ class AddModel(
         private set
     var failed by mutableStateOf<Failed?>(null)
         private set
+    /** How the URL in the field is called. */
+    var method by mutableStateOf("GET")
     var copied by mutableStateOf(false)
         private set
     /** The first moments, when what is typed waits for the repositories instead of changing under the finger. */

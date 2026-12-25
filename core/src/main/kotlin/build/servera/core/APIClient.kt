@@ -49,6 +49,8 @@ data class APIError(val status: Int, val said: String?, val code: String? = null
     override val message: String
         get() = said?.takeIf { it.isNotEmpty() }?.replaceFirstChar { it.uppercase() }
             ?: if (status == 0) "The server could not be reached." else "The server answered $status."
+
+    companion object { const val APART = "This app and the installation are too far apart in version. Update the older one." }
 }
 
 /** What went wrong, as a page says it. */
@@ -158,7 +160,7 @@ class APIClient(val server: String, val token: String?, private val http: OkHttp
         } catch (_: SerializationException) {
         } catch (_: IllegalArgumentException) {
         }
-        throw APIError(answer.status, "This app and the installation are too far apart in version. Update the older one.")
+        throw APIError(answer.status, APIError.APART)
     }
 
     fun url(path: String, query: Map<String, String> = emptyMap()): HttpUrl {
