@@ -114,7 +114,7 @@ data class HomeCheck(
 }
 
 /** Servera itself can move here: it runs on another server, and is not on its way already. */
-fun ServerNode.canBeHome(home: SystemHome?): Boolean = home != null && !leads && !joining && online && !behindRouter && home.nodeId != id && !home.moving
+fun ServerNode.canBeHome(home: SystemHome?): Boolean = home != null && !leads && !builds && !joining && online && !behindRouter && home.nodeId != id && !home.moving
 
 /** How an installation without a public address of its own takes a server: it connects to that instead, and has to know where it is. */
 object DialsOut {

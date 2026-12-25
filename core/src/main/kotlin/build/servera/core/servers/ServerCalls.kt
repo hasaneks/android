@@ -73,6 +73,8 @@ class ServerCalls(private val client: APIClient) {
     suspend fun metrics(id: UUID, hours: Int): ServerMetrics = client.get("/nodes/$id/metrics", mapOf("since" to "${hours}h"))
 
     suspend fun take(id: UUID, new: Boolean) = client.send("PATCH", "/nodes/$id", body = mapOf("schedulable" to new))
+    /** Makes it a build server, or an ordinary one again. */
+    suspend fun build(id: UUID, on: Boolean) = client.send("PATCH", "/nodes/$id", body = mapOf("buildServer" to on))
     /** Everything that can move by itself goes to the other servers, and nothing new comes here. */
     suspend fun moveAway(id: UUID): ServerMoved = client.act("POST", "/nodes/$id/drain")
     @Serializable private class Taker(val toId: Id)

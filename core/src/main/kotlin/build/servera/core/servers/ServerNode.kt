@@ -5,6 +5,7 @@ import build.servera.core.Id
 import build.servera.core.NeedsList
 import build.servera.core.Time
 import build.servera.core.Tone
+import build.servera.core.service.listed
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.text.Collator
@@ -33,6 +34,10 @@ data class ServerNode(
     @SerialName("public") val isPublic: Boolean? = null,
     /** The installation is reached through a Cloudflare Tunnel (ADR 0086). */
     val tunnel: Boolean? = null,
+    /** It builds for the others and takes no new services (ADR 0120). An older installation says neither of these. */
+    val buildServer: Boolean? = null,
+    /** It can be made one; where it is one, another server runs what it builds. */
+    val canBuild: Boolean? = null,
 ) {
     @Serializable
     data class Capacity(
@@ -43,6 +48,7 @@ data class ServerNode(
     val joining: Boolean get() = status == "pending"
     /** It runs Servera itself. */
     val leads: Boolean get() = controlPlane == true
+    val builds: Boolean get() = buildServer == true
     /** Nothing on the internet reaches it (ADR 0085). */
     val behindRouter: Boolean get() = isPublic == false
     /** Services can be put on it now: what the server asks before it picks one (nodes.go, takesWork). */
@@ -102,6 +108,7 @@ data class ServerNode(
         if (used != null && memory != null && memory > 0 && used > memory * 0.95)
             found += ServerTrouble(ServerTrouble.Kind.Memory, Tone.Warning, "Short of memory", "Apps are stopped when it runs out.", metered = true)
         fun need(kind: String) = told.needs.firstOrNull { it.id.lowercase() == "server-$kind:$id" }
+        if (builds && canBuild == false) found += ServerTrouble(ServerTrouble.Kind.Builds, Tone.Warning, "No other server runs what it builds", capacity?.arch?.ifEmpty { null }?.let { "It is $it." })
         need("disk-soon")?.let { found += ServerTrouble(ServerTrouble.Kind.DiskSoon, Tone.Warning, it.title.replace("The disk of $name", "The disk"), it.detail) }
         need("version")?.let { found += ServerTrouble(ServerTrouble.Kind.Version, Tone.Warning, "Runs an older Servera", it.detail?.replace("-", "\u2011")) }
         return found.sortedBy { it.tone != Tone.Danger }
@@ -118,22 +125,47 @@ data class ServerNode(
         }
         val wrong = troubles(told)
         if (wrong.isNotEmpty()) return ServerStanding(wrong[0].tone, wrong.firstOrNull { !it.metered }?.title, answers = true)
-        return ServerStanding(Tone.Success, if (schedulable) null else "Takes no new services", answers = true)
+        return ServerStanding(Tone.Success, if (builds) "Build server" else if (schedulable) null else "Takes no new services", answers = true)
     }
 
     /**
      * What becomes of what runs on a server that is away (docs/guides/servers.md, "When a server is lost"): what
      * keeps no data starts on the others, except off a server behind a router.
      */
-    fun meanwhile(contents: ServerContents?, canMove: Boolean): String? {
+    fun meanwhile(contents: ServerContents?, canMove: Boolean, servers: List<ServerNode> = emptyList()): String? {
+        // Known also when Servera restarted since: no other build server is there to build instead.
+        val stuck = builds && !contents?.buildsFor.isNullOrEmpty() && servers.none { it.id != id && it.builds && it.online }
+        return listOfNotNull(runsMeanwhile(contents, canMove, stuck), if (stuck) "What is built on it cannot be deployed until it is back." else null).ifEmpty { null }?.joinToString(" ")
+    }
+
+    private fun runsMeanwhile(contents: ServerContents?, canMove: Boolean, stuck: Boolean): String? {
         if (contents == null || !contents.reported) return null
-        if (contents.services.isEmpty()) return if (contents.volumes.isEmpty()) "Nothing waits for it." else null
+        if (contents.services.isEmpty()) return if (contents.volumes.isEmpty() && !stuck) "Nothing waits for it." else null
         if (behindRouter || !canMove) return "Its services start again when it is back."
         return when (contents.services.count { s -> contents.volumes.any { it.serviceId == s.serviceId && it.environmentId == s.environmentId } }) {
             0 -> "Its services start on your other servers."
             contents.services.size -> "Its services wait for it: their data is there."
             else -> "Its services with a volume wait for it. The others start on your other servers."
         }
+    }
+
+    /** What its menu offers of what it is there for. `several`: there are servers besides this one. `lost`: what ends with it as a build server. */
+    fun uses(several: Boolean, lost: String?): List<ServerUse> = when {
+        builds -> listOf(ServerUse.EndBuilds(asks = lost != null))
+        !several && schedulable -> emptyList()
+        else -> listOfNotNull(if (schedulable) ServerUse.Close else ServerUse.Open, ServerUse.Build.takeIf { several && canBuild == true })
+    }
+
+    /**
+     * What stops deploying when this build server is one no longer, as it is the last: the services that are set to
+     * use one, without their names while they are not known.
+     */
+    fun buildsLost(servers: List<ServerNode>, contents: ServerContents?): String? {
+        if (!builds || servers.any { it.builds && it.id != id }) return null
+        if (contents == null) return "What is built on it cannot be deployed until there is another build server."
+        val names = contents.buildsFor.orEmpty().ifEmpty { return null }
+        val who = listed(if (names.size > 4) names.take(3) + "${names.size - 3} others" else names)
+        return if (names.size == 1) "$who is built on it. It cannot be deployed until there is another build server." else "$who are built on it. They cannot be deployed until there is another build server."
     }
 
     private fun offlineSince(now: Instant): String {
@@ -149,6 +181,15 @@ data class ServerNode(
             return "server-$n"
         }
     }
+}
+
+/** What a server's menu offers of what it is there for: whether it takes new services, or builds for the others. */
+sealed class ServerUse(val label: String) {
+    data object Open : ServerUse("Take New Services")
+    data object Close : ServerUse("Stop Taking New Services")
+    data object Build : ServerUse("Use as Build Server")
+    /** `asks`: something could not be deployed without it. */
+    data class EndBuilds(val asks: Boolean) : ServerUse("Stop Using as Build Server${if (asks) "…" else ""}")
 }
 
 object DiskRoom {
@@ -201,7 +242,7 @@ data class ServerTrouble(
     /** A meter shows it already. */
     val metered: Boolean = false,
 ) {
-    enum class Kind { Mesh, Disk, DiskSoon, Memory, FailingDisk, Raid, Version }
+    enum class Kind { Mesh, Disk, DiskSoon, Memory, FailingDisk, Raid, Builds, Version }
     val ofDisk: Boolean get() = kind == Kind.Disk || kind == Kind.DiskSoon
 }
 
@@ -232,7 +273,7 @@ fun List<ServerNode>.inOrder(told: ServersTold, now: Instant = Instant.now()): L
     val ranks = associate { node ->
         val s = node.standing(told, now)
         val tone = when (s.tone) { Tone.Danger -> 0; Tone.Warning, Tone.Change -> 1; Tone.Neutral -> 2; Tone.Success -> 3 }
-        node.id to tone * 2 + if (s.busy || s.tone == Tone.Success && s.word == null) 1 else 0
+        node.id to tone * 2 + if (s.busy || s.tone == Tone.Success && (s.word == null || node.builds)) 1 else 0
     }
     return sortedWith(compareBy<ServerNode> { ranks[it.id] }.then { a, b -> natural(a.name, b.name) })
 }

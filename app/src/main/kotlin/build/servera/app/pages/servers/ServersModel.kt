@@ -128,6 +128,9 @@ class ServersModel private constructor(home: InstallationHome) {
             val asked = changes
             val fresh = calls.list()
             if (asked != changes) return
+            // For whom a server builds is said only of a build server: it is read again before its page shows it.
+            for (node in fresh) if (node.builds && node.id in contents && list?.any { it.id == node.id && !it.builds } == true) loadContents(node.id)
+            if (asked != changes) return
             list = fresh
             failure = null
             if (Store.settings.getInt(countKey, 0) != fresh.size) Store.settings.edit { putInt(countKey, fresh.size) }
@@ -152,6 +155,9 @@ class ServersModel private constructor(home: InstallationHome) {
     // Changing
 
     suspend fun take(node: ServerNode, new: Boolean) { calls.take(node.id, new); load() }
+
+    /** Makes it a build server, or an ordinary one again. */
+    suspend fun build(node: ServerNode, on: Boolean) { calls.build(node.id, on); load() }
 
     suspend fun moveAway(node: ServerNode): ServerMoved = calls.moveAway(node.id).also { load(); loadContents(node.id) }
 

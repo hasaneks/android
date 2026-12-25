@@ -11,6 +11,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class ServerChoice(
     val id: Id, val name: String, val online: Boolean? = null, val schedulable: Boolean? = null, val public: Boolean? = null, val capacity: Capacity? = null,
+    /** It builds for the others and takes no new services. */
+    val buildServer: Boolean? = null,
 ) {
     @Serializable data class Capacity(val cpus: Double? = null, val memoryBytes: Double? = null, val memoryUsed: Double? = null)
     data class About(val hint: String?, val disabled: Boolean)
@@ -24,7 +26,7 @@ data class ServerChoice(
         if (online == false) return About("Offline", true)
         if (schedulable == false && !admin) return About("Takes no new services", true)
         val hints = listOfNotNull(
-            if (isBehindRouter) "Behind a router" else null, if (schedulable == false) "Takes no new services" else null,
+            if (isBehindRouter) "Behind a router" else null, if (schedulable != false) null else if (buildServer == true) "Build server" else "Takes no new services",
             memory?.let { "${Format.bytes(it - (capacity?.memoryUsed ?: 0.0))} of ${Format.bytes(it)} free" },
         )
         return About(hints.joinToString(" · ").ifEmpty { null }, false)

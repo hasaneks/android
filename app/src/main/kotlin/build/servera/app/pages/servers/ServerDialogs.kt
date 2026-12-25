@@ -37,6 +37,7 @@ import build.servera.core.servers.NodeNames
 import build.servera.core.servers.ServerJoin
 import build.servera.core.servers.ServerMoved
 import build.servera.core.servers.ServerNode
+import build.servera.core.servers.ServerUse
 import build.servera.core.servers.entering
 import build.servera.design.CodeBlock
 import build.servera.design.CopyButton
@@ -59,14 +60,14 @@ import build.servera.design.breaking
 import kotlinx.coroutines.delay
 
 /** What a server's menu, or a problem on its page, opens. */
-enum class ServerQuestion { Details, Move, Home, Remove, Command }
+enum class ServerQuestion { Details, Move, Home, EndBuilds, Remove, Command }
 
 /** What can be done with a server, behind ⋯. */
 @Composable
 fun ServerMenuItems(
     node: ServerNode,
-    /** There are servers besides this one. */
-    several: Boolean,
+    /** What it is there for, or could be. */
+    uses: List<ServerUse>,
     /** One of them can take its services now. */
     canMove: Boolean,
     /** Servera itself can move to it. */
@@ -74,7 +75,7 @@ fun ServerMenuItems(
     /** There is a newer Servera for it. */
     behind: Boolean, ask: (ServerQuestion) -> Unit,
     /** Offered where there is no list to add one to. */
-    add: (() -> Unit)?, free: () -> Unit, take: (Boolean) -> Unit,
+    add: (() -> Unit)?, free: () -> Unit, use: (ServerUse) -> Unit,
 ) {
     val route = LocalHome.current.route
     @Composable fun command() = MenuItem("New Join Command…") { ask(ServerQuestion.Command) }
@@ -84,9 +85,8 @@ fun ServerMenuItems(
             MenuItem("Free Up Space", enabled = node.online, onClick = free)
             if (behind) MenuItem("Update…") { route.openSettings(SettingsPane.Updates) }
         }
-        val pauses = several || !node.schedulable
-        if (pauses || canMove || !node.leads) MenuSection {
-            if (pauses) MenuItem(if (node.schedulable) "Stop Taking New Services" else "Take New Services") { take(!node.schedulable) }
+        if (uses.isNotEmpty() || canMove || !node.leads) MenuSection {
+            for (it in uses) MenuItem(it.label) { use(it) }
             if (canMove) MenuItem("Move Services…") { ask(ServerQuestion.Move) }
             if (canBeHome) MenuItem("Move Servera Here…") { ask(ServerQuestion.Home) }
             if (!node.leads) command()
@@ -128,7 +128,16 @@ fun ServerDetails(node: ServerNode) = DialogFrame(node.name) {
     }
 }
 
-// Move, remove
+// Builds, move, remove
+
+/** It is the last build server, and services are set to use one, as far as is known. */
+@Composable
+fun ServerEndBuilds(node: ServerNode, servers: ServersModel) {
+    val dismiss = LocalDismiss.current
+    // What it asked with stands until it has closed: by then the server builds no longer.
+    val lost = remember { node.buildsLost(servers.list.orEmpty(), servers.contents[node.id]) }
+    QuestionFrame("Stop Using ${node.name} as Build Server?", "Stop", lost, danger = false) { servers.build(node, false); dismiss() }
+}
 
 /**
  * Everything on a server moves to another one, its data with it. Off one that is away only what keeps none, and so at
@@ -186,7 +195,7 @@ fun ServerRemove(node: ServerNode, servers: ServersModel, canMove: Boolean, remo
     if (looks) LaunchedEffect(node.id) { servers.loadNames(node.id) }
     val asked = !looks || node.id in servers.namesAsked
     val names = servers.names[node.id]
-    val lost = if (looks && asked) listOfNotNull(names?.warning, NodeNames.doubt(names)) else emptyList()
+    val lost = listOfNotNull(contents?.let { node.buildsLost(servers.list.orEmpty(), it) }) + if (looks && asked) listOfNotNull(names?.warning, NodeNames.doubt(names)) else emptyList()
     if (services + volumes == 0) return QuestionFrame(
         "Remove ${node.name}?", "Remove",
         if (node.joining) "Its join command stops working." else "It leaves this Servera. ${contents?.lost ?: "To have it back, add it again."}", ready = asked && (node.joining || contents != null),

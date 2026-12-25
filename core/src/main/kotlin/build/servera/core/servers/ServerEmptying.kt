@@ -22,7 +22,7 @@ data class ServerEmptying(
 
 /** Everything on it was moved away: what is left to do is to remove it. */
 fun ServerNode.emptied(contents: ServerContents?): ServerEmptying? =
-    contents?.emptying?.takeIf { it.state == "done" && !leads && !schedulable && contents.services.isEmpty() && contents.volumes.isEmpty() }
+    contents?.emptying?.takeIf { it.state == "done" && !leads && !schedulable && !builds && contents.services.isEmpty() && contents.volumes.isEmpty() }
 
 /**
  * An emptied server can be removed: no name leads there, and visitors do not come in through it. What is not known
