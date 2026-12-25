@@ -37,6 +37,7 @@ import build.servera.core.SettingsPane
 import build.servera.core.Tone
 import build.servera.core.byUse
 import build.servera.core.isDemo
+import build.servera.core.servers.natural
 import build.servera.design.Hairline
 import build.servera.design.Icon
 import build.servera.design.Icons
@@ -49,7 +50,6 @@ import build.servera.design.MenuSection
 import build.servera.design.Segmented
 import build.servera.design.ServiceIcon
 import build.servera.design.Size
-import java.text.Collator
 
 object Links {
     const val PRIVACY = "https://servera.build/privacy"
@@ -187,9 +187,8 @@ fun ServiceMenu(project: ProjectModel, place: Place) {
     val others = project.services.orEmpty()
     // Alone in its project, it is only its name.
     if (others.size < 2) return PathLabel(name, image = image, under = under)
-    val order = remember { Collator.getInstance() }
     PathMenu(if (volume == null) "Service" else "Volume", name, {
-        for (other in others.sortedWith { a, b -> order.compare(a.service.name, b.service.name) }) {
+        for (other in others.sortedWith { a, b -> natural(a.service.name, b.service.name) }) {
             val word = other.condition.word.takeIf { it.tone == Tone.Danger || it.tone == Tone.Warning }
             MenuItem(other.service.name, checked = volume == null && other.id == place.service, note = word?.label, noteTone = word?.tone) { home.route.openService(other.id, home.route.place.servicePlace) }
         }

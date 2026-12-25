@@ -63,13 +63,17 @@ data class ServerNode(
         ServerMeasure.Disk -> capacity?.diskBytes
     }
 
+    /** How much of it is taken: cores of the processor, bytes of the others. */
+    internal fun used(measure: ServerMeasure): Double? = when (measure) {
+        ServerMeasure.CPU -> capacity?.let { c -> c.cpuPercent?.let { share -> c.cpus?.let { share / 100 * it } } }
+        ServerMeasure.Memory -> capacity?.memoryUsed
+        ServerMeasure.Disk -> diskUsed
+    }
+
     /** How full it is, in percent; null where it has not said. */
     fun usage(measure: ServerMeasure): Double? {
-        val used = when (measure) {
-            ServerMeasure.CPU -> return capacity?.cpuPercent
-            ServerMeasure.Memory -> capacity?.memoryUsed
-            ServerMeasure.Disk -> diskUsed
-        }
+        if (measure == ServerMeasure.CPU) return capacity?.cpuPercent
+        val used = used(measure)
         val whole = whole(measure)
         return if (used == null || whole == null || whole <= 0) null else used / whole * 100
     }
@@ -235,7 +239,7 @@ fun List<ServerNode>.inOrder(told: ServersTold, now: Instant = Instant.now()): L
 
 private val pieces = Regex("""\d+|\D+""")
 /** As people order names: "server-2" before "server-10". */
-internal fun natural(a: String, b: String): Int {
+fun natural(a: String, b: String): Int {
     val words = Collator.getInstance()
     for ((one, other) in pieces.findAll(a).map { it.value }.toList().zip(pieces.findAll(b).map { it.value }.toList())) {
         val order = if (one[0].isDigit() && other[0].isDigit()) one.toBigInteger().compareTo(other.toBigInteger()) else words.compare(one, other)

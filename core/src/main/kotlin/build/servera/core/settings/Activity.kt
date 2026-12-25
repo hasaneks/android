@@ -255,6 +255,10 @@ object LogWords {
             "workspace.invite.revoke" -> person?.let { "withdrew the invitation of $it" } ?: "withdrew an invitation"
             "workspace.member.role" -> "made ${person ?: "a former member"} $role"
             "workspace.member.remove" -> if (d.text("user").lowercase() == e.actor.id?.toString().orEmpty()) "left the workspace" else "removed ${person ?: "a member"}"
+            "template.save" -> "saved the project as the template ${text("name", "of an unknown name")}"
+            "template.use" -> "added the template ${text("name", "of an unknown name")}"
+            "template.delete" -> "deleted the template ${text("name", "of an unknown name")}"
+            "auth.email.change" -> "changed their email address from ${d.text("from")} to ${d.text("to")}"
             "registry.create" -> "added the registry ${d.text("registry")}"
             "registry.update" -> "changed the registry ${d.text("registry")}"
             "registry.delete" -> "removed the registry ${d.text("registry")}"
@@ -279,7 +283,13 @@ object LogWords {
             "approval.refuse" -> "did not allow ${d.text("asker")} to ${d.text("what")}"
             "approval.revoke" -> "took back the yes for ${d.text("asker")} to ${d.text("what")}"
             "approval.expire" -> "did not allow ${d.text("asker")} to ${d.text("what")}, because nobody answered"
-            "node.update" -> if (d.values["schedulable"]?.bool == false) "closed {t} to new services" else "opened {t} to new services"
+            "node.update" -> when {
+                d.values["schedulable"]?.bool == false -> "closed {t} to new services"
+                // One that takes new services again is no build server any more: that needs no words of its own.
+                d.values["schedulable"]?.bool == true || d.values["buildServer"]?.bool == null -> "opened {t} to new services"
+                d.on("buildServer") -> "made {t} a build server"
+                else -> "made {t} an ordinary server"
+            }
             "notification_channel.create" -> "turned on notifications by ${d.text("kind").let { if (it == "email" || it == "webhook") it else upper(it) }}"
             "system.upgrade" -> "updated Servera to ${d.text("to")}"
             "system.upgrade_nodes" -> "updated the servers to ${d.text("to")}"
@@ -353,7 +363,7 @@ object LogWords {
     )
     /** Yes or no of these is what the sentence says. */
     private val said = setOf(
-        "approval.ask asker", "approval.ask token", "token.update asks", "automatic", "dismissed", "install", "new", "on", "protected", "providersOnly", "proxied", "schedulable",
+        "approval.ask asker", "approval.ask token", "token.update asks", "automatic", "buildServer", "dismissed", "install", "new", "on", "protected", "providersOnly", "proxied", "schedulable",
     )
 
     data class Details(val facts: List<Pair<String, String>>, val more: String?)

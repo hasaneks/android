@@ -325,16 +325,19 @@ private fun Takers(
     // Said above: nothing waits for it.
     if (list.isEmpty() && away && contents.reported) return
     val (rest, named) = list.partition { it.what == ServerTaker.What.Rest }
-    val shown = if (all || named.size <= FEW + 1) named else named.take(FEW)
+    // Old images are what goes first: the button stands with them, or with the rest where they are not told apart. It is always in view.
+    val frees = if (measure != ServerMeasure.Disk) null else if (list.any { it.id == ServerTaker.IMAGES }) ServerTaker.IMAGES else "rest"
+    val shown = if (all || named.size <= FEW + 1) named else named.filterIndexed { i, taker -> i < FEW || taker.id == frees }
+    @Composable fun freeable(taker: ServerTaker) {
+        val said = freed?.let { if (it > 0) "${Format.bytes(it)} freed" else "Nothing to free" } ?: taker.figure
+        TextRow(taker.name, value = said, inLine = true, lead = { Mark(taker) }, trail = if (free == null) null else { { FreeButton(node, freeing, free) } })
+    }
     Pane(if (list.isEmpty() || !node.online && measure != ServerMeasure.Disk) null else measure.label, Modifier.animateContentSize(Motion.panel())) {
         for (taker in shown) key(taker.id) {
-            TextRow(taker.name, taker.of, taker.trouble?.first, taker.trouble?.second, taker.figure, inLine = true, onClick = taker.open?.let { open -> { route.go(open) } }, lead = { Mark(taker) })
+            if (taker.id == frees) freeable(taker) else TextRow(taker.name, taker.of, taker.trouble?.first, taker.trouble?.second, taker.figure, inLine = true, onClick = taker.open?.let { open -> { route.go(open) } }, lead = { Mark(taker) })
         }
         if (shown.size < named.size) ActionRow("Show ${named.size - shown.size} More", Icons.ChevronDown) { all = true }
-        for (taker in rest) {
-            val said = freed?.let { if (it > 0) "${Format.bytes(it)} freed" else "Nothing to free" } ?: taker.figure
-            TextRow(taker.name, value = said, inLine = true, lead = { Mark(taker) }, trail = if (free == null) null else { { FreeButton(node, freeing, free) } })
-        }
+        for (taker in rest) if (taker.id == frees) freeable(taker) else TextRow(taker.name, value = taker.figure, inLine = true, lead = { Mark(taker) })
         if (list.isEmpty()) EmptyRow(if (contents.reported) "Nothing runs here" else "What runs here shows ${if (node.online) "in a moment" else "once it is back"}")
     }
 }
@@ -344,7 +347,7 @@ private fun Mark(taker: ServerTaker) {
     val s = taker.look
     if (s != null) ServiceIcon(s.kind, s.template, s.icon, s.sourceType, s.repo, s.image, 24.dp)
     else Box(Modifier.size(24.dp), Alignment.Center) {
-        Icon(when (taker.what) { ServerTaker.What.Work -> Icons.Hammer; ServerTaker.What.Rest -> Icons.Layers; else -> Icons.HardDrive }, ink = Inks.FgMuted)
+        Icon(when (taker.what) { ServerTaker.What.Work -> Icons.Hammer; ServerTaker.What.Container -> Icons.Box; ServerTaker.What.Kept -> Icons.Package; ServerTaker.What.Rest -> Icons.Layers; else -> Icons.HardDrive }, ink = Inks.FgMuted)
     }
 }
 
