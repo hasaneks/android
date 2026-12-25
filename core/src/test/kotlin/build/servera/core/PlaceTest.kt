@@ -137,4 +137,55 @@ class PlaceTest {
         assertEquals(SettingsPane.Administrators, Place.of(Destination.of(link)!!).pane)
         assertEquals(SettingsPane.People, SettingsPane.Administrators.parent)
     }
+
+    @Test fun extensionPages() {
+        val page = place("https://example.com/settings/extensions/$other/error.e1")
+        assertEquals(Place.ofExtension(other, "error.e1"), page)
+        assertEquals(HomePlace.Settings to SettingsPane.Extensions, page.home to page.pane)
+        // What a row of "Needs You" of an extension leads to.
+        assertEquals(Place.ofExtension(other), place("/settings/extensions/$other"))
+        val further = page.turning("trace")
+        assertEquals(listOf("error.e1", "trace"), further.extensionPages)
+        // A page that is on the way already is gone back to.
+        assertEquals(listOf("error.e1"), further.turning("error.e1").extensionPages)
+        assertEquals(Place.ofExtension(other), further.turning("home"))
+        val first = page.farther!!
+        assertEquals(Place.ofExtension(other), first)
+        assertEquals(Place(home = HomePlace.Settings, pane = SettingsPane.Extensions), first.farther)
+        // A name that would lead out of the extension's pages is none.
+        for (name in listOf("..", "%2E%2E", "a%2Fb", "a%3Fb")) assertEquals(name, Place.ofExtension(other), place("/settings/extensions/$other/$name"))
+        assertNull(place("/settings/extensions/errors").extension)
+    }
+
+    /** A page opened by its address goes back to the one it lies under, and that one to its own; one that somebody came to goes back to where they came from. */
+    @Test fun extensionPagesUnderAnother() {
+        var at = Place.ofExtension(other, "error.e1.trace").lying("error.e1.trace", "error.e1")
+        assertEquals(listOf("error.e1", "error.e1.trace"), at.extensionPages)
+        // Read again, it says the same.
+        assertEquals(at, at.lying("error.e1.trace", "error.e1"))
+        at = at.closingExtension().lying("error.e1", "older")
+        assertEquals(listOf("older", "error.e1"), at.extensionPages)
+        at = at.closingExtension().lying("older", "home")
+        assertEquals(listOf("older"), at.extensionPages)
+        assertEquals(Place.ofExtension(other), at.closingExtension())
+        val came = Place.ofExtension(other).turning("incident.1")
+        assertEquals(came, came.lying("incident.1", "past"))
+    }
+
+    /** Two pages that lie under each other: the way back still ends. */
+    @Test fun extensionPagesUnderEachOther() {
+        var at = Place.ofExtension(other, "a").lying("a", "b")
+        assertEquals(listOf("b", "a"), at.extensionPages)
+        at = at.closingExtension().lying("b", "a")
+        assertEquals(listOf("b"), at.extensionPages)
+        assertEquals(Place.ofExtension(other), at.closingExtension())
+    }
+
+    @Test fun extensionSteps() {
+        assertEquals(listOf(Step.Pane, Step.ExtensionHome), Step.to(Place.ofExtension(other)))
+        val at = Place.ofExtension(other, "a").lying("a", "list")
+        assertEquals(listOf(Step.Pane, Step.ExtensionHome, Step.ExtensionPage, Step.ExtensionPage), Step.to(at))
+        assertEquals(listOf("list"), at.fartherOnPhone!!.extensionPages)
+        assertEquals(listOf(Step.Pane), Step.to(Place.ofExtension(other).fartherOnPhone!!))
+    }
 }

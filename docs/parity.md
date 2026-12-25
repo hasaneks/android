@@ -2,7 +2,7 @@
 
 Every Swift file of the iOS app that could have a counterpart here, and what became of it: what is under
 `Servera/`, `Shared/`, and the extensions for widgets and notifications. Both sides were read for each,
-except where the table says so. Of 373 files 324 are ported, 43 differ in something a person may notice, 6 are
+except where the table says so. Of 387 files 336 are ported, 45 differ in something a person may notice, 6 are
 not on Android and 0 are missing as a whole. What is missing within a file is under "What remains".
 
 Code for the Mac only (`Mac/`, `Host/`, This Mac, and whatever a file has under `#if os(macOS)`) has no place
@@ -69,6 +69,7 @@ the modules; everything else is in `app`.
 | --- | --- | --- |
 | APIClient | core APIClient | ported. Compared by what the pages ask of it, not line by line |
 | EventStream | core APIClient | ported |
+| ExtensionModels | core/extensions ExtUI, Extensions | ported |
 | JSONValue | core JSONValue, Json | ported |
 | Models | core Models | ported |
 | OnePress | core OnePress | ported |
@@ -147,6 +148,13 @@ the modules; everything else is in `app`.
 | ServiceNews |  | not on Android: only the Mac's notifier uses it |
 | Session | model/Session | ported |
 
+### Servera/Model/Extensions
+
+| Swift | Kotlin | State |
+| --- | --- | --- |
+| ExtensionPressing | core/extensions ExtensionPressing | ported |
+| ExtensionScreen | pages/settings/extensions/ExtensionScreen | ported. A page is kept for the way back, without what was said on it |
+
 ### Servera/Model/Folder
 
 | Swift | Kotlin | State |
@@ -193,7 +201,9 @@ the modules; everything else is in `app`.
 | FullPageStage | pages/add/FullPageStage | ported |
 | ImportParts | pages/add/ImportParts | ported |
 | Move | core/add Move | ported |
+| MoveCommandDialog | pages/add/MoveCommandDialog | ported |
 | MovingPanel | pages/add/MovingPanel, MoveFollow | ported |
+| NameProjectDialog | pages/add/NameProjectDialog | ported |
 | NewProjectPage | pages/add/FullPageStage | ported |
 | PlanMap | pages/add/PlanMap | ported |
 | PlannedServiceDialog | pages/add/PlannedServiceDialog | ported |
@@ -428,6 +438,7 @@ the modules; everything else is in `app`.
 | NetworkingSettings | pages/servicesettings/NetworkingSettings | ported |
 | PublicAccess | pages/servicesettings/PublishHere, ServiceAddresses | ported |
 | RepositoryPicker | pages/servicesettings/RepositoryPicker, core/servicesettings Repositories | ported |
+| RequestSource | pages/servicesettings/RequestSource | ported |
 | ScaleSettings | pages/servicesettings/ScaleSettings, core/servicesettings Scale | ported |
 | ServiceDomain | core/servicesettings Domains | ported |
 | ServiceSettings | pages/servicesettings/ServiceSettings | ported |
@@ -457,15 +468,17 @@ the modules; everything else is in `app`.
 | Swift | Kotlin | State |
 | --- | --- | --- |
 | ActivityPane | pages/settings/activity/ActivityPane | differs: the filter is one flat menu |
+| AdministratorsPane | pages/settings/people/AdministratorsPane | ported |
 | AgentsPane | pages/settings/agents/AgentsPane | ported |
 | BackupCoverage | pages/settings/backups/CoverageDialog | ported |
 | BackupStorage | core/settings Storage, pages/settings/backups/StorageMark | ported |
 | FormParts | design FormParts, pages/settings/Parts, Proof | ported |
 | IdentityGate | pages/settings/Proof | ported |
 | InstallationBackupsPane | pages/settings/backups/InstallationBackupsPane, InstallationBackups | ported |
-| NamePictureDialog | pages/settings/NamePictureDialog | differs: a picture comes from the system's photo picker only, not from files |
 | NamedRow | pages/settings/NamedRow, Parts, frame/Pictures | ported |
+| NamePictureDialog | pages/settings/NamePictureDialog | differs: a picture comes from the system's photo picker only, not from files |
 | OwnBackupsDialog | pages/settings/backups/OwnBackupsDialog | ported |
+| PasskeyConfirmation | core/settings PasskeyConfirmation, pages/settings/Proof | ported |
 | PeoplePane | pages/settings/people/PeoplePane | ported |
 | Proof | pages/settings/Proof, core/settings Account | ported |
 | QRCode | core/settings QRCode | ported |
@@ -505,6 +518,15 @@ the modules; everything else is in `app`.
 | PublishDialog | pages/settings/domains/PublishDialog | ported |
 | Publishing | core/settings Publishing | ported |
 
+### Servera/Pages/Settings/Extensions
+
+| Swift | Kotlin | State |
+| --- | --- | --- |
+| ExtensionBlocks | pages/settings/extensions/ExtensionBlocks | ported |
+| ExtensionButtons | pages/settings/extensions/ExtensionButtons | ported |
+| ExtensionPage | pages/settings/extensions/ExtensionPage | ported |
+| ExtensionsPane | pages/settings/extensions/ExtensionsPane, Standing | ported |
+
 ### Servera/Pages/Settings/Notifications
 
 | Swift | Kotlin | State |
@@ -519,6 +541,7 @@ the modules; everything else is in `app`.
 
 | Swift | Kotlin | State |
 | --- | --- | --- |
+| AddAdministratorDialog | pages/settings/people/AdministratorsPane | ported |
 | InviteDialog | pages/settings/people/InviteDialog | ported |
 | PeopleRules | core/settings People | ported |
 | TemplatesDialog | pages/add/SavedTemplates | ported |
@@ -555,6 +578,7 @@ the modules; everything else is in `app`.
 | Swift | Kotlin | State |
 | --- | --- | --- |
 | ConnectAppDialog | pages/settings/you/ConnectAppDialog | ported |
+| EmailDialog | pages/settings/you/EmailDialog | ported |
 | PasskeyRows | pages/settings/you/PasskeyRows | ported |
 | PasswordDialog | pages/settings/you/PasswordDialog | ported |
 | SignedIn | core/settings Account | ported |

@@ -1,5 +1,6 @@
 package build.servera.core
 
+import build.servera.core.extensions.ExtUI
 import java.util.UUID
 
 // The places of Servera, the same in the dashboard and the apps (docs/design.md, "Three distances"): every
@@ -59,7 +60,7 @@ enum class ServicePlace(val raw: String) {
  * from there, one step further in.
  */
 enum class SettingsPane(val raw: String) {
-    You("you"), Notifications("notifications"), Backups("backups"), Domains("domains"), Sources("sources"), People("people"),
+    You("you"), Notifications("notifications"), Backups("backups"), Domains("domains"), Sources("sources"), Extensions("extensions"), People("people"),
     Updates("updates"), Agents("agents"), Administrators("administrators"), SignIn("sign-in"), Activity("activity");
 
     val label get() = when (this) {
@@ -132,6 +133,13 @@ data class Place(
     val server: UUID? = null,
     /** The pane of Settings: without one, its first, or on a phone the list of them. */
     val pane: SettingsPane? = null,
+    /** The extension that is open in its pane, and the pages of it on the way from its first one: the last is in view, and with none the first is. */
+    val extension: UUID? = null,
+    val extensionPages: List<String> = emptyList(),
+    /** The page was opened by its address, so nothing is before it yet. */
+    val extensionByAddress: Boolean = false,
+    /** The pages gone back from since then: two that lie under each other would lead back for ever. */
+    val extensionLeft: List<String> = emptyList(),
     val page: FullPage? = null,
     val project: UUID? = null,
     /** The environment in view; without one, the one a project opens with. */
@@ -168,6 +176,27 @@ data class Place(
 
     /** The service's place stays as it was, so that a page on its way out does not change under the eye. */
     fun leavingService() = copy(service = null, volume = null, deployment = null, section = null, open = null, terminal = false)
+    fun leavingExtension() = copy(extension = null, extensionPages = emptyList(), extensionByAddress = false, extensionLeft = emptyList())
+    /** One page of an extension less, or without another one the extension. */
+    fun closingExtension(): Place {
+        if (extensionPages.isEmpty()) return leavingExtension()
+        val further = extensionByAddress && extensionPages.size > 1
+        return copy(extensionPages = extensionPages.dropLast(1), extensionByAddress = further, extensionLeft = if (further) extensionLeft + extensionPages.last() else emptyList())
+    }
+    /** Another page of the extension. One that is already on the way is gone back to. */
+    fun turning(to: String): Place {
+        val at = extensionPages.indexOf(to)
+        val pages = if (to == ExtUI.FIRST) emptyList() else if (at < 0) extensionPages + to else extensionPages.take(at + 1)
+        val further = extensionByAddress && pages.isNotEmpty()
+        return copy(extensionPages = pages, extensionByAddress = further, extensionLeft = if (further) extensionLeft else emptyList())
+    }
+    /** The page in view says which one it lies under. Opened by its address it has nothing before it yet, so the way back would miss that one. */
+    fun lying(page: String, under: String?): Place = when {
+        !extensionByAddress || extensionPages != listOf(page) -> this
+        under == null || under == ExtUI.FIRST || under == page || under in extensionLeft -> copy(extensionByAddress = false, extensionLeft = emptyList())
+        else -> copy(extensionPages = listOf(under, page))
+    }
+
     fun leavingProject() = leavingService().copy(project = null, environment = null, projectPane = null)
 
     /**
@@ -179,6 +208,7 @@ data class Place(
         distance == 2 -> if (terminal) copy(terminal = false) else if (deployment != null) copy(deployment = null) else leavingService()
         project != null -> leavingProject()
         server != null -> copy(server = null, section = null)
+        home == HomePlace.Settings && extension != null -> closingExtension()
         pane?.parent != null -> copy(pane = pane.parent)
         else -> null
     }
@@ -231,12 +261,18 @@ data class Place(
                 }
                 "servers", "nodes" -> uuidOrNull(parts.getOrNull(1)).let { Place(home = HomePlace.Servers, server = it, section = if (it != null && url.fragment == MOVE_HOME) MOVE_HOME else null) }
                 "agents" -> Place(home = HomePlace.Settings, pane = SettingsPane.Agents)
+                "settings" if parts.getOrNull(1) == SettingsPane.Extensions.raw && uuidOrNull(parts.getOrNull(2)) != null -> ofExtension(uuidOrNull(parts[2])!!, parts.getOrNull(3).takeIf { parts.size == 4 })
                 "settings" -> Place(home = HomePlace.Settings, pane = (parts.getOrNull(1) ?: url.fragment)?.let(SettingsPane::of))
                 "new", "welcome" -> Place(page = FullPage.NewProject)
                 "import" -> Place(page = if (parts.getOrNull(1) == "railway") FullPage.ImportRailway else FullPage.ImportCompose(id("project")))
                 "approve" -> Place(page = FullPage.Question(uuidOrNull(parts.getOrNull(1)) ?: return null))
                 else -> null
             }
+        }
+
+        /** An extension's page, by its address. */
+        fun ofExtension(id: UUID, page: String? = null): Place = Place(home = HomePlace.Settings, pane = SettingsPane.Extensions, extension = id).let {
+            if (page == null || !ExtUI.isPage(page) || page == ExtUI.FIRST) it else it.copy(extensionPages = listOf(page), extensionByAddress = true)
         }
 
         fun of(d: Destination): Place = d.address?.let { of(it) } ?: Place(
@@ -251,12 +287,13 @@ data class Near(val id: UUID, val isVolume: Boolean)
 
 /** One page of a phone's stack above the first. */
 enum class Step {
-    Server, ParentPane, Pane, Project, ProjectPane, Near, Open, Deployment, Terminal;
+    Server, ParentPane, Pane, ExtensionHome, ExtensionPage, Project, ProjectPane, Near, Open, Deployment, Terminal;
 
     fun leave(place: Place): Place = when (this) {
         Server -> place.copy(server = null, section = null)
         Pane -> place.copy(pane = place.pane?.parent)
         ParentPane -> place.copy(pane = null)
+        ExtensionHome, ExtensionPage -> place.closingExtension()
         Project -> place.leavingProject()
         ProjectPane -> place.copy(projectPane = null, section = null)
         Near -> place.leavingService()
@@ -281,6 +318,7 @@ enum class Step {
             } else if (place.home == HomePlace.Settings && place.pane != null) {
                 if (place.pane.parent != null) add(ParentPane)
                 add(Pane)
+                if (place.pane == SettingsPane.Extensions && place.extension != null) { add(ExtensionHome); place.extensionPages.forEach { _ -> add(ExtensionPage) } }
             }
         }
     }

@@ -52,6 +52,7 @@ import build.servera.app.model.InstallationModel
 import build.servera.app.model.LocalHome
 import build.servera.app.model.Route
 import build.servera.app.model.Session
+import build.servera.app.pages.settings.extensions.StandingMark
 import build.servera.core.FullPage
 import build.servera.core.HomePlace
 import build.servera.core.Place
@@ -109,7 +110,10 @@ fun BarPath(place: Place, modifier: Modifier = Modifier) {
         })
         // Of the full pages only a new project asks for a workspace.
         if (place.page != null) { if (place.page == FullPage.NewProject) add(PathPart(Turn.Last) { WorkspaceMenu() }) }
-        else if (!wide && title != null) add(PathPart(Turn.Last) { PathLabel(title) })
+        else if (!wide && title != null) {
+            add(PathPart(Turn.Last) { PathLabel(title) })
+            if (place.home == HomePlace.Settings && place.extensionPages.isNotEmpty() && place.extension in route.unreviewed) add(PathPart(Turn.Never) { StandingMark(false, 18.dp, says = true, Modifier.padding(end = 8.dp)) })
+        }
         else if (place.project != null) {
             val project = home.model.open(place.project!!)
             val name = project.project?.name ?: home.model.project(project.id)?.name.orEmpty()
@@ -149,7 +153,7 @@ private fun titleOf(place: Place, route: Route, model: InstallationModel): Strin
             build.servera.app.pages.data.dataTitle(place.open!!, place.section, place.project?.let { model.open(it).item(place.service)?.service?.template }) else null
         place.distance == 1 -> if (place.projectPlace == ProjectPlace.Settings) place.projectPane?.label else null
         server != null -> route.names[server] ?: "Server"
-        else -> if (place.home == HomePlace.Settings) place.pane?.label else null
+        else -> if (place.home != HomePlace.Settings) null else place.extension?.let { route.names[it] ?: "Extension" } ?: place.pane?.label
     }
 }
 

@@ -171,7 +171,7 @@ class TimeTicks(from: Instant, until: Instant, most: Int) {
         /**
          * The times an axis of a width names and where the middle of each stands: under its moment, but never
          * over the end, nor further before the start than there is room. One that had to move and would now
-         * touch the next one is left out. Widths are in dp, `scale` is how much larger than usual the words are.
+         * touch the next one is left out, and over many weeks each that has no room. Widths are in dp, `scale` is how much larger than usual the words are.
          */
         fun marks(from: Instant, until: Instant, width: Float, room: Float = 0f, scale: Float = 1f, measure: (String) -> Float): List<Mark> {
             if (until <= from || width <= 0) return emptyList()
@@ -184,8 +184,11 @@ class TimeTicks(from: Instant, until: Instant, most: Int) {
                 val own = (from.secondsUntil(date) / from.secondsUntil(until)).toFloat() * width
                 Placed(name, half, own, maxOf(half - room, minOf(own, width - half)))
             }
-            return all.filterIndexed { i, it ->
-                it.x == it.own || listOf(i - 1, i + 1).mapNotNull(all::getOrNull).all { n -> abs(it.x - n.x) > it.half + n.half + 8 }
+            val apart = (ticks.step / from.secondsUntil(until)).toFloat() * width
+            val every = ceil(((all.maxOfOrNull { it.half } ?: 0f) * 2 + 8) / apart).toInt().coerceAtLeast(1)
+            val kept = all.filterIndexed { i, _ -> i % every == 0 }
+            return kept.filterIndexed { i, it ->
+                it.x == it.own || listOf(i - 1, i + 1).mapNotNull(kept::getOrNull).all { n -> abs(it.x - n.x) > it.half + n.half + 8 }
             }.map { Mark(it.name, it.x) }
         }
     }

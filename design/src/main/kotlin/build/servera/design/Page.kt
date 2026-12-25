@@ -61,13 +61,15 @@ fun Page(width: PageWidth = PageWidth.Column, scroll: ScrollState = rememberScro
     }
 }
 
-/** A step inside a page: its name, with the way back before it. On a phone the bar has both. */
+/** A step inside a page: its name, with the way back before it and a `mark` after it. On a phone the bar has them. */
 @Composable
-fun Closer(title: String, back: () -> Unit, content: @Composable () -> Unit) {
+fun Closer(title: String, back: () -> Unit, mark: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) {
         if (LocalWide.current) Row(Modifier.offset(x = (-12).dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
             IconButton(Icons.ChevronLeft, "Back", 20.dp, onClick = back)
-            Text(title, Step.Subtitle, Semibold, Inks.Fg, header = true)
+            // The mark is measured first: no name is long enough to push it out.
+            Text(title, Step.Subtitle, Semibold, Inks.Fg, modifier = Modifier.weight(1f, fill = false), header = true)
+            mark?.invoke()
         }
         content()
     }
@@ -75,17 +77,18 @@ fun Closer(title: String, back: () -> Unit, content: @Composable () -> Unit) {
 
 /**
  * Settings, at any distance: the words of its panes on the left, the chosen one beside them. A phone has no
- * room for both: its list of words is a page of its own, and each pane one after it.
+ * room for both: its list of words is a page of its own, and each pane one after it. Something else to be
+ * `showing` in the same pane is read from its top.
  */
 @Composable
-fun <T : Any> SettingsFrame(items: List<Pair<T, String>>, selection: T?, onSelect: (T) -> Unit, content: @Composable (T) -> Unit) {
+fun <T : Any> SettingsFrame(items: List<Pair<T, String>>, selection: T?, onSelect: (T) -> Unit, showing: Any? = null, content: @Composable (T) -> Unit) {
     val wide = LocalWide.current
     when {
         // The one pane there is needs no word.
         wide && items.size == 1 -> Page { content(items[0].first) }
         wide -> {
             val current = selection ?: items.firstOrNull()?.first
-            Page(PageWidth.Frame) {
+            Page(PageWidth.Frame, key(showing) { rememberScrollState() }) {
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(if (LocalTight.current) 40.dp else 56.dp)) {
                     Column(Modifier.width(176.dp), Arrangement.spacedBy(2.dp)) {
                         for ((id, label) in items) {

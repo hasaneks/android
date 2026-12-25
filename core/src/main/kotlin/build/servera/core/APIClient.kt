@@ -200,7 +200,8 @@ class APIClient(val server: String, val token: String?, private val http: OkHttp
 
     private suspend fun answer(request: Request): Answer = coroutineScope {
         // A question is answered at once; the system waits a minute before it calls that a silence.
-        val late = if (request.method == "GET") launch { delay(10_000); Silence.heard(server) } else null
+        // One that says how long it may be held is not.
+        val late = if (request.method == "GET" && request.url.queryParameter("wait") == null) launch { delay(10_000); Silence.heard(server) } else null
         try {
             val answer = try {
                 http.newCall(request).await()
