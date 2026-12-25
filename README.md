@@ -49,8 +49,9 @@ Android Studio, or a JDK 17 or newer with the Android SDK (platform 37):
 - `scripts/look.sh` puts the app on an emulator and takes pictures of places in the demo.
 
 `shared/` holds what every Servera app has in common; `scripts/sync.py` copies it from the other repositories, so
-do not edit it by hand. The app does not read it yet: it has its own copies, in `core/src/main/resources` and in
-`design`, which `scripts/sync-design.py` writes.
+do not edit it by hand. The app reads the words and the demo from there. The tokens it has as Kotlin, which
+`scripts/sync-design.py` writes, and a test fails when they are not those of `shared/design-tokens.json`: run both
+scripts then.
 
 ## Licence
 

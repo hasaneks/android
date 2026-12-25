@@ -4,7 +4,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 // How Servera says things, the same in the dashboard, the apps, the command line and the server's own
-// sentences: words.json is a copy of the server's internal/words/words.json, and a test fails when what is
+// sentences: shared/words.json is a copy of the server's internal/words/words.json, and a test fails when what is
 // written here differs from it.
 
 /** How something is, in a colour. */

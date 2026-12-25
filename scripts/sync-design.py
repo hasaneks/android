@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes the design tokens and the icons from the iPhone app's generated files, and copies its marks and data.
+"""Makes the design tokens and the icons from the iPhone app's generated files, and copies its marks.
 
     scripts/sync-design.py ../ios
 
@@ -139,9 +139,8 @@ def assets(ios: Path) -> None:
             tinted.append(name)
     (out / "tinted.txt").write_text("\n".join(tinted) + "\n")
     print(len(list(out.glob("*.svg"))), "marks,", len(tinted), "in the colour of the text")
-    resources = HERE / "core/src/main/resources"
-    for source in ("Servera/Demo/demo.json", "Shared/words.json", "Servera/Model/Folder/leave.json"):
-        shutil.copy(ios / source, resources / Path(source).name)
+    # The words and the demo are read from shared/, which scripts/sync.py fills.
+    shutil.copy(ios / "Servera/Model/Folder/leave.json", HERE / "core/src/main/resources/leave.json")
 
 
 if __name__ == "__main__":

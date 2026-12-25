@@ -12,6 +12,11 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true }
+    testOptions.unitTests.all {
+        val tokens = rootDir.resolve("shared/design-tokens.json")
+        it.inputs.file(tokens).withPathSensitivity(PathSensitivity.NONE)
+        it.systemProperty("tokens", tokens.path)
+    }
 }
 
 dependencies {
@@ -23,4 +28,5 @@ dependencies {
     api(libs.androidx.core)
     implementation(libs.activity.compose)
     implementation(libs.androidsvg)
+    testImplementation(libs.junit)
 }

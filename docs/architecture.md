@@ -69,5 +69,5 @@ Comments say why, in plain English and whole sentences, as the iOS sources do. N
 
 - `scripts/check.sh` compiles the app and prints only errors; `scripts/check.sh :core:test` runs the rules' tests.
 - `scripts/look.sh <folder> name=/address …` puts the app on an emulator and takes pictures of places in the demo.
-- The demo (`Demo.kt`, `demo.json`) answers every reading a page makes and refuses changes with 403; a question it has no
+- The demo (`Demo.kt`, `shared/demo.json`) answers every reading a page makes and refuses changes with 403; a question it has no
   recorded answer for lands in `DemoAnswers.missing`. Changes are tested against a `MockWebServer`.
