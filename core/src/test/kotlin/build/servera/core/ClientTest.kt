@@ -164,4 +164,12 @@ class ClientTest {
             withTimeout(5000) { demo.events(key).first() }
         Unit
     }
+
+    /** A page is asked for with GET, which one that only takes a POST answers with 405. */
+    @Test fun knowsWhatThereIs() = MockWebServer().use { server ->
+        server.start()
+        for (code in listOf(200, 405, 404, 403, 502)) server.enqueue(MockResponse.Builder().code(code).body("{}").build())
+        val client = APIClient(server.url("/").toString(), "t")
+        assertEquals(listOf(true, true, false, null, null), runBlocking { List(5) { client.knows("/import/dokploy") } })
+    }
 }

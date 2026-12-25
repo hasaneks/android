@@ -71,6 +71,7 @@ import build.servera.design.Text
 import build.servera.design.largeType
 import build.servera.design.stillMotion
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /** The header, and twelve rows. */
 val ADD_HEIGHT = 600.dp
@@ -110,7 +111,7 @@ private fun AddQuestions(add: AddModel, leave: () -> Unit, modifier: Modifier) {
     val wide = LocalWide.current
     val still = stillMotion
     LaunchedEffect(add, add.workspace?.id, add.admin) { add.run() }
-    LaunchedEffect(add) { add.home.model.askFolders() }
+    LaunchedEffect(add) { launch { add.home.model.askFolders() }; if (add.admin) launch { add.home.model.askDokploy() } }
     LaunchedEffect(view.items.firstOrNull()?.id) { add.answerEarly() }
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(add, owner) { owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { add.returned() } }

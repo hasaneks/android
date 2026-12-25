@@ -153,6 +153,9 @@ class APIClient(val server: String, val token: String?, private val http: OkHttp
     /** The answer as it came, for a page that reads it itself. */
     suspend fun raw(path: String, query: Map<String, String> = emptyMap()): Answer = ask("GET", path, query)
 
+    /** Whether the installation has this page, whoever asks: null when nothing says so. Asked with GET, also of one that only takes a POST. */
+    suspend fun knows(path: String): Boolean? = try { raw(path); true } catch (e: APIError) { when (e.status) { 405 -> true; 404 -> false; else -> null } } catch (_: IOException) { null }
+
     fun <T> decode(serializer: KSerializer<T>, answer: Answer): T {
         val text = answer.text.ifBlank { "{}" }
         try {

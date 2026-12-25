@@ -208,7 +208,7 @@ class AddFindTest {
             "wordpress" to "wordpress", "Word Press" to "wordpress", "uptime kuma" to "uptime-kuma", "slack" to "mattermost", "sentry" to "glitchtip", "password manager" to "vaultwarden",
             "workflow automation" to "n8n", "worpress" to "wordpress", "postgres" to "postgres 18", "postgres 16" to "postgres 16", "postgres:16" to "postgres 16", "pg" to "postgres 18",
             "mongo" to "mongo", "redis" to "valkey 9", "mysql 8.4" to "mysql 8.4", "s3" to "the choice bucket", "docker compose" to "the choice compose", "github" to "the choice git",
-            "cron" to "the choice cron", "railway" to "the choice railway", "python function" to "python function", "golang" to "go function", "shop" to "acme/shop", "acme/sh" to "acme/shop",
+            "cron" to "the choice cron", "railway" to "the choice railway", "dokploy" to "the choice dokploy", "dokp" to "the choice dokploy", "python function" to "python function", "golang" to "go function", "shop" to "acme/shop", "acme/sh" to "acme/shop",
             "collector" to "https://gitlab.com/platform/collector.git", "acme/shop" to "acme/shop", "https://github.com/acme/shop" to "acme/shop", "nginx" to "nginx", "nginx:1.27" to "nginx:1.27",
             "ghcr.io/acme/web" to "ghcr.io/acme/web", "an app where my team votes on lunch" to "prompt", "frobnicator" to "frobnicator", "Frobnicator" to "frobnicator",
             "home-assistant" to "home-assistant", "my-tool" to "my-tool", "postgres-exporter" to "postgres-exporter", "password-manager" to "vaultwarden", "node.js" to "node function",
