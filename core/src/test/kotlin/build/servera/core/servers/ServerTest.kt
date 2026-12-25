@@ -36,6 +36,15 @@ class ServerTest {
         assertEquals("server-4", ServerNode.nextName(listOf("a", "server-3")))
     }
 
+    /** An installation of before knows no `address`: it is sent only where there is one. */
+    @Test fun sendsAnAddressOnlyWhereItAsks() = MockWebServer().use { server ->
+        server.start()
+        repeat(2) { server.enqueue(MockResponse.Builder().body("""{"joinCommand":"curl","node":{"id":"$a","name":"x"}}""").build()) }
+        val calls = ServerCalls(APIClient(server.url("/").toString(), "t"))
+        runBlocking { calls.add("x", false); calls.add("x", false, "203.0.113.10") }
+        assertEquals(listOf("""{"name":"x","noPublicAddress":false}""", """{"name":"x","noPublicAddress":false,"address":"203.0.113.10"}"""), List(2) { server.takeRequest().body?.utf8() })
+    }
+
     @Test fun standsAsItIs() {
         assertNull(node().standing(ServersTold(), now).word)
         assertEquals("Takes no new services", node().copy(schedulable = false).standing(ServersTold(), now).word)

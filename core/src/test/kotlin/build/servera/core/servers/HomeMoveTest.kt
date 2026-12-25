@@ -104,6 +104,13 @@ class HomeMoveTest {
         assertEquals(listOf(false, false, false), doors.map { DialsOut.fromComputer(it, computer.copy(meshEndpoint = "203.0.113.20:51820")) })
     }
 
+    @Test fun asksForAnAddressWhereNothingFindsServera() {
+        assertEquals(listOf(true, false, false, false, false), listOf("203.0.113.10", "203.0.113", "example.com", "203.0.113.10:22", "").map(DialsOut::isAddress))
+        // One of before nothing could join, and says so. It is not known yet: nothing is refused.
+        assertTrue("Cloudflare Tunnel" in DialsOut.alone("cloudflare", false)!! && "private" in DialsOut.alone("none", false)!!)
+        assertNull(DialsOut.alone("address", false) ?: DialsOut.alone("cloudflare", true) ?: DialsOut.alone("none", null))
+    }
+
     @Test fun anAddressAsksWhetherServeraMoves() {
         val place = Place.of("/servers/$big#${Place.MOVE_HOME}")!!
         assertTrue(place.server == big && place.section == Place.MOVE_HOME)

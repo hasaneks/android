@@ -59,7 +59,7 @@ import build.servera.design.breaking
 import kotlinx.coroutines.delay
 
 /** What a server's menu, or a problem on its page, opens. */
-enum class ServerQuestion { Details, Move, Home, Remove, Command, Add }
+enum class ServerQuestion { Details, Move, Home, Remove, Command }
 
 /** What can be done with a server, behind ⋯. */
 @Composable
@@ -74,7 +74,7 @@ fun ServerMenuItems(
     /** There is a newer Servera for it. */
     behind: Boolean, ask: (ServerQuestion) -> Unit,
     /** Offered where there is no list to add one to. */
-    add: Boolean, free: () -> Unit, take: (Boolean) -> Unit,
+    add: (() -> Unit)?, free: () -> Unit, take: (Boolean) -> Unit,
 ) {
     val route = LocalHome.current.route
     @Composable fun command() = MenuItem("New Join Command…") { ask(ServerQuestion.Command) }
@@ -92,7 +92,7 @@ fun ServerMenuItems(
             if (!node.leads) command()
         }
     } else if (!node.leads) MenuSection(first = true) { command() }
-    if (add) MenuSection { MenuItem("Add Server…") { ask(ServerQuestion.Add) } }
+    if (add != null) MenuSection { MenuItem("Add Server…", onClick = add) }
     if (!node.leads) MenuSection { MenuItem("Remove…", danger = true) { ask(ServerQuestion.Remove) } }
 }
 
@@ -261,9 +261,11 @@ fun ServerJoinFrame(
 /** One command to copy, and what it needs; whoever shows it sees the machine arrive. */
 @Composable
 fun ServerCommand(join: ServerJoin) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val door = LocalHome.current.session.door
     CodeBlock(join.joinCommand, "As root, on Ubuntu 24.04 or 26.04", secret = true)
     Text(
         (if (join.node.isPublic == false) "Its router needs nothing opened. What runs on it runs while it is on."
+        else if (DialsOut.from(door)) "Its firewall has to let in UDP 51820, and TCP 80 and 443."
         else "UDP 51820 has to be open to your other servers, and TCP 80 and 443 to the internet.") + " The command is shown only now.",
         Step.Caption, ink = Inks.FgMuted,
     )

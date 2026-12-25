@@ -80,7 +80,7 @@ fun ServersPage() {
         val told = servers.told(home.model.needs)
         when (list.size) {
             0 -> Page { EmptyState("No servers yet", "Your projects run on them.", action = { Button("Add Server", Kind.Primary) { adding = true } }) }
-            1 -> key(list[0].id) { ServerView(list[0], servers, told) }
+            1 -> key(list[0].id) { ServerView(list[0], servers, told, add = { adding = true }) }
             else -> Fleet(list.inOrder(told), told) { adding = true }
         }
     }
