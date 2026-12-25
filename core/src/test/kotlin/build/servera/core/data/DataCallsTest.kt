@@ -10,12 +10,14 @@ import mockwebserver3.RecordedRequest
 import mockwebserver3.SocketEffect
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import java.util.UUID
+import java.util.concurrent.TimeUnit
 
 /** Every question and every write of the data desk, as it goes over the wire. */
 class DataCallsTest {
@@ -99,6 +101,7 @@ class DataCallsTest {
         repeat(2) { answer("""{"applied":3}""") }
         for (n in 1..2) {
             try { calls.apply("public.orders", held.edit { add(mapOf("n" to "$n")) }); fail() } catch (_: java.io.IOException) {}
+            assertNotNull(server.takeRequest(5, TimeUnit.SECONDS)) // counted only after the connection is closed
             assertEquals(1 + n, server.requestCount)
         }
     }
