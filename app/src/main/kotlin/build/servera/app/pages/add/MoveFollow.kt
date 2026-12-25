@@ -53,6 +53,7 @@ class MoveFollow private constructor(val project: ProjectModel) {
         set(value) { asked = value?.let { it to project.environmentID } }
 
     private val calls get() = MoveCalls(project.client, project.id, project.query)
+    private fun calls(environment: UUID) = MoveCalls(project.client, project.id, mapOf("environment" to "$environment"))
 
     suspend fun run(live: LiveChanges) {
         while (true) {
@@ -69,7 +70,7 @@ class MoveFollow private constructor(val project: ProjectModel) {
     }
 
     /** Each change answers with the whole move. */
-    private suspend fun change(work: suspend MoveCalls.() -> Migration) {
+    private suspend fun change(calls: MoveCalls = this.calls, work: suspend MoveCalls.() -> Migration) {
         val answer = calls.work()
         turn++
         take(answer)
@@ -99,17 +100,20 @@ class MoveFollow private constructor(val project: ProjectModel) {
         // Another environment may be in view by the time it is made.
         val id = env.environmentId
         commands = commands.asked(env)
-        try { commands = commands.made(id, command(MoveCalls(project.client, project.id, mapOf("environment" to "$id")), null))
+        try { commands = commands.made(id, command(calls(id), null))
         } catch (e: CancellationException) { throw e } catch (e: Exception) { commands = commands.failed(id, e.words) }
     }
     /** Ends a switch from Dokploy that waits or copies; it then puts back what it did. */
-    suspend fun cancelSwitch(co: MoveEnvironment.Cutover) {
+    suspend fun cancelSwitch(env: MoveEnvironment) {
+        // Another environment may be in view by the time it is read.
+        val id = env.environmentId
+        val began = env.cutover?.startedAt
         // One that has finished meanwhile would be moved back by the same request, and that is asked first.
         read()
-        val now = migration?.environments?.firstOrNull { it.environmentId == project.environmentID }?.cutover
-        if (now?.state != "running" || now.startedAt != co.startedAt) return
-        change { moveBack(null) }
-        cancelled = co.startedAt
+        val now = migration?.environments?.firstOrNull { it.environmentId == id }?.cutover
+        if (now?.state != "running" || now.startedAt != began) return
+        change(calls(id)) { moveBack(null) }
+        cancelled = began
     }
     suspend fun moveBack(token: String?) = change { moveBack(token) }
     suspend fun finish() = change { finish() }

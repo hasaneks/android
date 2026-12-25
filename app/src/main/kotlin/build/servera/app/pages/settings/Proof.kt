@@ -64,8 +64,13 @@ class Proof(home: InstallationHome) {
 
     private suspend fun question(password: String?) {
         if (left) throw CancellationException("left")
-        val asked = Ask(password).also { ask = it }
-        try { asked.answer.await()?.let { throw it } } finally { if (ask === asked) ask = null }
+        // One answer counts for all that wait for it.
+        val asked = ask?.takeIf { !it.answer.isCompleted } ?: Ask(password).also { ask = it }
+        try { asked.answer.await()?.let { throw it } } finally {
+            if (ask === asked) ask = null
+            // Nobody else goes on waiting for a question that is gone. It does nothing once there is an answer.
+            asked.answer.complete(CancellationException("left"))
+        }
     }
     internal fun leave() { left = true; ask?.answer?.complete(CancellationException("left")) }
 

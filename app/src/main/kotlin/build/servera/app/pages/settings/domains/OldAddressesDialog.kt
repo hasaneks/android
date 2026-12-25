@@ -105,13 +105,15 @@ private fun Confirmed(
     var identity by remember { mutableStateOf(Identity()) }
     var typed by remember { mutableStateOf("") }
     var failure by remember { mutableStateOf<String?>(null) }
+    var sure by remember { mutableStateOf(false) }
     DialogFrame(title, text, actions = listOf(
         { DialogButton("Back", onClick = back) },
         {
             WorkButton(action, if (follow == null) Kind.Primary else Kind.Danger) {
                 failure = null
-                // Following takes this dialog away, and nothing could be asked then.
-                if (follow != null && identity.password.isEmpty()) proof.first()
+                // Following takes this dialog away, and nothing could be asked then. An app that is there already stays.
+                val leaves = follow != null && name != domains.panel && hostOf(home.installation.server) == name
+                if (leaves && !sure && identity.password.isEmpty()) { proof.first(); sure = true }
                 try { follow?.invoke() } catch (e: CancellationException) { throw e } catch (e: Exception) {
                     failure = "This $device does not reach ${domains.panel} yet: ${e.said} Try again once it does, or it would lose this Servera."
                     return@WorkButton
@@ -119,7 +121,7 @@ private fun Confirmed(
                 val d = try {
                     if (follow == null) proof.run { home.client.moveBack(identity, name) }
                     // Having followed, the app shows the installation anew and this page's work ends: not this request.
-                    else app.scope.async { runCatching { home.client.retireAddresses(identity, name) } }.await().getOrThrow()
+                    else proof.run { app.scope.async { runCatching { home.client.retireAddresses(identity, name) } }.await().getOrThrow() }
                 } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = e.said; return@WorkButton }
                 dismiss()
                 changed(d)

@@ -97,6 +97,8 @@ private val FOOT = 60.dp
 fun InstallationFrame(home: InstallationHome) {
     val app = LocalApp.current
     LaunchedEffect(home) { home.session.load() }
+    WhileSeen(home) { home.session.loadAgain() }
+    LaunchedEffect(home, home.live.connected) { if (home.live.connected) home.session.loadAgain(60) }
     // Started without a network: the installation answers now, so it can say who this is.
     LaunchedEffect(home.live.connected, home.model.answeredAt) { if (home.session.user == null && home.session.failure != null) home.session.load() }
     WhileSeen(home) { home.live.run() }

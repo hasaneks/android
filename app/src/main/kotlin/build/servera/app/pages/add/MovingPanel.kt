@@ -414,7 +414,7 @@ private fun ActingSwitch(m: Moving, co: MoveEnvironment.Cutover) = Column {
     if (MoveRights(LocalHome.current.session).switches && !back && co.steps.any { it.id == "command" } && co.steps.any { it.id == "copy" && it.state != "done" }) Actions {
         if (co.steps.any { it.id == "command" && it.state == "running" })
             Button(if (m.follow.commands.makesNew(move.env)) "New Command…" else "Show the Command…", Kind.Primary, Scale.Small) { m.follow.asking = MoveFollow.Question.Command }
-        WorkButton("Cancel", Kind.Secondary, Scale.Small, goesOn = co.startedAt != null && m.follow.cancelled == co.startedAt) { m.follow.cancelSwitch(co) }
+        WorkButton("Cancel", Kind.Secondary, Scale.Small, goesOn = co.startedAt != null && m.follow.cancelled == co.startedAt) { m.follow.cancelSwitch(move.env) }
     }
 }
 
