@@ -222,7 +222,7 @@ private class Draft(val settings: ServiceSettings) {
     fun step(to: Int) {
         type(to.toString())
         pause?.cancel()
-        pause = settings.home.scope.launch { delay(700); commit() }
+        pause = settings.home.saving.launch { delay(700); commit() }
     }
 
     fun commit() {
@@ -242,7 +242,7 @@ private class Draft(val settings: ServiceSettings) {
             return
         }
         saving = next
-        home.scope.launch {
+        home.saving.launch {
             try {
                 save(next)
                 // Unless something else was typed in the meantime.
@@ -415,7 +415,7 @@ fun SwitchControlRow(title: String, on: Boolean, hint: String? = null, waiting: 
     SettingRow(title, hint = hint, waiting = waiting, problem = problem, note = note, tone = tone, value = if (settings.canEdit) null else if (now) "On" else "Off", modifier = modifier, control = if (!settings.canEdit) null else { {
         Switch(now, title, enabled = next == null) { to ->
             next = to
-            settings.home.scope.launch {
+            settings.home.saving.launch {
                 try { save(to); problem = null } catch (e: CancellationException) { throw e } catch (e: Exception) { problem = e.said } finally { next = null }
             }
         }
@@ -462,7 +462,7 @@ fun SavedChoiceRow(path: String, value: String, options: List<SettingChoice>, ti
     val settings = LocalSettings.current
     var problem by remember { mutableStateOf<String?>(null) }
     ChoiceRow(title ?: ChangeWords.label(path), value, options, waiting = settings.waiting(path), problem = problem, modifier = Modifier.anchored(path)) { next ->
-        settings.home.scope.launch {
+        settings.home.saving.launch {
             try { settings.save(path, JSONValue.text(next)); problem = null } catch (e: CancellationException) { throw e } catch (e: Exception) { problem = e.said }
         }
     }

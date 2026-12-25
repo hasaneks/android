@@ -327,7 +327,7 @@ fun TypedField(
                     else if (typed.focused) {
                         typed.focused = false
                         // By then it is known whether the keyboard only moved within what is typed.
-                        home.scope.launch { delay(30); if (!typed.focused) typed.onBlur() }
+                        home.saving.launch { delay(30); if (!typed.focused) typed.onBlur() }
                     }
                 }.onPreviewKeyEvent { event ->
                     val press = when (event.key) {

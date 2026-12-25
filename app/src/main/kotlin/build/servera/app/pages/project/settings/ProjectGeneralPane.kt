@@ -156,7 +156,7 @@ private fun NameRow(project: ProjectModel, name: String) {
         if (wanted == project.project?.name) { draft = null; return }
         if (wanted.isEmpty()) { problem = "It needs a name."; return }
         saving = true
-        home.scope.launch {
+        home.saving.launch {
             try {
                 Saving.hold { project.client.send("PATCH", "/projects/${project.id}", body = mapOf("name" to wanted)) }
                 coroutineScope { launch { project.load() }; launch { home.model.load() } }

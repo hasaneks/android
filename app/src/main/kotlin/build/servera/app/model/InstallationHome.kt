@@ -21,6 +21,8 @@ import kotlinx.coroutines.launch
 class InstallationHome(val installation: Installation, app: AppModel) {
     /** What was begun here ends with it, not with the page it was begun on. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    /** What changes something is begun here: it goes on when another installation shows, until this one is forgotten or paired again. */
+    val saving = app.saving(installation.id)
     val client = installation.client()
     val route = Route()
     val session = Session(installation, client)

@@ -22,6 +22,7 @@ import build.servera.core.uuidOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
@@ -69,6 +70,10 @@ class AppModel {
         currentID = uuidOrNull(Store.settings.getString("current", null))?.takeIf { id -> installations.any { it.id == id } } ?: installations.firstOrNull()?.id
     }
 
+    /** Work that changes something, by installation: it goes on while another one shows. */
+    private val saving = HashMap<UUID, CoroutineScope>()
+    fun saving(on: UUID): CoroutineScope = saving.getOrPut(on) { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
+
     fun home(of: Installation): InstallationHome {
         home?.takeIf { it.installation.id == of.id && it.installation.server == of.server }?.let { return it }
         home?.close()
@@ -94,7 +99,8 @@ class AppModel {
             val installation = connected.installation
             withContext(Dispatchers.IO) { Vault.saveToken(connected.token, installation.id) }
             installations = installations.filter { it.id != installation.id } + installation
-            // Its pages were made with the token from before.
+            // Its pages, and what they still save, have the token from before.
+            saving.remove(installation.id)?.cancel()
             home?.takeIf { it.installation.id == installation.id }?.let { it.close(); home = null }
             save()
             select(installation.id)
@@ -112,16 +118,17 @@ class AppModel {
         changed()
     }
 
-    /** Unpairs from an installation: its device token is revoked there, then forgotten here. */
-    suspend fun unpair(installation: Installation) {
+    /** Unpairs from an installation: its device token is revoked there, then forgotten here, whoever stopped waiting. */
+    suspend fun unpair(installation: Installation) = scope.launch {
         if (!installation.isDemo) attempt { installation.client().delete("/account/devices/${installation.deviceID}") }
         forget(installation.id)
-    }
+    }.join()
 
     /** Forgets an installation whose token stopped working (unpaired from its dashboard). */
     fun forget(id: UUID) {
         val gone = installations.firstOrNull { it.id == id } ?: return
         scope.launch { leaving(gone) }
+        saving.remove(id)?.cancel()
         Vault.deleteToken(id)
         // What was kept of it goes too: the statements someone ran may hold what nobody else should read.
         Store.settings.edit { for (key in Store.settings.all.keys) if (id.toString() in key) remove(key) }

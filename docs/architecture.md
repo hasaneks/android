@@ -30,7 +30,8 @@ State holders are plain classes with Compose's snapshot state (`var x by mutable
 - `route: Route` – `go { it.copy(…) }`, `settle { }`, `openProject/openService/openVolume/openDeployment/openSettings/openServer/
   openLogs/openTerminal`, `farther()`, `show(FullPage)`, `add(start)`, `asking`, `dialog`, `names[id] = "…"`, `escape`, `work(name) { }`.
 - `toasts` – `show(text, tone, action, perform)`, `fail(error)`.
-- `scope` – work that must go on when its page is gone. `keep(name) { }` – a thing kept for the visit.
+- `scope` – work that must go on when its page is gone; it ends when another installation shows. `saving` – work that changes
+  something: it goes on then too, until the installation is forgotten or paired again. Buttons work in it (`LocalWork`). `keep(name) { }` – a thing kept for the visit.
 
 `ProjectModel` has `project, environments, environment, services, connections, query (the environment, for calls), load(),
 item(id), show(started, service), changed, undeployed, edited, moving…` and `keep(name) { }`.

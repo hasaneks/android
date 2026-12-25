@@ -248,7 +248,7 @@ class VariableStore(
     /** Goes on when the page is left meanwhile. */
     private suspend fun inTurn(names: Set<String>, send: suspend () -> Unit) {
         val before = names.mapNotNull(turns::get)
-        val mine = home.scope.async { Saving.hold { before.joinAll(); send() } }
+        val mine = home.saving.async { Saving.hold { before.joinAll(); send() } }
         for (name in names) turns[name] = mine
         mine.await()
     }
@@ -441,7 +441,7 @@ class VariableStore(
     }
 
     private fun save(key: String, value: String) {
-        home.scope.launch {
+        home.saving.launch {
             try { set(key, value) } catch (e: CancellationException) { throw e } catch (e: Exception) {
                 notSaved("$key was not saved", e.said, there = { open(key, draft = value, error = e.said) }, again = { save(key, value) })
             }
@@ -449,7 +449,7 @@ class VariableStore(
     }
 
     private fun renameTyped(key: String, name: String) {
-        home.scope.launch {
+        home.saving.launch {
             try { rename(key, name) } catch (e: CancellationException) { throw e } catch (e: Exception) {
                 notSaved("$key was not renamed", e.said, there = { open(key, OpenCell.Part.Name, name, e.said) }, again = { renameTyped(key, name) })
             }
@@ -567,7 +567,7 @@ class VariableStore(
     }
 
     private fun send(name: String, value: String) {
-        home.scope.launch {
+        home.saving.launch {
             try { addNow(name, value) } catch (e: CancellationException) { throw e } catch (e: Exception) {
                 notSaved("$name was not saved", e.said, there = { add(name, value, e.said) }, again = { send(name, value) })
             }
