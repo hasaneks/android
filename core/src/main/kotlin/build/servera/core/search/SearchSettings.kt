@@ -198,7 +198,7 @@ object SearchSettings {
         ServiceEntry("scale", "CPU limit", "vcpu cores processor resource limits scale", row = "deploy.resources.cpus", fits = ::running),
         ServiceEntry("scale", "Volume", "disk persistent storage data mount attach", row = "volume", fits = ::running),
         ServiceEntry("database", "Password", "reset password rotate credentials", row = "password", fits = ::database),
-        ServiceEntry("database", "Version", "upgrade major version", row = "version", fits = engine("postgres", "redis", "valkey", "mysql", "mariadb")),
+        ServiceEntry("database", "Version", "upgrade major version", row = "version", fits = engine("postgres", "redis", "valkey", "mysql", "mariadb", "mongo")),
         ServiceEntry("database", "Standby", "high availability ha replica failover takeover", row = "standby", fits = { it.kind == "database" && it.template == "postgres" }),
         ServiceEntry("database", "Connection pooling", "pgbouncer pooler pool max connections", row = "pooling", fits = engine("postgres")),
         ServiceEntry("database", "Extensions", "pgvector vector postgis timescaledb pg_cron", row = "extensions", fits = engine("postgres")),

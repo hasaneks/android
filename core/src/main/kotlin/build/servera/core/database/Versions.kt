@@ -35,7 +35,7 @@ data class SupportWindow(val cycle: String = "", val state: String = "unknown", 
     }
 }
 
-/** What a running database says it is (GET /services/{id}/database/version): one of four shapes, told apart by their fields. */
+/** What a running database says it is (GET /services/{id}/database/version): one of five shapes, told apart by their fields. */
 @Serializable(DatabaseVersionSerializer::class)
 sealed interface DatabaseVersion {
     /** "PostgreSQL 17.12", "Valkey 9.0.1" */
@@ -83,6 +83,27 @@ data class MySQLVersion(
 }
 
 @Serializable
+data class MongoVersion(
+    val version: String = "", override val image: String? = null,
+    /** The release whose format the data is in: older than the server's until its upgrade is finished. */
+    val compatibility: String = "",
+    val upgrades: List<String> = emptyList(), override val support: SupportWindow? = null,
+) : DatabaseVersion {
+    override val name: String get() = "MongoDB $version"
+    /** "9.0" while the data of a MongoDB 9.0.9 is still in an older format: the upgrade to finish. */
+    val unfinished: String? get() = version.split(".").take(2).joinToString(".").takeIf { it != compatibility }
+}
+
+/** An upgrade on the data as it is: what it can go to, and what the deploy does after the backup. */
+class InPlaceUpgrade private constructor(val product: String, val upgrades: List<String>, private val does: (to: String) -> List<String>) {
+    constructor(v: MySQLVersion) : this(v.product, v.upgrades, { listOf("It restarts on ${v.product} $it and converts its data.", "The only way back is that backup, in a new database.") })
+    constructor(v: MongoVersion) : this("MongoDB", v.upgrades, { listOf("It restarts on MongoDB $it, with its data as it is.", "You can go back to ${v.compatibility} until you finish the upgrade.") })
+
+    fun steps(to: String): List<String> = listOf("Nothing changes until you deploy it.", "Then it is backed up first.") + does(to)
+}
+
+/** A MongoDB of a server from before its versions, which says less and offers nothing. */
+@Serializable
 data class OtherVersion(val version: String = "", override val image: String? = null, override val support: SupportWindow? = null) : DatabaseVersion {
     override val name: String get() = "MongoDB $version"
 }
@@ -92,6 +113,7 @@ internal object DatabaseVersionSerializer : JsonContentPolymorphicSerializer<Dat
         when {
             "targets" in it -> PostgresVersion.serializer()
             "flavor" in it -> MySQLVersion.serializer()
+            "compatibility" in it -> MongoVersion.serializer()
             "modules" in it -> RedisVersion.serializer()
             else -> OtherVersion.serializer()
         }
