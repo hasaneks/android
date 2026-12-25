@@ -284,7 +284,7 @@ class BackupKeeper(subject: BackupSubject, private val home: InstallationHome) {
         if (doing != null) return
         val before = recovery?.restore?.startedAt
         bringing = Bringing(RecoveryState.Restore(kind, to, Instant.now()), before)
-        home.scope.launch {
+        home.saving.launch {
             try {
                 // An installation that says what each engine can do also says what it restores.
                 val ended = Restoring.follow({ begin().over(kind) }, ::last, before, tells = subject.service.database?.restore != null || project.losses.looks)

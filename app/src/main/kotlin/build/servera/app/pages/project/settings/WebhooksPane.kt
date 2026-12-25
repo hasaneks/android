@@ -156,11 +156,11 @@ private fun WebhookRow(project: ProjectModel, webhook: Webhook, gets: String, ad
         }
         RowMenu("More for ${webhook.title}") {
             MenuFacts(listOf(webhook.url, webhook.lastDeliveryAt?.let { "Last sent ${Format.ago(it)}" } ?: "Nothing sent yet"))
-            if (home.session.deploys(project)) MenuItem("Send a Test", enabled = !testing) { home.scope.launch { test() } }
+            if (home.session.deploys(project)) MenuItem("Send a Test", enabled = !testing) { home.saving.launch { test() } }
             MenuItem("Deliveries", onClick = look)
             if (admin) {
                 MenuItem("Edit…", onClick = edit)
-                MenuItem(if (enabled) "Pause" else "Resume") { home.scope.launch { pause() } }
+                MenuItem(if (enabled) "Pause" else "Resume") { home.saving.launch { pause() } }
                 Hairline(Modifier.padding(vertical = 4.dp))
                 MenuItem("Delete…", danger = true, onClick = delete)
             }

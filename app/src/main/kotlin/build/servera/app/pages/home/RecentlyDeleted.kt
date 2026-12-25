@@ -87,7 +87,7 @@ fun RecentlyDeletedDialog(project: UUID? = null) {
                     if (now - pressed <= DOUBLE_CLICK) return@DeletedRow
                     pressed = now
                     returning = item.id
-                    home.scope.launch {
+                    home.saving.launch {
                         model.putBack(item.id, item.name, home.toasts)
                         returning = null
                         leaveWhenEmpty()
@@ -205,7 +205,7 @@ fun DeletedNews(project: ProjectModel?) {
         for (item in here) if (item.deletedAt > last && item.id !in model.own && (item.byToken == true || item.deletedBy != home.session.user?.name)) {
             val what = if (item.kind == "project") item.name else "${item.name} in ${item.project}"
             seen.notes[item.id] = home.toasts.show("$what was deleted${item.by}", Tone.Neutral, news = true, action = "Put Back") {
-                home.scope.launch { model.putBack(item.id, item.name, home.toasts) }
+                home.saving.launch { model.putBack(item.id, item.name, home.toasts) }
             }
         }
     }

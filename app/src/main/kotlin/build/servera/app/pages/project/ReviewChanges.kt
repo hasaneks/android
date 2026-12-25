@@ -123,7 +123,7 @@ fun ReviewChanges(project: ProjectModel, only: UUID? = null, deployed: () -> Uni
         val id = "$service|${change.id}"
         problems = emptyList()
         leaving = leaving + id
-        home.scope.launch {
+        home.saving.launch {
             try {
                 project.changes.discard(service, undo)
                 settle()
@@ -178,7 +178,7 @@ fun ReviewChanges(project: ProjectModel, only: UUID? = null, deployed: () -> Uni
         }
         if (problems.isNotEmpty()) ProblemLines(problems, Modifier.padding(top = 20.dp))
         note?.let { words ->
-            Field("Note", words, { note = it.take(500) }, "What is this deploy for?", focusesFirst = true, modifier = Modifier.padding(top = 20.dp)) { home.scope.launch { deploy(everyone) } }
+            Field("Note", words, { note = it.take(500) }, "What is this deploy for?", focusesFirst = true, modifier = Modifier.padding(top = 20.dp)) { home.saving.launch { deploy(everyone) } }
         }
         if (mayDeploy) ReviewActions(shown.undos.isNotEmpty(), note == null, { discarding = true }, { note = "" }) {
             WorkButton("Deploy", Kind.Primary, enabled = everyone.any { it.id !in out } && !working, modifier = Modifier.testTag("review-deploy")) { deploy(everyone) }

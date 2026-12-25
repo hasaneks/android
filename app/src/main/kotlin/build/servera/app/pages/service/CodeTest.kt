@@ -144,7 +144,7 @@ internal fun CodeTest(
         var now = Sent(edited = edited, idle = item.condition.now == "idle")
         sent = now
         // The function runs to its end, also when nobody looks any more.
-        home.scope.launch {
+        home.saving.launch {
             attempt { project.client.get<TestPage>(logs, project.query + mapOf("from" to "15m", "services" to id, "limit" to "1")) }?.let { now = now.copy(after = it.newest, logs = true) }
             now = try { now.copy(answer = project.client.call("POST", "/services/$id/invoke", request.sent, project.query)) } catch (e: CancellationException) { throw e } catch (e: Exception) { now.copy(error = e.words) }
             now = now.copy(answeredAt = Instant.now())

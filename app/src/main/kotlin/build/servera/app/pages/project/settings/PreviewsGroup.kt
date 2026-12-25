@@ -89,7 +89,7 @@ private fun Known(project: ProjectModel, model: PreviewsModel, previews: Preview
     val need = previews.need(model.reach)
     val on = model.turning ?: previews.settings.enabled
     val live = previews.previews.count { it.environmentId != null }
-    fun turn(on: Boolean) { home.scope.launch { try { model.turn(on) } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) } } }
+    fun turn(on: Boolean) { home.saving.launch { try { model.turn(on) } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) } } }
     @Composable fun Sources() = Button("Connect…", scale = Scale.Small) { home.route.openSettings(SettingsPane.Sources) }
 
     Pane {

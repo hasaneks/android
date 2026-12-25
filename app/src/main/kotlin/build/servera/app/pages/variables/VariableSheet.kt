@@ -87,7 +87,7 @@ fun VariableSheet(store: VariableStore, of: SheetOf) {
         else {
             dismiss()
             // The question it may ask, and what it says, stand on the page.
-            home.scope.launch { delay(450); store.paste(env) }
+            home.saving.launch { delay(450); store.paste(env) }
         }
         return true
     }

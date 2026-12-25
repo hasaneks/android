@@ -112,7 +112,7 @@ fun ChangesPill(project: ProjectModel, only: UUID? = null, modifier: Modifier = 
         if (working || chosen.isEmpty()) return
         working = true
         problems = emptyList()
-        home.scope.launch {
+        home.saving.launch {
             try {
                 val result = project.deployChanges(chosen, null, focus)
                 problems = result.problems

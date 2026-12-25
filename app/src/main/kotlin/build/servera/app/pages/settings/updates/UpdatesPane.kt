@@ -175,7 +175,7 @@ fun UpdatesPane() {
             PaneRow("Update automatically", refused ?: line.note, if (refused != null) Tone.Danger else line.tone, line.next) {
                 Switch(on, "Update automatically") {
                     refused = null
-                    if (it) asking = Ask.Auto else home.scope.launch { turnOff() }
+                    if (it) asking = Ask.Auto else home.saving.launch { turnOff() }
                 }
             }
             if (on) u.auto?.hours?.let { PaneRow("Update window", value = it.words, whole = true, onClick = { asking = Ask.Auto }) }

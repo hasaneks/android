@@ -127,7 +127,7 @@ fun ServerView(
         by = ServerMeasure.Disk
         freeing = true
         // Not the page's own work: who leaves meanwhile does not stop half of it.
-        home.scope.launch {
+        home.saving.launch {
             try { freed = servers.freeSpace(node) } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) }
             freeing = false
             if (freed != null) { delay(8000); freed = null }
@@ -141,7 +141,7 @@ fun ServerView(
             Head(node, now, wide || !pushed, if (wide && pushed && others.isNotEmpty()) { { home.route.farther() } } else null) {
                 ServerMenuItems(
                     node, others.isNotEmpty(), canMove, servers.behind(node), ask = { asking = it }, add = others.isEmpty(), free = ::free,
-                    take = { new -> home.scope.launch { try { servers.take(node, new) } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) } } },
+                    take = { new -> home.saving.launch { try { servers.take(node, new) } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) } } },
                 )
             }
             if (node.joining) Joining(node, servers) else {

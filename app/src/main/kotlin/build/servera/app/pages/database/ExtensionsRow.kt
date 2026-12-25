@@ -106,7 +106,7 @@ private fun ExtensionLine(settings: DatabaseSettings, item: DatabaseExtension) {
         if (working) return
         working = true
         failure = null
-        home.scope.launch {
+        home.saving.launch {
             try {
                 val waits = settings.set(item, true)
                 working = false

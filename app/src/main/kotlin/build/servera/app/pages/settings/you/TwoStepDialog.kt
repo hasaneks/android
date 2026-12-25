@@ -122,7 +122,7 @@ private fun SetUpTwoStep(done: (List<String>) -> Unit) {
                 }
             }
             WantsLine("Code", if (at == null || code.length == 6) null else "Enter the 6 digits of the app", Alignment.CenterHorizontally) {
-                DigitsField(code, refused != null, focuses = at != null && !byHand, enabled = at != null, change = { code = it; refused = null }) { digits -> home.scope.launch { enable(digits) } }
+                DigitsField(code, refused != null, focuses = at != null && !byHand, enabled = at != null, change = { code = it; refused = null }) { digits -> home.saving.launch { enable(digits) } }
                 refused?.let { Text(it.said, Step.Caption, ink = Inks.Danger, align = TextAlign.Center) }
             }
         }

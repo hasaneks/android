@@ -198,7 +198,7 @@ private fun PictureRow(project: ProjectModel, logo: String?, admin: Boolean) {
     fun change(work: suspend () -> Unit) {
         working = true
         problem = null
-        home.scope.launch {
+        home.saving.launch {
             try {
                 work()
                 coroutineScope { launch { project.load() }; launch { home.model.load() } }

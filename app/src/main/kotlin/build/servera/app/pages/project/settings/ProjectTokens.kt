@@ -53,7 +53,7 @@ fun ProjectTokens(project: ProjectModel) {
         tokens = tokens?.filter { it.id != token.id }
     }
     suspend fun asks(token: ProjectToken, first: Boolean) = project.client.send("PATCH", "/tokens/${token.id}", body = mapOf("asks" to first))
-    fun act(work: suspend () -> Unit) { home.scope.launch { try { work() } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) } } }
+    fun act(work: suspend () -> Unit) { home.saving.launch { try { work() } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) } } }
 
     // Read again whenever the app comes back to the front.
     WhileSeen(project.id) { load() }
