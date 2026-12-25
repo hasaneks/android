@@ -147,6 +147,11 @@ private fun full(registry: String) = DeployProblem("$registry lets no more be pu
 private val rules: List<Pair<String, (List<String?>) -> DeployProblem>> = listOf(
     """^the server's disk is full""" to { DeployProblem("The server's disk is full", "Make room on it, then deploy again.", fix = DeployProblem.Fix.Servers) },
     """^the disk of (\S+) is full""" to { DeployProblem("The disk of ${it[1]} is full", "Make room on it, then deploy again.", fix = DeployProblem.Fix.Servers) },
+    """^the disk of the build server (\S+) is full""" to { DeployProblem("The disk of ${it[1]} is full", "Choose a larger kind on the page of its extension, then deploy again.") },
+    // What the server says of an extension that adds build servers (ADR 0133).
+    """^(.+?) adds no build server: ([\s\S]*)$""" to { DeployProblem("${it[1]} adds no build server", sentence(it[2]), fix = DeployProblem.Fix.OwnServer) },
+    """^(.+) did not add a build server within""" to { DeployProblem("${it[1]} did not add a build server", fix = DeployProblem.Fix.OwnServer) },
+    """^the build server of (.+) did not connect within""" to { DeployProblem("The build server of ${it[1]} did not connect", fix = DeployProblem.Fix.OwnServer) },
     // What the server says of a cron job's request (internal/server/cronrequest.go).
     """^(the (?:request|header \S+) [\s\S]*)$""" to { DeployProblem("The request cannot be sent", sentence(it[1]), fix = variables) },
     """^there is no build server""" to { DeployProblem("There is no build server", fix = DeployProblem.Fix.OwnServer) },

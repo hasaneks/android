@@ -4,6 +4,7 @@ import build.servera.core.CanvasService
 import build.servera.core.Deployment
 import build.servera.core.JSONValue
 import build.servera.core.Json
+import build.servera.core.ProjectDetail
 import build.servera.core.ServicePlace
 import build.servera.core.map.CardFace
 import build.servera.core.project.ChangeWords
@@ -28,6 +29,8 @@ class BuildElsewhereTest {
     @Test fun offered() {
         assertFalse(SettingRules.offersBuildServer(none, emptyList()) || SettingRules.offersBuildServer(none, listOf(choice(false), choice(null))))
         assertTrue(SettingRules.offersBuildServer(none, listOf(choice(false), choice(true))))
+        // Where an extension adds them for the project, there may be none yet.
+        assertTrue(SettingRules.offersBuildServer(none, emptyList(), added = true))
         // It can be turned off when the last build server is gone.
         assertTrue(SettingRules.offersBuildServer(set(true), emptyList()))
         assertTrue(SettingRules.build.any { SettingRules.isSet(set(true), it) } && !SettingRules.isSet(set(false), row))
@@ -67,11 +70,27 @@ class BuildElsewhereTest {
             listOf("no build server has the processor of hel1 (amd64): turn off Build on a build server, or add one that has it", "No build server fits hel1", "hel1 is amd64.", "Build on Its Own Server"),
             listOf("fsn1 needs an update before it can build for other servers: update Servera on it (Settings → Updates → Update Servers), then deploy again", "The build server needs an update first", null, "Updates"),
             listOf("copy the image from fsn1: the server it runs on is offline", "The image could not be copied from fsn1", "The server it runs on is offline.", null),
-        )) {
+            listOf("the disk of fsn1 is full. Make room on it, then deploy again", "The disk of fsn1 is full", "Make room on it, then deploy again.", "Servers"),
+        ) + extensions) {
             val problem = deployment("failed", detail!!).problem!!
             assertEquals(listOf(title, more, fix), listOf(problem.title, problem.detail, problem.fix?.label))
+            if (detail.startsWith("the disk of fsn1")) continue // A card has no words of its own for this one.
             assertEquals(title, CardFace.reason(detail))
         }
+    }
+
+    /** What is said of build servers that an extension adds (ADR 0133). */
+    private val extensions = listOf(
+        listOf("the disk of the build server cx33-1 is full: choose a larger kind on the page of its extension, then deploy again", "The disk of cx33-1 is full", "Choose a larger kind on the page of its extension, then deploy again.", null),
+        listOf("Temporary Build Servers adds no build server: no cx33 is free in nbg1", "Temporary Build Servers adds no build server", "No cx33 is free in nbg1.", "Build on Its Own Server"),
+        listOf("Temporary Build Servers did not add a build server within 5 minutes", "Temporary Build Servers did not add a build server", null, "Build on Its Own Server"),
+        listOf("the build server of Temporary Build Servers did not connect within 10 minutes", "The build server of Temporary Build Servers did not connect", null, "Build on Its Own Server"),
+    )
+
+    @Test fun projectSaysThatTheyAreAdded() {
+        fun project(more: String) = Json.api.decodeFromString<ProjectDetail>("""{"project":{"id":"${UUID.randomUUID()}","workspaceId":"${UUID.randomUUID()}","name":"shop","slug":"shop"}$more}""").addsBuildServers
+        // A server from before says nothing of it.
+        assertEquals(listOf(true, false, false), listOf(""","addsBuildServers":true""", ""","addsBuildServers":false""", "").map(::project))
     }
 
     /** A directory that was sent has that row too; over an image it has none. */

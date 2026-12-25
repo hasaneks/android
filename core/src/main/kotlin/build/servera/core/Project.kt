@@ -7,7 +7,12 @@ import java.util.UUID
 import kotlin.math.ceil
 
 /** GET /projects/{id}: the project and its environments, previews included. */
-@Serializable data class ProjectDetail(val project: ProjectInfo, val environments: List<EnvironmentInfo> = emptyList())
+@Serializable
+data class ProjectDetail(
+    val project: ProjectInfo, val environments: List<EnvironmentInfo> = emptyList(),
+    /** An extension adds build servers for it when a build waits (ADR 0133 of the server). */
+    val addsBuildServers: Boolean = false,
+)
 
 @Serializable
 data class ProjectInfo(

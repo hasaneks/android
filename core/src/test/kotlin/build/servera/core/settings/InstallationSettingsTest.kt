@@ -134,6 +134,23 @@ class InstallationSettingsTest {
         assertTrue(says("service.public_variable", """{"public":false}""").endsWith(" is a secret again"))
     }
 
+    @Test fun extensionEntries() {
+        for ((action, data, says) in listOf(
+            Triple("install", """{"version":"0.1.0"}""", "installed the extension Builders 0.1.0"), Triple("install", "{}", "installed the extension Builders"),
+            Triple("update", """{"version":"0.2.0"}""", "updated the extension Builders to 0.2.0"), Triple("back", "{}", "went back to the version before of the extension Builders"),
+            Triple("change", "{}", "changed the extension Builders"), Triple("leave", "{}", "asked the extension Builders to clean up and leave"), Triple("remove", "{}", "removed the extension Builders"),
+            Triple("restore", "{}", "put back the extension Builders"), Triple("purge", "{}", "deleted the extension Builders for good"), Triple("development", "{}", "connected the extension Builders in development"),
+            Triple("press", """{"button":"Resolve","row":"TypeError"}""", "pressed Resolve on TypeError in Builders"), Triple("press", """{"button":"Refresh"}""", "pressed Refresh in Builders"),
+            Triple("server.add", """{"server":"cx33-1"}""", "added the build server cx33-1 for Builders"), Triple("server.remove", """{"server":"cx33-1"}""", "removed the build server cx33-1 of Builders"),
+            Triple("variables", """{"extension":"Errors","key":"DSN"}""", "gave Builders DSN for Errors"), Triple("variables", """{"extension":"Errors","key":"DSN","removed":true}""", "took DSN of Errors out of Builders"),
+        )) {
+            val entry = entry("extension.$action", "extension", "Builders", data)
+            assertEquals(says, LogWords.sentence(entry))
+            if (action.startsWith("server")) assertTrue(LogWords.details(entry).facts.isEmpty())
+        }
+        assertTrue("extension" in LogKind.all.first { it.id == "settings" }.actions.split(","))
+    }
+
     @Test fun passkeys() {
         fun key(name: String, usable: Boolean) = """{"id":"${UUID.randomUUID()}","name":"$name","host":"a.example.com","usable":$usable,"createdAt":"2026-01-02T03:04:05Z"}"""
         assertFalse(read<AccountPasskeys>("""{"passkeys":[]}""").shown)

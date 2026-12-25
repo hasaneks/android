@@ -63,7 +63,7 @@ class SearchIndex(private val w: SearchWorld) {
     private fun called(kind: SearchSettings.Kind): String? = if (kind.kind == "database" || kind.kind == "bucket") kind.kind else if (kind.source == "code") "function" else null
 
     /** Of a service in another project it is not known whether its function keeps running: most do not. */
-    private fun kind(s: ServicePreview, live: CanvasService?): SearchSettings.Kind {
+    private fun kind(s: ServicePreview, live: CanvasService?, open: Boolean): SearchSettings.Kind {
         val deploy = live?.config?.deploy
         val code = s.sourceType == "code"
         val cron = if (live == null) s.state?.now == "scheduled" else !deploy?.cronSchedule.isNullOrEmpty()
@@ -72,7 +72,7 @@ class SearchIndex(private val w: SearchWorld) {
             s.kind, s.template, s.sourceType, standby = live?.service?.standbyOf != null, cron = cron, worker = worker,
             serverless = code && !cron && !worker && (live == null || deploy?.scale != null),
             volume = live?.volumes?.isNotEmpty() ?: (s.volume == true || !s.volumes.isNullOrEmpty()),
-            buildServer = w.buildServer || live?.config?.build?.buildServer == true,
+            buildServer = w.buildServer || open && w.addsBuildServers || live?.config?.build?.buildServer == true,
         )
     }
 
@@ -107,7 +107,7 @@ class SearchIndex(private val w: SearchWorld) {
             }
             for (s in p.preview.orEmpty()) {
                 val live = if (open) w.services.firstOrNull { it.id == s.id } else null
-                val kind = kind(s, live)
+                val kind = kind(s, live, open)
                 val name = live?.service?.name ?: s.name
                 val words = words(s)
                 val last = seen(SearchVisit.Kind.service, s.id.toString())

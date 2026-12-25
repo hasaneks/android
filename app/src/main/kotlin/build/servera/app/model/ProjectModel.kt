@@ -35,6 +35,9 @@ class ProjectModel(val installation: Installation, val client: APIClient, val id
         private set
     var environments by mutableStateOf(emptyList<EnvironmentInfo>())
         private set
+    /** Whether an extension adds build servers for it. */
+    var addsBuildServers by mutableStateOf(false)
+        private set
     private var asked by mutableStateOf<UUID?>(null)
     /** The environment asked for; without one, the one a project opens with. */
     var wanted: UUID?
@@ -96,6 +99,7 @@ class ProjectModel(val installation: Installation, val client: APIClient, val id
             val detail: ProjectDetail = client.get("/projects/$id")
             project = detail.project
             environments = detail.environments
+            addsBuildServers = detail.addsBuildServers
             loadServices()
         } catch (e: CancellationException) { throw e
         } catch (e: Exception) {

@@ -64,8 +64,9 @@ object SettingRules {
     val build = listOf("build.builder", "build.buildCommand", "build.dockerfilePath", "build.staticDir", "build.spaFallback", BUILD_SERVER)
     const val BUILD_SERVER = "build.buildServer"
 
-    /** Whether building on a build server is offered: there is one, or it is set. */
-    fun offersBuildServer(config: JSONValue, servers: List<ServerChoice>): Boolean = isOn(BUILD_SERVER, config[BUILD_SERVER]) || servers.any { it.buildServer == true }
+    /** Whether building on a build server is offered: there is one, an extension adds them for the project, or it is set. */
+    fun offersBuildServer(config: JSONValue, servers: List<ServerChoice>, added: Boolean = false): Boolean =
+        added || isOn(BUILD_SERVER, config[BUILD_SERVER]) || servers.any { it.buildServer == true }
 
     private fun onByItself(path: String) = defaults[path] == Bool(true)
 

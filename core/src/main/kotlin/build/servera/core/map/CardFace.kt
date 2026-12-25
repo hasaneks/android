@@ -95,6 +95,10 @@ data class CardFace(
         private val meanings = listOf(
             "^.*\\bout of memory$" to "It ran out of memory",
             "^the (?:request|header \\S+) .*" to "The request cannot be sent",
+            "^the disk of the build server (\\S+) is full.*" to "The disk of $1 is full",
+            "^(.+?) adds no build server: .*" to "$1 adds no build server",
+            "^(.+) did not add a build server within .*" to "$1 did not add a build server",
+            "^the build server of (.+) did not connect within .*" to "The build server of $1 did not connect",
             "^there is no build server\\b.*" to "There is no build server",
             "^no build server is online\\b.*" to "No build server is online",
             "^no build server has the processor of (\\S+) .*" to "No build server fits $1",
