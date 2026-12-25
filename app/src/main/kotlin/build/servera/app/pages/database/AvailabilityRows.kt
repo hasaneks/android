@@ -175,7 +175,7 @@ private fun TakeoverRow(settings: DatabaseSettings, status: Standby, takeover: S
     fun turnOn() {
         failure = null
         turningOn = true
-        home.scope.launch {
+        home.saving.launch {
             try { settings.setTakeover(true) } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = e.said } finally { turningOn = false }
         }
     }

@@ -120,7 +120,7 @@ fun SearchLayer(close: () -> Unit) {
     fun follow(lead: SearchLine.Lead) = when (lead) {
         is SearchLine.Lead.To -> home.route.go(lead.place)
         is SearchLine.Lead.Out -> context.browse(lead.url)
-        is SearchLine.Lead.Does -> { home.scope.launch { try { act(lead.deed, home, app, focus) } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) } }; Unit }
+        is SearchLine.Lead.Does -> { home.saving.launch { try { act(lead.deed, home, app, focus) } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) } }; Unit }
     }
     if (LocalWide.current) BoxWithConstraints(Modifier.fillMaxSize()) {
         // Nine rows, the line under the field and the space at the end.

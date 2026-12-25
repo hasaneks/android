@@ -105,7 +105,7 @@ private fun BuildLogs(project: ProjectModel, on: Boolean, admin: Boolean) {
         Switch(wanted ?: on, title) { next ->
             problem = null
             if (next) asking = true
-            else home.scope.launch { try { set(false) } catch (e: CancellationException) { throw e } catch (e: Exception) { problem = e.said } }
+            else home.saving.launch { try { set(false) } catch (e: CancellationException) { throw e } catch (e: Exception) { problem = e.said } }
         }
     })
     if (asking) Confirm(

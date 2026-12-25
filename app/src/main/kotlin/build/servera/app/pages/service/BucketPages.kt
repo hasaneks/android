@@ -127,7 +127,7 @@ private class BucketModel(val project: ProjectModel, val id: UUID, private val h
     fun create() {
         if (asking) return
         asking = true
-        home.scope.launch {
+        home.saving.launch {
             try {
                 project.client.act<Deployment>("POST", "/services/$id/deployments", project.query)
                 // Its state is the one before this until it is read again.
@@ -279,7 +279,7 @@ private fun BucketBackup(bucket: BucketModel, name: String, info: BucketInfo, ba
     fun run(asIs: Boolean = false) {
         if (running) return
         running = true
-        home.scope.launch {
+        home.saving.launch {
             try { bucket.project.client.post("${bucket.path}/mirror", bucket.project.query + if (asIs) mapOf("asIs" to "true") else emptyMap()); failure = null
             } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = e.words }
             bucket.load()
@@ -364,7 +364,7 @@ private fun BucketName(project: ProjectModel, item: CanvasService) {
     fun rename() {
         val typed = name.trim()
         if (typed.isEmpty() || typed == item.service.name) { name = item.service.name; return }
-        home.scope.launch {
+        home.saving.launch {
             try {
                 project.client.send("PATCH", "/services/${item.id}", Named(typed))
                 project.loadServices()
@@ -401,7 +401,7 @@ private fun BrowserAccess(bucket: BucketModel, item: CanvasService) {
         home.session.deploys(bucket.project) -> SwitchRow(title, on == true) { now ->
             val before = bucket.info?.cors
             bucket.info = bucket.info?.copy(cors = now)
-            home.scope.launch {
+            home.saving.launch {
                 try { bucket.project.client.send("PUT", "${bucket.path}/cors", Allowed(now), bucket.project.query) } catch (e: CancellationException) { throw e } catch (e: Exception) {
                     bucket.info = bucket.info?.copy(cors = before)
                     home.toasts.fail(e)

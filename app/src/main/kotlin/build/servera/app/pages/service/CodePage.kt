@@ -270,7 +270,7 @@ private fun CodeDesk(project: ProjectModel, item: CanvasService, desk: FnDesk, c
         if (!mayWrite || saving || changed.isEmpty() && item.deployment != null) return
         saving = true
         // It goes on when its page is left: what was saved is to be deployed too.
-        home.scope.launch {
+        home.saving.launch {
             try {
                 if (OwnerCheck.confirm("Deploy ${item.service.name}") && save()) followed = project.begin(item).id
             } catch (e: CancellationException) { throw e } catch (e: Exception) { toasts.fail(e) } finally { saving = false }

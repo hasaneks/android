@@ -124,7 +124,7 @@ fun ServiceMap(project: ProjectModel, services: List<CanvasService>, room: Room,
         hands.openDisk = { id -> disks[id]?.let { leave(Cards.volume(it), id); home.route.openVolume(it) } }
         hands.menu = { id, at -> if (if (id == null) canAsk else now.firstOrNull { it.id == id }?.let { home.actions(project, it).isNotEmpty() } == true) { asked = Asked(id, at); haptics.performHapticFeedback(HapticFeedbackType.LongPress) } }
         hands.bump = { haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
-        hands.put = { saves -> eye.bounds = cards.bounds; home.scope.launch { save(home, project, cards, saves); eye.bounds = cards.bounds } }
+        hands.put = { saves -> eye.bounds = cards.bounds; home.saving.launch { save(home, project, cards, saves); eye.bounds = cards.bounds } }
         hands.changed(items)
         onDispose { }
     }

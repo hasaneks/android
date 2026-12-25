@@ -184,7 +184,7 @@ private fun ProjectTile(project: ProjectSummary, modifier: Modifier) {
     val favorite = project.favorite == true
     val star = if (favorite) "Remove from Favorites" else "Add to Favorites"
     val open = { home.route.openProject(project.id) }
-    fun toggle() { home.scope.launch { try { home.model.star(project.id) } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) } } }
+    fun toggle() { home.saving.launch { try { home.model.star(project.id) } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) } } }
     Box(modifier) {
         Column(Modifier.fillMaxWidth()) {
             ProjectMap(

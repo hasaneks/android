@@ -68,7 +68,7 @@ suspend fun arrangeMap(home: InstallationHome, project: ProjectModel) {
         project.loadServices()
         look.refit++
         home.toasts.show("Arranged", action = "Put Back") {
-            home.scope.launch {
+            home.saving.launch {
                 try { for ((id, p) in answer.before) placeCard(project, id, p.x, p.y) } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) }
                 project.loadServices()
                 look.refit++
@@ -101,7 +101,7 @@ fun MapPage(project: ProjectModel) = key(project.environmentID) {
             ServiceMap(project, services, room, mayChange, look.refit - before) {
                 if (mayChange) {
                     MenuItem("Add…") { home.route.add() }
-                    if (count > 1) MenuItem("Arrange", enabled = !look.arranging) { home.scope.launch { arrangeMap(home, project) } }
+                    if (count > 1) MenuItem("Arrange", enabled = !look.arranging) { home.saving.launch { arrangeMap(home, project) } }
                 }
                 if (count > 0) MenuItem("Show Everything") { look.refit++ }
             }

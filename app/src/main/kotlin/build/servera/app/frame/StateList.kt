@@ -97,7 +97,7 @@ fun StateList(leave: () -> Unit) {
             if (idea != null) {
                 Hairline(Modifier.padding(bottom = 6.dp))
                 NeedRow(idea, placeOf(idea, project).orEmpty(), ::open, if (idea.snoozable != true) null else ({
-                    home.scope.launch { try { model.snooze(idea); aside = true } catch (e: Exception) { home.toasts.fail(e) } }
+                    home.saving.launch { try { model.snooze(idea); aside = true } catch (e: Exception) { home.toasts.fail(e) } }
                 }))
             }
         }
