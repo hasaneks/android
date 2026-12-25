@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -45,6 +46,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -208,6 +210,8 @@ private class Draft(val settings: ServiceSettings) {
     var problem by mutableStateOf<String?>(null)
     var saving by mutableStateOf<String?>(null)
     var saved by mutableStateOf(false)
+    /** Its field says so. */
+    val marked: Boolean get() = saving != null || saved
     var here = true
     private var pause: Job? = null
 
@@ -333,20 +337,30 @@ fun SettingField(
                     Box(Modifier.weight(1f).padding(vertical = if (long || lines) 9.dp else 0.dp)) {
                         if (text.isEmpty()) Text(example ?: prompt, Step.Body, ink = Inks.FgSubtle, lines = 1)
                         inner()
+                        // Beside a text that wraps it would take some of the width: the lines would break anew, and the page jump.
+                        if ((long || lines) && draft.marked) {
+                            val ground = (if (focused) Inks.Bg else Inks.Field).color
+                            Box(Modifier.align(Alignment.TopEnd).background(Brush.horizontalGradient(0f to ground.copy(alpha = 0f), 0.5f to ground)).padding(start = 20.dp)) { SaveMark(draft) }
+                        }
                     }
-                    FieldEnds(title, draft, text, value, prompt, unit, steps, offers, offersNote, menu)
+                    FieldEnds(title, long || lines, draft, text, value, prompt, unit, steps, offers, offersNote, menu)
                 }
             },
         )
     }
 }
 
+/** That it is being saved, or was. */
+@Composable
+private fun SaveMark(draft: Draft) = Box(Modifier.height(16.dp).padding(horizontal = 6.dp).semantics { contentDescription = if (draft.saving != null) "Saving" else "Saved" }, Alignment.Center) {
+    if (draft.saving != null) Tinted(Inks.FgMuted) { Spinner(14.dp) } else DrawnCheck(16.dp, Inks.Success)
+}
+
 @Composable
 private fun FieldEnds(
-    title: String, draft: Draft, text: String, value: String, prompt: String, unit: String?, steps: IntRange?, offers: List<String>, offersNote: String?, menu: (@Composable ColumnScope.() -> Unit)?,
+    title: String, grows: Boolean, draft: Draft, text: String, value: String, prompt: String, unit: String?, steps: IntRange?, offers: List<String>, offersNote: String?, menu: (@Composable ColumnScope.() -> Unit)?,
 ) {
-    if (draft.saving != null) Tinted(Inks.FgMuted) { Spinner(14.dp, Modifier.padding(horizontal = 6.dp).semantics { contentDescription = "Saving" }) }
-    else if (draft.saved) Box(Modifier.padding(horizontal = 6.dp).semantics { contentDescription = "Saved" }) { DrawnCheck(16.dp, Inks.Success) }
+    if (!grows && draft.marked) SaveMark(draft)
     else if (unit != null) Text(unit, Step.Body, ink = Inks.FgSubtle, modifier = Modifier.padding(start = 8.dp))
     if (steps != null) {
         val now = text.trim().toIntOrNull() ?: prompt.toIntOrNull() ?: steps.first
