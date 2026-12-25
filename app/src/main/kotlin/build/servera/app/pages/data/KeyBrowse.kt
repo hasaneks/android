@@ -254,7 +254,7 @@ private fun KeyView(scene: DataScene, key: KeyDesk) {
             val draft = key.draft
             if (detail == null) Box(Modifier.padding(start = start, end = start, top = 8.dp)) { SkeletonRows(5) }
             else if (draft != null) CodeField(
-                draft, { key.draft = it; wrong = null }, remember(draft) { if (JSONText.parse(draft) == null) CodeGrammar.Plain else CodeGrammar.Shell }, "Value",
+                draft, { key.draft = it; wrong = null }, remember(draft) { CodeGrammar.value(draft) }, "Value",
                 Modifier.fillMaxSize().padding(start = start, end = if (wide) 20.dp else 12.dp, top = 8.dp), fills = true, focusesFirst = true, readOnly = saving,
                 onKey = { press ->
                     when (press) {

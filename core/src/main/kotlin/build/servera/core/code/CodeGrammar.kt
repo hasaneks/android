@@ -1,7 +1,7 @@
 package build.servera.core.code
 
 /** What a piece of code is, for its colour. */
-enum class CodeRole { Quiet, String, Number, Literal, Type, Heading }
+enum class CodeRole { Quiet, String, Number, Literal, Type, Heading, Variable }
 
 /** A coloured piece of a text, counted as an editor counts (UTF-16). */
 data class CodeSpan(val start: Int, val end: Int, val role: CodeRole)
@@ -10,13 +10,17 @@ data class CodeSpan(val start: Int, val end: Int, val role: CodeRole)
  * One language: a pattern whose parts are, in order, the kinds given. One pass of one pattern, so a // inside
  * a string stays a part of the string. The colours are the dashboard's (--syntax-*).
  */
-class CodeGrammar private constructor(private val pattern: Regex?, private val kinds: List<Kind>, private val keywords: Set<String> = emptySet(), private val atoms: Set<String> = emptySet()) {
+class CodeGrammar private constructor(
+    private val pattern: Regex?, private val kinds: List<Kind>, private val keywords: Set<String> = emptySet(), private val atoms: Set<String> = emptySet(),
+    /** Read by [Syntax] in place of a pattern. */
+    private val lang: Syntax.Lang? = null,
+    /** Whether it is code at all, typed on a keyboard of letters alone. */
+    val isPlain: Boolean = pattern == null,
+) {
     private enum class Kind(val role: CodeRole?) { Comment(CodeRole.Quiet), Text(CodeRole.String), Number(CodeRole.Number), Value(CodeRole.Literal), Key(CodeRole.Type), Heading(CodeRole.Heading), Word(null) }
 
-    /** Whether it is code at all, typed on a keyboard of letters alone. */
-    val isPlain: Boolean get() = pattern == null
-
     fun spans(text: CharSequence): List<CodeSpan> {
+        if (lang != null) return Syntax.looks(text.toString(), lang).map { CodeSpan(it.start, it.end, role(it.look)) }
         // Colours of a very long text would slow the typing.
         if (pattern == null || text.length >= LONGEST) return emptyList()
         return pattern.findAll(text).mapNotNull { match ->
@@ -38,7 +42,17 @@ class CodeGrammar private constructor(private val pattern: Regex?, private val k
     }
 
     companion object {
-        private const val LONGEST = 60_000
+        /** Its colour in an editor: one role for each ink. */
+        private fun role(look: Syntax.Look) = when (look) {
+            Syntax.Look.Key -> CodeRole.Type
+            Syntax.Look.String -> CodeRole.String
+            Syntax.Look.Number, Syntax.Look.Path -> CodeRole.Number
+            Syntax.Look.Literal -> CodeRole.Literal
+            Syntax.Look.Comment, Syntax.Look.Punct, Syntax.Look.Brace -> CodeRole.Quiet
+            Syntax.Look.Variable, Syntax.Look.Broken -> CodeRole.Variable
+        }
+
+        private const val LONGEST = Syntax.MOST
         private const val LINE = """//[^\n]*"""
         private const val BLOCK = """/\*[\s\S]*?(?:\*/|\z)"""
         private const val HASH = """#[^\n]*"""
@@ -96,9 +110,15 @@ class CodeGrammar private constructor(private val pattern: Regex?, private val k
                 keywords = "function return if else elseif foreach for while as echo new class public private protected static use namespace require require_once include try catch throw fn match array isset unset extends implements",
                 atoms = "true false null TRUE FALSE NULL")
         }
-        private val json by lazy {
-            of(""""(?:\\.|[^"\\\n])*"(?=\s*:)""" to Kind.Key, DOUBLE to Kind.Text, "-?$NUMBER" to Kind.Number, WORD to Kind.Word, atoms = "true false null")
-        }
+        val Json = CodeGrammar(null, emptyList(), lang = Syntax.Lang.Json, isPlain = false)
+        val Yaml = CodeGrammar(null, emptyList(), lang = Syntax.Lang.Yaml, isPlain = false)
+        /** One document, as MongoDB's shell writes it: its names are told from its values. */
+        val Document = CodeGrammar(null, emptyList(), lang = Syntax.Lang.Mongo, isPlain = false)
+        private val value = CodeGrammar(null, emptyList(), lang = Syntax.Lang.Value, isPlain = false)
+        private val words = CodeGrammar(null, emptyList(), lang = Syntax.Lang.Value, isPlain = true)
+        /** One value, as it is so far: an address, a number, JSON, or words of any script. */
+        fun value(text: String): CodeGrammar = if (Syntax.looksJSON(text)) value else words
+
         private val config by lazy {
             of(HASH to Kind.Comment, """^[ \t-]*[A-Za-z0-9_."'-]+(?=\s*[:=])""" to Kind.Key, DOUBLE to Kind.Text, SINGLE to Kind.Text, NUMBER to Kind.Number, WORD to Kind.Word,
                 atoms = "true false null yes no on off")
@@ -114,8 +134,9 @@ class CodeGrammar private constructor(private val pattern: Regex?, private val k
             "py" -> python
             "go" -> go
             "php" -> php
-            "json" -> json
-            "yml", "yaml", "toml" -> config
+            "json" -> Json
+            "yml", "yaml" -> Yaml
+            "toml" -> config
             "md", "markdown" -> markdown
             "css" -> css
             else -> Plain

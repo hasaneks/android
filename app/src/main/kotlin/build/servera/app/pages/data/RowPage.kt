@@ -254,7 +254,7 @@ private fun RowField(column: GridColumn, value: GridValue, blank: String, cut: B
         val lines = column.kind == ValueKind.Json || '\n' in start
         val shape = RoundedCornerShape(Corner.Xs.dp)
         if (editing) CodeField(
-            draft, { draft = it }, if (column.kind == ValueKind.Json) CodeGrammar.Shell else CodeGrammar.Plain, column.name,
+            draft, { draft = it }, if (column.kind == ValueKind.Json) CodeGrammar.Json else CodeGrammar.Plain, column.name,
             modifier.offset(x = (-12).dp).background(Inks.Bg.color, shape).border(1.5.dp, Inks.Change.color, shape).padding(horizontal = 12.dp, vertical = if (wide) 11.dp else 6.dp),
             small = true, heights = 20.dp..420.dp, focusesFirst = true, onLeave = { end(true) },
             onKey = { key ->

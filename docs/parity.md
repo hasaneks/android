@@ -42,7 +42,6 @@ Small things on a page:
 - Holding + or - of a database's pool size does not repeat.
 - Large figures in Health do not shrink to fit.
 - The map forgets that a deployment has just ended once it is left.
-- `${VAR}` has no colour of its own in a Compose file.
 - Numbers in a column's filter and a key's score come without the keyboard for numbers.
 - A terminal names a proxy that lets no WebSockets through only when that proxy answers 426. iOS asks a second
   time to find out, and here it says "Servera did not answer".
@@ -180,7 +179,7 @@ the modules; everything else is in `app`.
 | AddUnderstand | core/add AddUnderstand | ported |
 | AddViews | pages/add/AddViews | differs: a row of its own for an archive, as Android picks folders and files apart |
 | AskedValuesDialog | pages/add/SavedTemplates | ported |
-| ComposeEditor | pages/code/CodeField, pages/add/ComposeImportPage | differs: a variable's name has no colour of its own |
+| ComposeEditor | pages/code/CodeField, pages/add/ComposeImportPage | ported |
 | ComposeImport | pages/add/ComposeImport, core/add ComposePlan | ported |
 | ComposeImportPage | pages/add/ComposeImportPage | ported |
 | ComposePlan | core/add ComposePlan | ported |

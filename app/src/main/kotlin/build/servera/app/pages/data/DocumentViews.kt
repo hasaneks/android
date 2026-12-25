@@ -240,7 +240,7 @@ fun DocumentPage(
                 // Where its place in the text is known, it stands there.
                 wrong?.takeIf { it.at == null }?.let { Said(it, Modifier.widthIn(max = 880.dp).fillMaxWidth().padding(horizontal = room).padding(bottom = 10.dp)) }
                 CodeField(
-                    now, { text = it; wrong = null }, CodeGrammar.Shell, "Document", Modifier.weight(1f).widthIn(max = 880.dp).padding(horizontal = room).padding(top = 8.dp), refusal = wrong, fills = true, focusesFirst = true, readOnly = saving,
+                    now, { text = it; wrong = null }, CodeGrammar.Document, "Document", Modifier.weight(1f).widthIn(max = 880.dp).padding(horizontal = room).padding(top = 8.dp), refusal = wrong, fills = true, focusesFirst = true, readOnly = saving,
                     onKey = { key ->
                         when (key) { CodeKey.Run, CodeKey.Save -> scope.launch { submit() }; CodeKey.Leave -> leave(closes = false); CodeKey.Enter -> return@CodeField false }
                         true
