@@ -21,7 +21,12 @@ import kotlin.math.roundToInt
 @Serializable
 data class Migration(
     val environments: List<MoveEnvironment> = emptyList(), val finishedAt: Time? = null, val hasToken: Boolean = false, val railwayProjectId: String = "", val railwayProjectName: String = "",
-)
+    /** Where it comes from, as "dokploy". An installation from before the second place says nothing: it is Railway. */
+    val source: String? = null,
+) {
+    /** The steps, the links and the token here are Railway's: for another place they lead nowhere. */
+    val fromRailway: Boolean get() = source == null || source == "railway"
+}
 
 @Serializable
 data class MoveEnvironment(val environmentId: Id, val services: List<Service> = emptyList(), val copies: List<Copy> = emptyList(), val cutover: Cutover? = null) {

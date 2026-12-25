@@ -4,6 +4,7 @@ import build.servera.core.APIClient
 import build.servera.core.APIError
 import build.servera.core.CanvasService
 import build.servera.core.DomainSummary
+import build.servera.core.Json
 import build.servera.core.Service
 import build.servera.core.ServiceState
 import build.servera.core.Tone
@@ -326,6 +327,13 @@ class MoveTest {
     private val here = listOf(shop to "live")
     private val web = service("web", domains = railway)
     private val db = service("db")
+    /** Only a move from Railway has steps here; an installation from before the second place does not name it. */
+    @Test fun comesFromRailway() {
+        fun from(more: String) = Json.api.decodeFromString<Migration>("""{"environments":[],"hasToken":true$more}""").fromRailway
+        assertTrue(from(""","railwayProjectId":"p","railwayProjectName":"shop"""") && from(""","source":"railway","sourceProjectName":"shop""""))
+        assertFalse(from(""","source":"dokploy","sourceUrl":"https://dokploy.example.com","sourceProjectName":"blog"""") || from(""","source":"coolify""""))
+    }
+
     private fun at(e: MoveEnvironment, vararg services: CanvasService) = Move.read(e, services.toList())?.let { "${it.current.id.name.lowercase()} ${it.done}/${it.steps.size}${it.tone?.let { t -> " ${t.name.lowercase()}" }.orEmpty()}" }
 
     @Test fun standsAtTheFirstStepThatIsNotDone() {
