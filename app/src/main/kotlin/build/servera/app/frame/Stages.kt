@@ -79,9 +79,9 @@ fun ProjectLoads(project: ProjectModel, place: Place) {
 /** What a project's words lead to. */
 @Composable
 fun ProjectPlaces(project: ProjectModel, place: Place) {
-    if (project.gone) return Middle {
+    if (project.gone) return NotHere(Place::leavingProject) {
         val route = LocalHome.current.route
-        EmptyState("This project is gone", "It was deleted, or it is not shared with you any more.") { Button("All Projects") { route.home() } }
+        Middle { EmptyState("This project is gone", "It was deleted, or it is not shared with you any more.") { Button("All Projects") { route.home() } } }
     }
     Crossfade(place.projectPlace, animationSpec = Motion.surface(), label = "project") {
         when (it) {
@@ -108,7 +108,7 @@ fun NearStage(project: ProjectModel, near: Near) {
 private fun Missing(project: ProjectModel, what: String) {
     val route = LocalHome.current.route
     val failure = project.failure
-    if (project.services != null || project.gone) Middle { EmptyState("This $what is not here", "It was deleted, or it runs in another environment.") { Button("Back to the Project") { route.go { it.leavingService() } } } }
+    if (project.services != null || project.gone) NotHere(Place::leavingService) { Middle { EmptyState("This $what is not here", "It was deleted, or it runs in another environment.") { Button("Back to the Project") { route.go { it.leavingService() } } } } }
     else if (failure != null) Middle { PageError(failure) { project.load() } }
     else Page { SkeletonRows(3) }
 }

@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import build.servera.app.frame.NotHere
 import build.servera.app.model.LocalRoute
 import build.servera.app.pages.service.FirstFit
 import build.servera.core.Unread
@@ -112,7 +113,7 @@ fun DocumentBrowse(scene: DataScene) {
         NamesList("Collections", "Search collections", desk.tables, if (wide) table?.id else null, reload = desk::loadTables) { route.browse(it.id, wide) }
     }) {
         if (table != null) key(table.id) { DocumentsView(scene, desk.collection(table)) }
-        else if (desk.tables != null) EmptyState("This collection is gone")
+        else if (desk.tables != null) NotHere({ it.copy(open = null) }) { EmptyState("This collection is gone") }
         else WaitingRows()
     }
 }

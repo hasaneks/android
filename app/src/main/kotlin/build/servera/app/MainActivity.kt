@@ -40,7 +40,7 @@ class MainActivity : FragmentActivity() {
         OwnerCheck.attach(this)
         PushNotices.attach(this)
         if (BuildConfig.DEBUG && savedInstanceState == null) DebugStart.read(intent, app)
-        if (savedInstanceState == null) take(intent)
+        if (savedInstanceState == null) take(intent) else app.comeBack(savedInstanceState.getString(LEFT))
         setContent {
             val dark = when (app.appearance) { "light" -> false; "dark" -> true; else -> isSystemInDarkTheme() }
             DisposableEffect(dark) {
@@ -51,6 +51,12 @@ class MainActivity : FragmentActivity() {
             }
             ServeraTheme(dark) { CompositionLocalProvider(LocalApp provides app) { Root(app) } }
         }
+    }
+
+    /** Android keeps it for as long as the app is among the recent ones: swiped away, it begins anew. */
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        app.left()?.let { outState.putString(LEFT, it) }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -69,6 +75,8 @@ class MainActivity : FragmentActivity() {
         PairingLink.of(text)?.let { app.offered = it; return }
         Destination.of(text)?.let(app::open)
     }
+
+    private companion object { const val LEFT = "left" }
 }
 
 @Composable

@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import build.servera.app.frame.NotHere
 import build.servera.app.frame.WhileSeen
 import build.servera.app.frame.browse
 import build.servera.app.model.LocalHome
@@ -22,6 +23,7 @@ import build.servera.app.pages.settings.ReadsAgain
 import build.servera.app.pages.settings.dashboard
 import build.servera.app.pages.settings.rememberOpener
 import build.servera.core.Format
+import build.servera.core.Place
 import build.servera.core.SettingsPane
 import build.servera.core.Tone
 import build.servera.core.extensions.ExtUI
@@ -85,9 +87,9 @@ fun ExtensionPage(id: UUID, page: String) {
     val unreviewed = !isFirst && ext != null && !ext.isLeaving && !ext.standing.reviewed
     Closer(ext?.name ?: route.names[id] ?: "Extension", { route.go { it.closingExtension() } }, mark = if (unreviewed) ({ StandingMark(false, 18.dp, says = true) }) else null) {
         when {
-            screen.isGone -> EmptyState("This extension is not installed") { Button("All Extensions", Kind.Primary) { route.openSettings(SettingsPane.Extensions) } }
+            screen.isGone -> NotHere(Place::leavingExtension) { EmptyState("This extension is not installed") { Button("All Extensions", Kind.Primary) { route.openSettings(SettingsPane.Extensions) } } }
             ext != null && (ext.isLeaving || screen.isMissing && isFirst) -> Groups { Waits(ext); Manage(ext) }
-            screen.isMissing -> EmptyState("This page is not here any more")
+            screen.isMissing -> NotHere(Place::closingExtension) { EmptyState("This page is not here any more") }
             else -> Loaded(screen.view, screen.failure, screen::load) { view ->
                 // How long ago something was goes on while nothing changes.
                 val now = now(Duration.ofSeconds(30))

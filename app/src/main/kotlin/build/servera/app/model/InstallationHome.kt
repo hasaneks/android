@@ -4,10 +4,14 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import build.servera.app.push.PushNotices
 import build.servera.core.APIError
 import build.servera.core.Installation
+import build.servera.core.KeptPlace
 import build.servera.core.NeedsList
+import build.servera.core.Place
 import build.servera.core.approve.Approval
 import build.servera.core.approve.ApprovalNotices
 import build.servera.core.approve.approval
+import build.servera.core.data.engineOf
+import build.servera.core.isDemo
 import build.servera.design.RemoteMarks
 import build.servera.design.Toasts
 import kotlinx.coroutines.CancellationException
@@ -18,13 +22,13 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /** One installation: what all its pages share. It outlasts the activity, so a turned screen or an unfolded phone loses nothing. */
-class InstallationHome(val installation: Installation, app: AppModel) {
+class InstallationHome(val installation: Installation, app: AppModel, back: Place? = null) {
     /** What was begun here ends with it, not with the page it was begun on. */
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     /** What changes something is begun here: it goes on when another installation shows, until this one is forgotten or paired again. */
     val saving = app.saving(installation.id)
     val client = installation.client()
-    val route = Route()
+    val route = Route(back ?: Place(), cameBack = back != null)
     val session = Session(installation, client)
     val model = InstallationModel(installation, client, scope).apply { signedOut = { app.forget(installation.id) } }
     val live = LiveChanges(client, scope)
@@ -51,6 +55,14 @@ class InstallationHome(val installation: Installation, app: AppModel) {
             val over = try { client.approval(id).state != Approval.State.Waiting } catch (e: CancellationException) { throw e } catch (e: Exception) { (e as? APIError)?.status == 404 }
             if (over) PushNotices.clear(installation.id, id)
         }
+    }
+
+    /** Where it is, for the app to come back to. The demo is not there at the next start. */
+    fun left(): KeptPlace? {
+        if (installation.isDemo) return null
+        val place = route.place
+        val engine = place.project?.let(model::open)?.item(place.service)?.service?.template?.let(::engineOf)
+        return KeptPlace.of(installation.id, place, names = engine != null && engine != "redis")
     }
 
     fun close() {
