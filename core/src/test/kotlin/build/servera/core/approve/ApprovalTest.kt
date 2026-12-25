@@ -7,9 +7,11 @@ import build.servera.core.Json
 import build.servera.core.NeedsList
 import build.servera.core.Unread
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.builtins.ListSerializer
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -71,6 +73,18 @@ class ApprovalTest {
         assertEquals(id, a.id)
         assertTrue(!a.canAnswer && !a.canTakeBack && !a.used && a.facts.isEmpty())
         assertEquals(listOf("Your role here cannot answer this", "2 min ago", "Without an answer it is refused at ${clock(8.0)}"), a.askedLines(now))
+    }
+
+    /** A later installation may say what this version does not know: nobody is asked for a yes then. */
+    @Test fun stateUnknown() {
+        val said = """{"id":"${UUID.randomUUID()}","state":"handed-over","asker":"Claude Code","what":"delete postgres","canAnswer":true,"createdAt":"2026-12-22T08:58:00Z","expiresAt":"2026-12-22T09:08:00Z","decidedBy":"Ada"}"""
+        val a = Json.api.decodeFromString(Approval.serializer(), said)
+        assertNotEquals(Approval.State.Waiting, a.state)
+        assertEquals("No Longer Waiting", a.title)
+        for (here in listOf(true, false)) assertEquals("Claude Code wanted to delete postgres.", a.outcome(here, now))
+        // One of them does not take the others of a list with it.
+        val list = Json.api.decodeFromString(ListSerializer(Approval.serializer()), "[$said,${said.replace("handed-over", "waiting")}]")
+        assertEquals(listOf("No Longer Waiting", "Claude Code wants to delete postgres"), list.map { it.title })
     }
 
     @Test fun trouble() {

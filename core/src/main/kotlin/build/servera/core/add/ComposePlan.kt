@@ -24,7 +24,11 @@ data class ComposePreview(
 )
 
 @Serializable
-data class ComposePlan(val services: List<ComposeService> = emptyList(), val variables: List<Variable> = emptyList(), val skipped: List<Skipped>? = null) {
+data class ComposePlan(
+    val services: List<ComposeService> = emptyList(), val variables: List<Variable> = emptyList(), val skipped: List<Skipped>? = null,
+    /** About the file as a whole: its networks, and the x-servera keys the installation does not know. */
+    val notes: List<String>? = null,
+) {
     @Serializable
     data class Variable(val name: String, val required: Boolean = true, val secret: Boolean? = null, val default: String? = null, val usedBy: List<String>? = null)
     @Serializable data class Skipped(val name: String)
@@ -91,14 +95,16 @@ data class ComposeService(
         val short: String get() {
             shared.find(what)?.let { return "${it.groupValues[1]} is not shared" }
             value.find(what)?.let { return "${it.groupValues[1]} needs a new value" }
+            if (what.startsWith("extends: ")) return "What it takes from ${what.removePrefix("extends: ")} stays behind"
             if (what.startsWith("command: ")) return "Its command stays behind"
+            if (what == "the image's entrypoint") return "Check its start command"
             // A file is called what it is called; everything else starts the sentence.
             val name = file.find(what)?.groupValues?.get(1) ?: whose.replace(what.removePrefix("cap_add: "), "$1").sentenceStart
             return "$name ${if (name.startsWith("Devices") || name.startsWith("Secrets")) "stay" else "stays"} behind"
         }
 
         private companion object {
-            val missed = Regex("""^(env_file|port \d|file |directory |command: |the Docker socket|privileged|cap_add|devices|secrets and configs|network_mode: host|volumes_from|volume \S+ shared|user: |working_dir: |the image's entrypoint|\w+=)""")
+            val missed = Regex("""^(env_file|extends: |pre_start|port \d|file |directory |command: |the Docker socket|privileged|cap_add|devices|secrets and configs|network_mode: host|volumes_from|volume \S+ shared|user: |working_dir: |the image's entrypoint|x-servera\.|\w+=)""")
             val ofSettings = Regex(" /(etc|usr|docker-entrypoint)")
             val shared = Regex("""^volume (\S+) shared """)
             val value = Regex("""^(\w+)=""")
@@ -146,7 +152,7 @@ data class ComposeRequest(
     val content: String? = null, val url: String? = null, val values: Map<String, String> = emptyMap(), val choices: Map<String, ComposeChoice> = emptyMap(), val projectId: Id? = null,
 )
 
-private val aKey = Regex("""^\w*_\w*\b""")
+private val aKey = Regex("""^(\w*_\w*\b|x-servera\.)""")
 /** Starts a sentence; a key of a file stays as it is written there. */
 val String.sentenceStart: String get() = if (aKey.containsMatchIn(this)) this else replaceFirstChar { it.uppercase() }
 

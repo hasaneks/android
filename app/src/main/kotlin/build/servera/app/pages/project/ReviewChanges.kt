@@ -42,6 +42,7 @@ import build.servera.core.ProjectPane
 import build.servera.core.ProjectPlace
 import build.servera.core.project.Review
 import build.servera.core.said
+import build.servera.design.ActionRow
 import build.servera.design.AfterAMoment
 import build.servera.design.Button
 import build.servera.design.Chevron
@@ -242,8 +243,11 @@ private fun ReviewRow(change: Review.Change, signed: Boolean, back: (() -> Unit)
         is Review.Say.Values -> values(say, broken = false)
     }
     val spoken = if (say is Review.Say.Values) Modifier.semantics { contentDescription = "${say.now ?: say.unset} to ${say.next ?: say.unset}" } else Modifier
+    // What runs now and what will, each on lines of its own.
+    val whole = @Composable { Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { name(); Text(if (say is Review.Say.Values) values(say, broken = true) else words, Step.Body, modifier = spoken) } }
     Column(Modifier.weight(1f).padding(vertical = 11.dp), Arrangement.spacedBy(3.dp)) {
-        FirstThatFits(Modifier.fillMaxWidth(),
+        // One line would show the first of several and leave out the others.
+        if (say is Review.Say.Values && say.lines) whole() else FirstThatFits(Modifier.fillMaxWidth(),
             {
                 Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(24.dp)) {
                     Box(Modifier.alignByBaseline()) { name() }
@@ -252,8 +256,7 @@ private fun ReviewRow(change: Review.Change, signed: Boolean, back: (() -> Unit)
                 }
             },
             { Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { name(); Text(words, Step.Body, modifier = spoken, lines = 1) } },
-            // What runs now and what will, each on lines of its own.
-            { Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { name(); Text(if (say is Review.Say.Values) values(say, broken = true) else words, Step.Body, modifier = spoken) } },
+            whole,
         )
         val by = change.by
         if (signed && by != null) Text(Review.Author(by, change.at).words, Step.Caption, ink = Inks.FgMuted)
@@ -274,9 +277,8 @@ private fun values(say: Review.Say.Values, broken: Boolean): AnnotatedString = b
 /** Discard All at the left, away from the main action; on a phone under it. */
 @Composable
 private fun ReviewActions(discards: Boolean, notes: Boolean, discard: () -> Unit, addNote: () -> Unit, main: @Composable () -> Unit) {
-    if (LocalWide.current) return Row(Modifier.fillMaxWidth().padding(top = 24.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        if (discards) Button("Discard All…", Kind.Ghost, modifier = Modifier.offset(x = (-16).dp), onClick = discard)
-        Spacer(Modifier.weight(1f))
+    if (LocalWide.current) return ActionRow(Modifier.padding(top = 24.dp), apart = if (discards) 16.dp else null) {
+        if (discards) Button("Discard All…", Kind.Ghost, onClick = discard)
         if (notes) Button("Add Note", Kind.Ghost, onClick = addNote)
         main()
     }

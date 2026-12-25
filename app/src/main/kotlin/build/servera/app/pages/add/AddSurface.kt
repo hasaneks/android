@@ -55,6 +55,8 @@ import build.servera.core.Place
 import build.servera.core.add.AddTemplate
 import build.servera.core.folder.FolderPlace
 import build.servera.design.Clipboard
+import build.servera.design.Dialog
+import build.servera.design.DialogSize
 import build.servera.design.Icon
 import build.servera.design.IconButton
 import build.servera.design.Icons
@@ -80,11 +82,12 @@ fun mayAddTo(project: ProjectModel?, home: InstallationHome): Boolean = mayAdd(P
 /**
  * Add, wherever it stands (docs/design.md, "Add"): the field, and under it a list that keeps its size from the
  * first question to the last. What it stands on is its host's. `start` is the step it opens on, by the name of
- * its choice; `done` hears that something was made, or that the work went on elsewhere; `leave` is the way out
- * with nothing left to go back from.
+ * its choice; `page` is on for the page of a new project, under which the one of an empty workspace still
+ * stands; `done` hears that something was made, or that the work went on elsewhere; `leave` is the way out with
+ * nothing left to go back from.
  */
 @Composable
-fun AddSurface(project: ProjectModel?, start: String = "", modifier: Modifier = Modifier, done: () -> Unit = {}, leave: () -> Unit = {}) {
+fun AddSurface(project: ProjectModel?, start: String = "", modifier: Modifier = Modifier, page: Boolean = false, done: () -> Unit = {}, leave: () -> Unit = {}) {
     val home = LocalHome.current
     if (!mayAddTo(project, home)) return Box(modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 40.dp), Alignment.Center) {
         Text(if (project == null) "You can look at this workspace, but not add to it" else "You can look at this project, but not add to it", Step.Lead, ink = Inks.FgMuted, align = TextAlign.Center)
@@ -92,7 +95,7 @@ fun AddSurface(project: ProjectModel?, start: String = "", modifier: Modifier = 
     val route = home.route
     val context = LocalContext.current
     // A phone that is folded or turned makes the page anew: what was begun goes on there.
-    val place = if (route.place.page != null) "add page" else if (route.adding != null) overPlace(project) else "add in ${project?.id}"
+    val place = if (page) "add page" else if (route.adding != null) overPlace(project) else "add in ${project?.id}"
     val finished = rememberUpdatedState(done)
     val add = remember(home, place) { route.work(place) { AddModel(project, home).apply { begin(start) } } }
     add.done = { route.work.remove(place); finished.value() }
@@ -112,6 +115,7 @@ private fun AddQuestions(add: AddModel, leave: () -> Unit, modifier: Modifier) {
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(add, owner) { owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { add.returned() } }
     AddChoosers(add)
+    if (add.naming) Dialog({ add.naming = false }, DialogSize.Small) { NameProjectDialog(add) }
     // The system's way back goes one question back before it leaves.
     BackHandler(!add.isFirst || !add.isEmpty) { add.back() }
 

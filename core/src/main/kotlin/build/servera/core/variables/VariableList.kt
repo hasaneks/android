@@ -11,9 +11,9 @@ data class ListedVariable(val key: String, val value: String = "", val sealed: B
     val isSealed: Boolean get() = sealed == true
 }
 
-/** What a variable is since the last deploy. */
+/** What a variable is since the last deploy. A change that this version does not know counts as an edit. */
 @Serializable
-data class VariableChange(val key: String, val change: Kind, val by: String? = null, val at: Time? = null) {
+data class VariableChange(val key: String, val change: Kind = Kind.Edited, val by: String? = null, val at: Time? = null) {
     @Serializable
     enum class Kind {
         @SerialName("added") Added,

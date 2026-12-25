@@ -104,6 +104,8 @@ import build.servera.design.CancelButton
 import build.servera.design.Choice
 import build.servera.design.Corner
 import build.servera.design.DialogFrame
+import build.servera.design.DigitKeys
+import build.servera.design.Digits
 import build.servera.design.Inks
 import build.servera.design.Kind
 import build.servera.design.LocalDismiss
@@ -216,7 +218,7 @@ private fun MomentField(text: String, wrong: Boolean, asked: Int, modifier: Modi
     // A moment chosen elsewhere is written here; what is marked stays marked.
     val shown = if (value.text == text) value else value.copy(text, TextRange(value.selection.start.coerceAtMost(text.length), value.selection.end.coerceAtMost(text.length)))
     LaunchedEffect(asked) { if (asked > 0) focus.requestFocus() }
-    BasicTextField(
+    DigitKeys(Digits.Time) { BasicTextField(
         shown, { value = it; if (it.text != text) write(it.text) },
         modifier.focusRequester(focus).testTag("moment-time").semantics { contentDescription = "Time" }
             .onFocusChanged { if (focused && !it.isFocused) left(); focused = it.isFocused }
@@ -233,7 +235,7 @@ private fun MomentField(text: String, wrong: Boolean, asked: Int, modifier: Modi
         textStyle = type(Step.Body, color = Inks.Fg.color).copy(fontFeatureSettings = "tnum"), singleLine = true, cursorBrush = SolidColor(Inks.Fg.color),
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Text, imeAction = ImeAction.Done), keyboardActions = KeyboardActions { returns?.press() },
         decorationBox = { inner -> Box(Modifier.fieldGround(focused, wrong).heightIn(min = Size.Field).padding(horizontal = 14.dp), Alignment.CenterStart) { inner() } },
-    )
+    ) }
 }
 
 private val RAIL = 320.dp

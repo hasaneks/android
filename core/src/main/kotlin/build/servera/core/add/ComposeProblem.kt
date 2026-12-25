@@ -31,7 +31,7 @@ class ComposeProblem(content: String) {
         return ComposeRemark(spot.line, if (rest.isEmpty()) rest else rest.replaceFirstChar { it.uppercase() } + if (rest.last() in ".!?") "" else ".")
     }
 
-    /** What of a sound file does not come along: services of a profile, and what it includes. */
+    /** What of a sound file does not come along: services of a profile, what it includes, and what only another Servera knows. */
     fun leftOut(plan: ComposePlan): List<ComposeRemark> = buildList {
         val names = plan.skipped.orEmpty().map { it.name }
         if (names.isNotEmpty()) add(ComposeRemark(file.lineOf("services.${names[0]}.profiles"), when (names.size) {
@@ -40,6 +40,7 @@ class ComposeProblem(content: String) {
             else -> "${names.size} services are not imported: they have a profile."
         }))
         file.find { it.startsWith("include:") }?.let { add(ComposeRemark(it, "The files this one includes are not imported.")) }
+        for (note in plan.notes.orEmpty()) ownKey.find(note)?.let { add(ComposeRemark(file.lineOf(it.groupValues[1]), note)) }
     }
 
     private class Rule(val pattern: Regex, val say: (m: List<String>, file: ComposeLines, spot: ComposeLines.Spot) -> ComposeRemark?)
@@ -47,6 +48,7 @@ class ComposeProblem(content: String) {
     private companion object {
         val notValid = Regex("^this is not a valid Compose file: ", RegexOption.IGNORE_CASE)
         val space = Regex("""\s+""")
+        val ownKey = Regex("""^(x-servera\.[^:]+): """)
         val before = Regex("""^((construct errors|validating compose\.yaml|line \d+): )+""")
 
         val takes = mapOf("mapping" to "settings below it, not a value", "array" to "a list", "string" to "a text", "integer" to "a whole number", "number" to "a number", "boolean" to "true or false")

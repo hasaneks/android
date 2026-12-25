@@ -126,6 +126,9 @@ class ChangesTest {
         assertEquals("off", value("deploy.pageCheck", "false"))
         assertEquals("a, 2", value("networking.aliases", "[\"a\", 2]"))
         assertNull(value("source.branch", "\"\""))
+        assertEquals("Request", value("source.type", "\"http\""))
+        assertEquals("15 s", value("source.request.timeoutSeconds", "15"))
+        assertEquals(listOf("URL", "GET"), listOf(ChangeWords.label("source.request.url"), ChangeWords.unset("source.request.method")))
         assertEquals(listOf("1", "No limit", "Not set"), listOf("deploy.replicas", "deploy.resources.memoryMB", "deploy.nothing").map(ChangeWords::unset))
     }
 
@@ -232,6 +235,12 @@ class SettingsRulesTest {
         assertEquals("Not used yet", list[2].used(true, now))
         assertEquals("srv_ab…", list[2].facts(now)[0])
         assertEquals("Never expires", list[2].facts(now)[3])
+    }
+
+    @Test fun valuesWithSeveralLines() {
+        fun values(now: String?, next: String?) = Review.Say.Values(now, next, code = true).lines
+        assertTrue(values("npm ci", "npm ci\nnpm run migrate") && values("a\nb", null))
+        assertFalse(values("npm ci", "npm start\n") || values(null, null))
     }
 
     @Test fun deleting() {

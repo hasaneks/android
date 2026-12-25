@@ -80,6 +80,12 @@ class AppModel {
         return InstallationHome(of, this).also { home = it }
     }
 
+    /** What went wrong on an installation that does not show any more is said on the one that does. */
+    internal fun fail(on: Installation, words: String) {
+        val here = home ?: return
+        here.toasts.fail(if (here.installation.id == on.id) words else "${on.title}: $words")
+    }
+
     fun open(place: Place, on: UUID, showsState: Boolean = false) {
         if (installations.none { it.id == on }) return
         select(on)

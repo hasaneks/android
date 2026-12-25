@@ -1,5 +1,7 @@
 package build.servera.core.settings
 
+import build.servera.core.APIClient
+import build.servera.core.APIError
 import build.servera.core.Id
 import build.servera.core.Tone
 import kotlinx.serialization.Serializable
@@ -142,4 +144,17 @@ class RegistryDraft(
         "registry.gitlab.com" -> SignIn("Username", "Deploy token", "[Create one](https://docs.gitlab.com/user/project/deploy_tokens/) with read_registry. GitLab shows its username beside it.")
         else -> SignIn("Username", "Password or token")
     }
+}
+
+@Serializable private data class InstallLink(val url: String)
+
+/**
+ * Where GitHub is asked for an account and its repositories. The workspace it is connected from may use the
+ * account at once; an installation that does not know of that refuses the word, and is asked without it.
+ */
+suspend fun APIClient.gitHubInstall(workspace: Id?, returnTo: String? = null): String {
+    val back = listOfNotNull(returnTo?.let { "returnTo" to it }).toMap()
+    suspend fun link(body: Map<String, String>) = call<InstallLink, Map<String, String>>("POST", "/github/install", body = body).url
+    if (workspace == null) return link(back)
+    return try { link(back + ("workspace" to workspace.toString())) } catch (e: APIError) { if (e.unknownField == "workspace") link(back) else throw e }
 }

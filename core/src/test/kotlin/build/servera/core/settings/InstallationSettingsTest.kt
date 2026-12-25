@@ -120,6 +120,10 @@ class InstallationSettingsTest {
         assertEquals("signed in", says("auth.login", "{}"))
         assertEquals("renamed the passkey iPhone to Phone", says("auth.passkey.rename", """{"was":"iPhone","passkey":"Phone"}"""))
         assertEquals("allowed Bot to delete the service api", says("approval.allow", """{"asker":"Bot","what":"delete the service api"}"""))
+        assertEquals("saved the project as the template shop", says("template.save", """{"name":"shop"}"""))
+        assertEquals("changed their email address from a@x.example to b@x.example", says("auth.email.change", """{"from":"a@x.example","to":"b@x.example"}"""))
+        val servers = listOf("""{"buildServer":true}""", """{"buildServer":false}""", """{"buildServer":false,"schedulable":true}""", """{"schedulable":false}""").map { LogWords.sentence(entry("node.update", "node", "fsn1", it)) }
+        assertEquals(listOf("made fsn1 a build server", "made fsn1 an ordinary server", "opened fsn1 to new services", "closed fsn1 to new services"), servers)
         assertTrue(LogWords.details(entry("approval.ask", data = """{"asker":"Bot","what":"restart api"}""")).facts.isEmpty())
         assertEquals(listOf("Storefront · Production"), LogWords.details(entry("approval.ask", data = """{"facts":["Storefront","Production"]}""")).facts.map { it.second })
         assertTrue(says("service.public_variable", """{"name":"SITE_KEY","public":true}""").startsWith("said that SITE_KEY of "))

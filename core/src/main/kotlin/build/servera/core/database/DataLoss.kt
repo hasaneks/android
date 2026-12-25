@@ -11,7 +11,7 @@ import java.util.UUID
 /** What the server says, with its full stop. */
 private val String.whole: String get() = if (isEmpty() || last() in ".!?…") this else "$this."
 
-/** Tables whose rows disappeared from a Postgres database (GET /projects/{id}/losses, ADR 0107). */
+/** Tables whose rows disappeared from a database (GET /projects/{id}/losses, ADR 0107 and 0126). */
 @Serializable
 data class DataLoss(
     val id: Id, val serviceId: Id,
@@ -52,12 +52,12 @@ data class BackPlan(
     val problem: String? = null,
 ) {
     /** `action`: create, fill or skip. */
-    @Serializable data class Table(val database: String, val schema: String, val name: String, val action: String, val why: String? = null)
+    @Serializable data class Table(val database: String, val schema: String = "", val name: String, val action: String, val why: String? = null)
     @Serializable data class Other(val kind: String)
 
     /** "users", "audit.entries"; with the database's name where there is more than one. */
     fun name(t: Table): String {
-        val name = if (t.schema == "public") t.name else "${t.schema}.${t.name}"
+        val name = if (t.schema == "public" || t.schema.isEmpty()) t.name else "${t.schema}.${t.name}"
         return if (tables.distinctBy { it.database }.size > 1) "${t.database}: $name" else name
     }
 
@@ -73,8 +73,11 @@ data class BackPlan(
         ).joinToString(" and ")
         // A key to or from a table that stayed is checked against its rows, which must not change meanwhile.
         val keys = others.any { it.kind == "foreign key" }
+        // MySQL, which has no schemas, cannot take the making of a table back: they come first, at once, and the rows after.
+        val inTwo = made > 0 && filled > 0 && tables.any { it.schema.isEmpty() }
+        val how = if (inTwo) "Those that are gone come back first, all or none, and the empty ones are filled right after" else "It is all or nothing"
         return listOfNotNull(
-            "${all.ifEmpty { "What belongs to them is made again" }}, with everything ${if (one) "it" else "they"} held then. It is all or nothing${if (keys) "" else ", and nothing else in $service changes"}.",
+            "${all.ifEmpty { "What belongs to them is made again" }}, with everything ${if (one) "it" else "they"} held then. $how${if (keys) "" else ", and nothing else in $service changes"}.",
             if (keys) "${if (one) "Its" else "Their"} foreign keys to and from other tables come back too, and writes to those wait until it is done." else null,
             if (filled > 0) "Writes to ${if (filled == 1) "the table that is" else "the tables that are"} filled wait until it is done." else null,
         ).joinToString(" ")

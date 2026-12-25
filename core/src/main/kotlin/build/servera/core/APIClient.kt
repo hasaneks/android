@@ -95,6 +95,9 @@ object Http {
     /** The server sends a keep-alive every 15 seconds; two missed mean the connection is gone. */
     val streams: OkHttpClient by lazy { client.newBuilder().readTimeout(35, TimeUnit.SECONDS).build() }
 
+    /** The databases are backed up once more before anything is deleted, and only then comes the answer. */
+    val patient: OkHttpClient by lazy { client.newBuilder().readTimeout(3, TimeUnit.HOURS).build() }
+
     /** An upload's answer waits until everything has been read. */
     val uploads: OkHttpClient by lazy {
         client.newBuilder().readTimeout(600, TimeUnit.SECONDS).writeTimeout(600, TimeUnit.SECONDS).build()
@@ -108,6 +111,9 @@ private const val EITHER = "Say which it is: body = … for what is sent, act() 
  * release publishes; this client reads only what the app shows.
  */
 class APIClient(val server: String, val token: String?, private val http: OkHttpClient = Http.client) {
+    /** The same installation, for a question whose answer may take hours. */
+    val patient: APIClient get() = APIClient(server, token, Http.patient)
+
     suspend inline fun <reified T> get(path: String, query: Map<String, String> = emptyMap()): T =
         decode(serializer<T>(), ask("GET", path, query))
 

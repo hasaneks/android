@@ -63,8 +63,8 @@ class AddMaker(
     suspend fun template(template: AddTemplate) = put(template.name) { deploying(client.act("POST", "/projects/${it.project}/stacks/${template.key}"), it) }
     suspend fun compose(name: String, content: String) = put(name) { deploying(client.call("POST", "/projects/${it.project}/compose", body = mapOf("content" to content)), it) }
 
-    /** An empty service in a project; at home, an empty project. */
-    suspend fun empty() = put(AddNames.random()) { if (this.at == null) AddFilled() else AddFilled(add(listOf(AddNewService("service")), it)) }
+    /** An empty service in a project; at home, an empty project called `name`. */
+    suspend fun empty(name: String = AddNames.random()) = put(name) { if (this.at == null) AddFilled() else AddFilled(add(listOf(AddNewService("service")), it)) }
 
     private fun from(code: AddRepoRef, schedule: String? = null) = AddNewService(
         AddNames.code(code.repo, code.rootDir), AddNewService.Source("repo", repo = code.repo, branch = code.branch, rootDir = code.rootDir, autoDeploy = true), cronSchedule = schedule,

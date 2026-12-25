@@ -87,6 +87,7 @@ import build.servera.design.HostName
 import build.servera.design.Icon
 import build.servera.design.Icons
 import build.servera.design.Inks
+import build.servera.design.Kind
 import build.servera.design.LocalGround
 import build.servera.design.LocalStep
 import build.servera.design.LocalWide
@@ -130,7 +131,7 @@ fun ServiceOverviewPage(project: ProjectModel, item: CanvasService) {
             ServiceHead(project, item)
             ServiceFailure(project, item)
             if (attention.isNotEmpty()) Pane { for (a in attention) Needs(project, item, a) }
-            if (item.service.database?.engine == "postgres") LostTables(project, item)
+            if (item.service.losesTables) LostTables(project, item)
             if (item.service.restoredFrom != null || item.service.restoringTo != null) RestoredFrom(project, item)
             if (item.service.kind == "database") ConnectionString(project, item) { ServiceReach(project, item) } else ServiceReach(project, item)
             // Nothing measures the runs of a cron job.
@@ -155,6 +156,7 @@ private fun Needs(project: ProjectModel, item: CanvasService, a: Attention) {
     val gone = a.deleted
     val port = a.ports?.firstOrNull()
     val deploys = home.session.deploys(project)
+    val unasked = item.domains.orEmpty().firstOrNull { it.hostname == a.target }
     when {
         // What it misses comes back from here; everything else is mended where it is set.
         gone != null && home.session.administers(project) -> PaneRow(a.title, lead = dot, note = a.detail, whole = true) {
@@ -165,6 +167,13 @@ private fun Needs(project: ProjectModel, item: CanvasService, a: Attention) {
             PaneRow(a.title, lead = dot, note = if (a.ports?.size == 1) null else a.detail, whole = true) {
                 WorkButton("Use Port $port", scale = Scale.Small, goesOn = item.next != null) { project.usePort(port, item, deploys = item.pending == 0) }
             }
+        // An address nothing had asked for, which an earlier version opened by itself: a person says whether it stays.
+        a.kind == "open" && deploys && unasked != null -> PaneRow(a.title, lead = dot, note = a.detail, whole = true) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WorkButton("Keep", Kind.Ghost, Scale.Small) { project.client.send("PATCH", "/domains/${unasked.id}", body = mapOf("keep" to true)); project.loadServices() }
+                WorkButton("Remove", scale = Scale.Small) { project.client.delete("/domains/${unasked.id}"); project.loadServices() }
+            }
+        }
         // A viewer has no variables to be taken to.
         a.tab == "variables" && !deploys -> PaneRow(a.title, lead = dot, note = a.detail, whole = true)
         a.idea == true -> PaneRow(a.title, note = a.detail, value = a.place, onClick = open)

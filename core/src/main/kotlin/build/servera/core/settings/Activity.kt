@@ -138,6 +138,7 @@ object LogWords {
         "project.logo.delete" to "removed the picture of {t}",
         "project.move" to "moved {t} to another workspace",
         "project.import.railway" to "imported {t} from Railway",
+        "project.import.dokploy" to "imported {t} from Dokploy",
         "environment.create" to "created {environment}",
         "environment.rename" to "renamed an environment to {t}",
         "environment.delete" to "deleted {environment}",
@@ -147,12 +148,13 @@ object LogWords {
         "dashboard.update" to "changed the charts of {t}",
         "previews.update" to "changed the previews of {t}",
         "previews.seed" to "changed the data that previews of {t} start with",
-        "migration.copy" to "copied data from Railway into {t}",
-        "migration.cutover.start" to "started switching {t} over from Railway",
-        "migration.cutover.done" to "switched {t} over from Railway",
-        "migration.cutover.fail" to "could not switch {t} over from Railway",
-        "migration.move-back" to "moved {t} back to Railway",
-        "migration.finish" to "finished moving {t} from Railway",
+        "migration.copy" to "copied data into {t}",
+        "migration.cutover.start" to "started switching {t} over",
+        "migration.cutover.done" to "switched {t} over",
+        "migration.cutover.fail" to "could not switch {t} over",
+        "migration.cutover.cancel" to "cancelled switching {t} over",
+        "migration.move-back" to "moved {t} back",
+        "migration.finish" to "finished moving {t} here",
         "migration.token.forget" to "removed the Railway token of {t}",
         "monitor.create" to "added {alert}",
         "monitor.update" to "changed {alert}",
@@ -255,6 +257,10 @@ object LogWords {
             "workspace.invite.revoke" -> person?.let { "withdrew the invitation of $it" } ?: "withdrew an invitation"
             "workspace.member.role" -> "made ${person ?: "a former member"} $role"
             "workspace.member.remove" -> if (d.text("user").lowercase() == e.actor.id?.toString().orEmpty()) "left the workspace" else "removed ${person ?: "a member"}"
+            "template.save" -> "saved the project as the template ${text("name", "of an unknown name")}"
+            "template.use" -> "added the template ${text("name", "of an unknown name")}"
+            "template.delete" -> "deleted the template ${text("name", "of an unknown name")}"
+            "auth.email.change" -> "changed their email address from ${d.text("from")} to ${d.text("to")}"
             "registry.create" -> "added the registry ${d.text("registry")}"
             "registry.update" -> "changed the registry ${d.text("registry")}"
             "registry.delete" -> "removed the registry ${d.text("registry")}"
@@ -279,7 +285,13 @@ object LogWords {
             "approval.refuse" -> "did not allow ${d.text("asker")} to ${d.text("what")}"
             "approval.revoke" -> "took back the yes for ${d.text("asker")} to ${d.text("what")}"
             "approval.expire" -> "did not allow ${d.text("asker")} to ${d.text("what")}, because nobody answered"
-            "node.update" -> if (d.values["schedulable"]?.bool == false) "closed {t} to new services" else "opened {t} to new services"
+            "node.update" -> when {
+                d.values["schedulable"]?.bool == false -> "closed {t} to new services"
+                // One that takes new services again is no build server any more: that needs no words of its own.
+                d.values["schedulable"]?.bool == true || d.values["buildServer"]?.bool == null -> "opened {t} to new services"
+                d.on("buildServer") -> "made {t} a build server"
+                else -> "made {t} an ordinary server"
+            }
             "notification_channel.create" -> "turned on notifications by ${d.text("kind").let { if (it == "email" || it == "webhook") it else upper(it) }}"
             "system.upgrade" -> "updated Servera to ${d.text("to")}"
             "system.upgrade_nodes" -> "updated the servers to ${d.text("to")}"
@@ -353,7 +365,7 @@ object LogWords {
     )
     /** Yes or no of these is what the sentence says. */
     private val said = setOf(
-        "approval.ask asker", "approval.ask token", "token.update asks", "automatic", "dismissed", "install", "new", "on", "protected", "providersOnly", "proxied", "schedulable",
+        "approval.ask asker", "approval.ask token", "token.update asks", "automatic", "buildServer", "dismissed", "install", "new", "on", "protected", "providersOnly", "proxied", "schedulable",
     )
 
     data class Details(val facts: List<Pair<String, String>>, val more: String?)

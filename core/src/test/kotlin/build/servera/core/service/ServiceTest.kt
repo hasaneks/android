@@ -6,6 +6,7 @@ import build.servera.core.Format
 import build.servera.core.JSONValue
 import build.servera.core.Json
 import build.servera.core.Tone
+import build.servera.core.map.CardFace
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -41,6 +42,22 @@ class ServiceTest {
         assertEquals(case.title, problem.title)
         assertEquals(case.fix, problem.fix?.label)
         if (case.row != null) assertEquals(case.row, d.reason) else assertTrue("what it printed says nothing of this: ${d.reason}", d.reason!!.startsWith(case.title))
+    }
+
+    /** What only an installation with several servers says; a card says the same as the heading. */
+    @Test fun reasonsOfSeveralServers() = listOf(
+        listOf("fsn1 needs an update before it can build for other servers: update Servera on it (Settings → Updates → Update Servers), then deploy again", "The build server needs an update first", null, "Updates"),
+        listOf("fsn1 does not reach hel1: the firewall of hel1 has to let in UDP 51820", "fsn1 does not reach hel1", "The firewall of hel1 has to let in UDP 51820.", null),
+        listOf("copy the image from fsn1: the server it runs on is offline", "The image could not be copied from fsn1", "The server it runs on is offline.", null),
+        listOf("copy the image from fsn1: it was removed. Deploy again", "The image could not be copied from fsn1", "It was removed. Deploy again.", null),
+        listOf("the disk of fsn1 is full. Make room on it, then deploy again", "The disk of fsn1 is full", "Make room on it, then deploy again.", "Servers"),
+        listOf("fsn1: the server is offline", "fsn1 does not answer", null, null),
+        listOf("fsn1: the agent restarted", "fsn1 does not answer", null, null),
+        listOf("fsn1: agent disconnected", "fsn1 does not answer", null, null),
+    ).forEach { (said, title, detail, fix) ->
+        val problem = deployment("failed", said!!).problem!!
+        assertEquals(listOf(title, detail, fix), listOf(problem.title, problem.detail, problem.fix?.label))
+        assertEquals(title, CardFace.reason(said))
     }
 
     /**
@@ -141,6 +158,7 @@ class ServiceTest {
         assertEquals("Deploying", deployment("building", "", """"source": {"image": "nginx:1.27"}, $image""").word(item).label)
         assertEquals("Building", deployment("building", "", """"source": {"upload": "a1"}, $image""").word(item).label)
         assertEquals("Building", deployment("building", "", """"config": {"source": {"type": "repo", "repo": "acme/shop"}}""").word(item).label)
+        assertEquals("Deploying", deployment("building", "", """"config": {"source": {"type": "http", "request": {"url": "https://acme.test"}}}""").word(item).label)
     }
 
     /** The button of a job whose run goes on stops it, rather than offer a second one that is refused. */

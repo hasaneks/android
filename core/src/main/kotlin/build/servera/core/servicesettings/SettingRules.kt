@@ -1,5 +1,6 @@
 package build.servera.core.servicesettings
 
+import build.servera.core.Deployment
 import build.servera.core.JSONValue
 import build.servera.core.JSONValue.Bool
 import build.servera.core.JSONValue.Null
@@ -107,6 +108,13 @@ object SettingRules {
         return defaults.keys.filter { same(config, deployed, it) && (!onByItself(it) || config[it].isNull) }.fold(config) { c, path -> c.put(path, deployed[path]) }
     }
 
+    /**
+     * Whether it only sends a request (ADR 0118): nothing of it listens or takes memory. A directory deployed
+     * over it runs like any other.
+     */
+    fun onlySends(config: JSONValue, deployment: Deployment?): Boolean =
+        config["source.type"].string == "http" && deployment?.source?.upload.isNullOrEmpty()
+
     /** Drops what is empty or has no meaning for the source, and keeps the rest. */
     fun clean(config: JSONValue): JSONValue {
         var c = config
@@ -122,6 +130,7 @@ object SettingRules {
         drop("source.rootDir", unless = fromRepo || built)
         // What keeps an image up to date goes with the image: the next one was not asked about.
         drop("source.image", "source.autoUpdate", unless = type == "image")
+        drop("source.request", unless = type == "http")
         val pushes = fromRepo && c["source.autoDeploy"].bool == true
         c = c.with("source.autoDeploy", Bool(pushes))
         drop("source.waitForCI", unless = pushes)

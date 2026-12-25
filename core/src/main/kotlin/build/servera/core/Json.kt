@@ -45,7 +45,10 @@ fun instantOrNull(text: String?): Instant? = try {
 } catch (_: DateTimeParseException) { null }
 
 object Json {
-    /** The API's answers: what this version does not know is passed over, what is missing is null. */
+    /**
+     * The API's answers: what this version does not know is passed over, what is missing is null. A later installation
+     * may add values to a list, so a field that holds an enum has a default, which stands for those.
+     */
     val api = kotlinx.serialization.json.Json {
         ignoreUnknownKeys = true
         explicitNulls = false

@@ -81,8 +81,9 @@ fun ScaleSettings() {
             if (!settings.item.volumes.isNullOrEmpty()) SettingRow("Replicas", hint = "A volume belongs to one replica at a time.", value = "1, because of its volume", modifier = Modifier.anchored("deploy.replicas"))
             else NumberSetting("deploy.replicas", SettingCheck.whole(1..50), prompt = "1", steps = 1..50)
         }
-        Limits(servers.orEmpty())
-        VolumeSetting()
+        // A request takes next to nothing and keeps nothing: what is set is only there to be taken away.
+        if (!settings.onlySends || settings.isSet("deploy.resources.memoryMB") || settings.isSet("deploy.resources.cpus")) Limits(servers.orEmpty())
+        if (!settings.onlySends || !settings.item.volumes.isNullOrEmpty()) VolumeSetting()
     }
 }
 

@@ -241,7 +241,10 @@ data class Service(
     /** What it can do as a database; only databases have it. */
     val database: DatabaseAbilities? = null,
     val canvasX: Double? = null, val canvasY: Double? = null,
-)
+) {
+    /** Servera notices when tables of this database disappear (MariaDB's engine is mysql too). */
+    val losesTables: Boolean get() = database?.engine == "postgres" || database?.engine == "mysql"
+}
 
 @Serializable
 data class DatabaseAbilities(
@@ -366,8 +369,9 @@ data class Deployment(
         return listOf(source?.image, config?.get("source.image")?.string, image).firstOrNull { !it.isNullOrEmpty() }
     }
 
-    /** An image is not built; what was sent from a computer is, whatever the service has as its source. */
-    val phase: String get() = if (status == DeploymentStatus.Building && pulled != null && source?.upload.isNullOrEmpty()) "deploying" else status.raw
+    /** An image is not built, and neither is a request; what was sent from a computer is, whatever the service has as its source. */
+    val isFetched: Boolean get() = source?.upload.isNullOrEmpty() && (pulled != null || config?.get("source.type")?.string == "http")
+    val phase: String get() = if (status == DeploymentStatus.Building && isFetched) "deploying" else status.raw
 
     /** What it deployed, as its title: the commit's first line, the commit, or the image. */
     val title: String get() = source?.message?.lineSequence()?.firstOrNull { it.isNotEmpty() }

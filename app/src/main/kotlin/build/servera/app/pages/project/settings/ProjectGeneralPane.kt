@@ -80,6 +80,7 @@ import build.servera.design.Step
 import build.servera.design.Text
 import build.servera.design.WorkButton
 import build.servera.design.fieldGround
+import build.servera.design.rememberHere
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -272,23 +273,26 @@ private fun MoveProjectDialog(project: ProjectModel, name: String, from: String?
  * nothing is deleted, and the dialog says why and offers to go on without that backup.
  */
 @Composable
-private fun DeleteProjectDialog(project: ProjectModel, name: String) {
+internal fun DeleteProjectDialog(project: ProjectModel, name: String) {
     val home = LocalHome.current
     val dismiss = LocalDismiss.current
     var back by remember { mutableStateOf<WayBack>(WayBack.Unknown) }
     // What the last backup failed with: it is another question then.
     var failure by remember { mutableStateOf<String?>(null) }
+    val here = rememberHere()
     LaunchedEffect(Unit) { back = home.model.wayBack() }
 
     suspend fun delete(skipping: Boolean) {
         try {
-            home.model.deleting(project.id) { project.client.send("DELETE", "/projects/${project.id}", Confirmed(name, skipping)) }
+            home.model.deleting(project.id) { project.client.patient.send("DELETE", "/projects/${project.id}", Confirmed(name, skipping)) }
         } catch (e: APIError) {
-            failure = e.noFinalBackup ?: throw e
+            val why = e.noFinalBackup ?: throw e
+            if (here()) failure = why else home.toasts.fail("$name was not deleted: $why")
             return
         }
         dismiss()
-        home.route.home()
+        // Someone who went on to another page meanwhile stays there.
+        if (home.route.place.project == project.id) home.route.home()
         home.model.sayDeleted(project.id, name, back != WayBack.None, home.toasts)
         home.model.load()
     }

@@ -329,7 +329,7 @@ class SearchIndexTest {
     @Test fun knowsWhatEachKindOfServiceHas() {
         fun section(word: String, kind: SearchSettings.Kind) = SearchSettings.service.filter { it.fits(kind) && " $word" in " ${it.entry.name} ${it.entry.words}".lowercase() }.map { it.section }.distinct()
         fun kind(kind: String, template: String = "", source: String = "") = SearchSettings.Kind(kind, template, source)
-        val repo = kind("app", source = "repo"); val image = kind("app", source = "image"); val code = kind("app", source = "code"); val postgres = kind("database", "postgres", "image")
+        val repo = kind("app", source = "repo"); val image = kind("app", source = "image"); val code = kind("app", source = "code"); val request = kind("app", source = "http"); val postgres = kind("database", "postgres", "image")
         assertEquals(SettingsPane.entries.toSet(), SearchSettings.installation.keys)
         assertEquals(ProjectPane.entries.toSet(), SearchSettings.project.map { it.pane }.toSet())
         assertEquals(ServicePlace.entries.toSet(), SearchSettings.places.keys)
@@ -337,6 +337,7 @@ class SearchIndexTest {
         for ((word, of, sections) in listOf(
             Triple("dockerfile", repo, "source"), Triple("domain", repo, "networking"), Triple("ram", repo, "scale"), Triple("pgvector", postgres, "database"), Triple("dockerfile", image, ""), Triple("replicas", postgres, ""),
             Triple("bun", code, "source"), Triple("failover", kind("database", "mysql", "image"), ""), Triple("password", postgres.copy(standby = true), ""),
+            Triple("webhook", request, "source"), Triple("webhook", image, ""), Triple("entrypoint", request, ""), Triple("chromium", request, ""), Triple("workdir", request, ""),
             // A function starts its code itself, and nothing that runs on a schedule keeps running.
             Triple("entrypoint", code, ""), Triple("entrypoint", postgres, "deploy"), Triple("crash", image.copy(cron = true), ""), Triple("sigterm", image.copy(cron = true), ""),
         )) assertEquals(word, sections, section(word, of).joinToString())

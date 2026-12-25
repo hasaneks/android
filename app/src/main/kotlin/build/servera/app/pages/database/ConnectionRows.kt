@@ -83,6 +83,7 @@ import build.servera.design.Segmented
 import build.servera.design.Size
 import build.servera.design.Skeleton
 import build.servera.design.Step
+import build.servera.design.StepButton
 import build.servera.design.Switch
 import build.servera.design.Text
 import build.servera.design.fieldGround
@@ -269,18 +270,19 @@ private fun PoolSize(size: Int, save: (Int) -> Unit) {
     val focus = LocalFocusManager.current
     val number = (typed ?: size.toString()).toIntOrNull()?.takeIf { it in DatabasePooling.range }
     val wrong = number == null && !typed.isNullOrEmpty()
-    fun settle() {
-        if (typed == null || number == null) return
+    // A lambda and no function: a reference to a local function equals the one before it, and the number it knew would stay the first.
+    val settle: () -> Unit = settle@{
+        if (typed == null || number == null) return@settle
         if (number != size) save(number)
         typed = null
     }
-    val leave by rememberUpdatedState(::settle)
+    val leave by rememberUpdatedState(settle)
     DisposableEffect(Unit) { onDispose { leave() } }
     LaunchedEffect(typed) { if (typed != null) { delay(900); leave() } }
     fun move(up: Boolean) { typed = DatabasePooling.moved(number ?: size, up).toString() }
     PaneRow("Pool size", note = if (wrong) "Between 1 and 1,000" else null, tone = if (wrong) Tone.Danger else null, trail = {
         Row(Modifier.fieldGround(focused, wrong), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(Icons.Minus, "Fewer connections", 16.dp, enabled = number != null && number > DatabasePooling.range.first) { move(false) }
+            StepButton(Icons.Minus, "Fewer connections", enabled = number != null && number > DatabasePooling.range.first) { move(false) }
             BasicTextField(
                 typed ?: size.toString(), { text -> typed = text.filter(Char::isDigit) },
                 Modifier.width(48.dp).onFocusChanged {
@@ -298,7 +300,7 @@ private fun PoolSize(size: Int, save: (Int) -> Unit) {
                 textStyle = type(Step.Body, color = Inks.Fg.color).copy(textAlign = TextAlign.Center), singleLine = true, cursorBrush = SolidColor(Inks.Fg.color),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
             )
-            IconButton(Icons.Plus, "More connections", 16.dp, enabled = number != null && number < DatabasePooling.range.last) { move(true) }
+            StepButton(Icons.Plus, "More connections", enabled = number != null && number < DatabasePooling.range.last) { move(true) }
         }
     })
 }

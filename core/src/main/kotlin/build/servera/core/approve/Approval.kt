@@ -22,7 +22,8 @@ import java.util.UUID
 @Serializable
 data class Approval(
     val id: Id,
-    val state: State,
+    /** One that a later installation says and this version does not know is [State.Unknown]. */
+    val state: State = State.Unknown,
     /** What the agent says it is called; the token's name is certain. */
     val asker: String,
     val token: String = "",
@@ -47,6 +48,8 @@ data class Approval(
         @SerialName("allowed") Allowed,
         @SerialName("refused") Refused,
         @SerialName("expired") Expired,
+        /** Whatever became of it, nobody is asked any more. */
+        Unknown,
     }
 
     // The page's words (web/src/features/approve/words.ts).
@@ -57,6 +60,7 @@ data class Approval(
             State.Allowed -> "Allowed"
             State.Refused -> "Not Allowed"
             State.Expired -> "Nobody Answered"
+            State.Unknown -> "No Longer Waiting"
         }
 
     private val forHours: Boolean get() = (forMinutes ?: 0) > 0
@@ -76,6 +80,7 @@ data class Approval(
     /** What an answer means; `here` when it was given on this page a moment ago. */
     fun outcome(here: Boolean, now: Instant = Instant.now()): String {
         val wanted = "$asker wanted to $what."
+        if (state == State.Unknown) return wanted
         if (state == State.Expired) return "$wanted It was refused, and nothing was changed."
         val on = decidedOn?.takeIf { it.isNotEmpty() }?.let { " on $it" }.orEmpty()
         val at = decidedAt?.let { ", ${Format.ago(it, now)}" }.orEmpty()

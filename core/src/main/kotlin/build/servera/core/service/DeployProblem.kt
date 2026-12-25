@@ -139,6 +139,11 @@ private fun full(registry: String) = DeployProblem("$registry lets no more be pu
  */
 private val rules: List<Pair<String, (List<String?>) -> DeployProblem>> = listOf(
     """^the server's disk is full""" to { DeployProblem("The server's disk is full", "Make room on it, then deploy again.", fix = DeployProblem.Fix.Servers) },
+    """^the disk of (\S+) is full""" to { DeployProblem("The disk of ${it[1]} is full", "Make room on it, then deploy again.", fix = DeployProblem.Fix.Servers) },
+    """^\S+ needs an update before it can build""" to { DeployProblem("The build server needs an update first", fix = DeployProblem.Fix.Pane("Updates", SettingsPane.Updates)) },
+    """^(\S+) does not reach (\S+): ([\s\S]*)$""" to { DeployProblem("${it[1]} does not reach ${it[2]}", sentence(it[3])) },
+    """^copy the image from (\S+): ([\s\S]*)$""" to { DeployProblem("The image could not be copied from ${it[1]}", sentence(it[2])) },
+    """^(\S+): (?:the server is offline|the agent restarted|agent disconnected)""" to { DeployProblem("${it[1]} does not answer") },
     """^build failed: .*process "(?:/bin/(?:ba)?sh (?:-o pipefail )?-c )?([\s\S]+?)" did not complete successfully: exit code: (\d+)""" to { m ->
         DeployProblem("The build failed", if (m[2] == "137") "“${m[1]}” was killed, usually for lack of memory." else "“${m[1]}” ended with exit code ${m[2]}.", fix = build)
     },
