@@ -18,6 +18,7 @@ import build.servera.core.PairingLink
 import build.servera.core.Place
 import build.servera.core.attempt
 import build.servera.core.isDemo
+import build.servera.core.settings.PasskeyLinks
 import build.servera.core.uuidOrNull
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -35,6 +36,7 @@ fun Installation.client(): APIClient = APIClient(server, if (isDemo) null else V
 @Stable
 class AppModel {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    val passkeys = PasskeyLinks()
     var installations by mutableStateOf(emptyList<Installation>())
         private set
     var currentID by mutableStateOf<UUID?>(null)

@@ -21,7 +21,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import build.servera.app.model.LocalApp
 import build.servera.app.model.LocalHome
-import build.servera.app.pages.settings.IdentityFields
+import build.servera.app.pages.settings.OwnerFields
+import build.servera.app.pages.settings.rememberProof
 import build.servera.core.Format
 import build.servera.core.Tone
 import build.servera.core.said
@@ -100,22 +101,27 @@ private fun Confirmed(
     val home = LocalHome.current
     val dismiss = LocalDismiss.current
     val device = if (LocalConfiguration.current.smallestScreenWidthDp >= 600) "tablet" else "phone"
+    val proof = rememberProof()
     var identity by remember { mutableStateOf(Identity()) }
     var typed by remember { mutableStateOf("") }
     var failure by remember { mutableStateOf<String?>(null) }
+    var sure by remember { mutableStateOf(false) }
     DialogFrame(title, text, actions = listOf(
         { DialogButton("Back", onClick = back) },
         {
             WorkButton(action, if (follow == null) Kind.Primary else Kind.Danger) {
                 failure = null
+                // Following takes this dialog away, and nothing could be asked then. An app that is there already stays.
+                val leaves = follow != null && name != domains.panel && hostOf(home.installation.server) == name
+                if (leaves && !sure && identity.password.isEmpty()) { proof.first(); sure = true }
                 try { follow?.invoke() } catch (e: CancellationException) { throw e } catch (e: Exception) {
                     failure = "This $device does not reach ${domains.panel} yet: ${e.said} Try again once it does, or it would lose this Servera."
                     return@WorkButton
                 }
                 val d = try {
-                    if (follow == null) home.client.moveBack(identity, name)
+                    if (follow == null) proof.run { home.client.moveBack(identity, name) }
                     // Having followed, the app shows the installation anew and this page's work ends: not this request.
-                    else app.scope.async { runCatching { home.client.retireAddresses(identity, name) } }.await().getOrThrow()
+                    else proof.run { app.scope.async { runCatching { home.client.retireAddresses(identity, name) } }.await().getOrThrow() }
                 } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = e.said; return@WorkButton }
                 dismiss()
                 changed(d)
@@ -129,7 +135,7 @@ private fun Confirmed(
                     Field("Name", typed, { typed = it }, focusesFirst = true, keyboard = KeyboardType.Uri)
                 }
             }
-            IdentityFields(identity, code = home.session.user?.twoStep == true, focuses = follow == null) { identity = it; failure = null }
+            OwnerFields(identity, focuses = follow == null) { identity = it; failure = null }
             RedLine(failure)
         }
     }

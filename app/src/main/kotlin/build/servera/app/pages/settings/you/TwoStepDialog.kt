@@ -25,6 +25,7 @@ import build.servera.app.model.LocalHome
 import build.servera.app.pages.logs.rememberHandedFile
 import build.servera.app.pages.settings.DigitsField
 import build.servera.app.pages.settings.IdentityFields
+import build.servera.app.pages.settings.OwnerFields
 import build.servera.app.pages.settings.ProblemNote
 import build.servera.app.pages.settings.QRImage
 import build.servera.app.pages.settings.rememberOpener
@@ -134,6 +135,7 @@ private fun SetUpTwoStep(done: (List<String>) -> Unit) {
 private fun ConfirmTwoStep(turnsOff: Boolean, done: (List<String>?) -> Unit) {
     val client = LocalHome.current.client
     val dismiss = LocalDismiss.current
+    val proof = rememberProof()
     var identity by remember { mutableStateOf(Identity()) }
     var failure by remember { mutableStateOf<Throwable?>(null) }
     DialogFrame(
@@ -149,14 +151,15 @@ private fun ConfirmTwoStep(turnsOff: Boolean, done: (List<String>?) -> Unit) {
                             client.send("POST", "/me/two-step/disable", identity.trimmed)
                             dismiss()
                             done(null)
-                        } else done(client.call<RecoveryCodes, Identity>("POST", "/me/two-step/recovery-codes", identity.trimmed).recoveryCodes)
+                        } else done(proof.run { client.call<RecoveryCodes, Identity>("POST", "/me/two-step/recovery-codes", identity.trimmed) }.recoveryCodes)
                     } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = e }
                 }
             },
         ),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            IdentityFields(identity) { identity = it; failure = null }
+            // Off, it changes a way into the account: that takes the password only.
+            if (turnsOff) IdentityFields(identity) { identity = it; failure = null } else OwnerFields(identity, code = true) { identity = it; failure = null }
             ProblemNote(failure)
         }
     }

@@ -18,6 +18,7 @@ import mockwebserver3.SocketEffect
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -171,5 +172,14 @@ class ClientTest {
         for (code in listOf(200, 405, 404, 403, 502)) server.enqueue(MockResponse.Builder().code(code).body("{}").build())
         val client = APIClient(server.url("/").toString(), "t")
         assertEquals(listOf(true, true, false, null, null), runBlocking { List(5) { client.knows("/import/dokploy") } })
+    }
+
+    /** What was sent may hold a password: it is gone with the double click it was kept for. */
+    @Test fun forgetsWhatWasSent() = runBlocking {
+        val presses = OnePress<Int>()
+        assertEquals(1, presses.send(listOf("secret")) { 1 })
+        assertTrue(presses.keeps)
+        delay(OnePress.DOUBLE_CLICK_MILLIS + 250)
+        assertFalse(presses.keeps)
     }
 }

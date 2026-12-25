@@ -1,5 +1,6 @@
 package build.servera.app.model
 
+import android.os.SystemClock
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +37,9 @@ class Session(installation: Installation, val client: APIClient) {
         private set
     var baseDomain by mutableStateOf<String?>(null)
         private set
+    /** The installation is new enough to show its administrators; null until an administrator's app has asked. */
+    var knowsAdministrators by mutableStateOf<Boolean?>(null)
+        private set
     /** How the outside reaches it; "none" while it is private. */
     var door by mutableStateOf<String?>(null)
         private set
@@ -66,16 +70,45 @@ class Session(installation: Installation, val client: APIClient) {
     /** May change what runs in it. */
     fun deploys(project: ProjectModel): Boolean = role(project).let { it != null && it != "viewer" }
 
+    /** When it was last asked for; null when that failed. */
+    private var asked: Long? = null
+    /** How often it was asked for, and which of those was answered last. */
+    private var turns = 0
+    private var answered = 0
+
+    /**
+     * What changes elsewhere: another administrator gives and takes that role, a browser adds and removes a passkey, an
+     * update brings pages. So it is read again when the app comes back to the front, and when a connection comes back
+     * after a minute. After a while away both happen at once, and one reading is enough.
+     */
+    suspend fun loadAgain(seconds: Int = 2) {
+        val since = asked?.let { SystemClock.elapsedRealtime() - it }
+        val lacks = user == null || isAdmin && knowsAdministrators == false
+        if (since == null || since > (if (lacks) minOf(2, seconds) else seconds) * 1000L) load()
+    }
+
     @Serializable private data class People(val members: List<JsonElement>? = null)
 
+    /** Reads it now: something was just done that changes it, or the installation refused what it allowed. */
     suspend fun load() {
-        val me: Me = try { client.get("/me") } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = e.words; return }
+        asked = SystemClock.elapsedRealtime()
+        val turn = ++turns
+        val me: Me = try { client.get("/me") } catch (e: Exception) {
+            if (turn == turns) asked = null
+            if (e is CancellationException) throw e
+            if (turn == turns) failure = e.words
+            return
+        }
+        // One that was asked for later knows more.
+        if (turn < answered) return
+        answered = turn
         failure = null
         user = me.user
         workspaces = me.workspaces.orEmpty()
         invitations = me.invitations.orEmpty()
         baseDomain = me.baseDomain
         door = me.door
+        if (isAdmin && knowsAdministrators != true) knowsAdministrators = client.knows("/settings/administrators") ?: knowsAdministrators
         if (workspace?.id != workspaceID) workspaceID = workspace?.id
         val id = workspace?.id ?: run { alone = true; return }
         alone = (attempt { client.get<People>("/workspaces/$id/members") }?.members?.size ?: 1) < 2

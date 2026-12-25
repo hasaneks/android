@@ -327,11 +327,15 @@ class MoveTest {
     private val here = listOf(shop to "live")
     private val web = service("web", domains = railway)
     private val db = service("db")
-    /** Only a move from Railway has steps here; an installation from before the second place does not name it. */
-    @Test fun comesFromRailway() {
-        fun from(more: String) = Json.api.decodeFromString<Migration>("""{"environments":[],"hasToken":true$more}""").fromRailway
-        assertTrue(from(""","railwayProjectId":"p","railwayProjectName":"shop"""") && from(""","source":"railway","sourceProjectName":"shop""""))
-        assertFalse(from(""","source":"dokploy","sourceUrl":"https://dokploy.example.com","sourceProjectName":"blog"""") || from(""","source":"coolify""""))
+    /** An installation from before the second place does not name it, and one this app was not told about has no steps here. */
+    @Test fun knowsWhereItComesFrom() {
+        fun read(more: String) = Json.api.decodeFromString<Migration>("""{"environments":[],"hasToken":true,$more}""")
+        fun said(m: Migration) = listOf(m.from?.title, m.name, m.address)
+        assertEquals(listOf("Railway", "shop", "https://railway.com/project/p%2F1/settings"), said(read(""""railwayProjectId":"p/1","railwayProjectName":"shop" """)))
+        assertEquals(listOf("Railway", "shop", "https://railway.com/project/p/settings"), said(read(""""source":"railway","sourceProjectId":"p","sourceProjectName":"shop" """)))
+        assertEquals(listOf("Dokploy", "blog", "https://dokploy.example.com"), said(read(""""source":"dokploy","sourceUrl":"https://dokploy.example.com","sourceProjectName":"blog" """)))
+        assertEquals(null, read(""""source":"dokploy","sourceUrl":"javascript:x" """).address)
+        assertEquals(null, read(""""source":"coolify" """).from)
     }
 
     private fun at(e: MoveEnvironment, vararg services: CanvasService) = Move.read(e, services.toList())?.let { "${it.current.id.name.lowercase()} ${it.done}/${it.steps.size}${it.tone?.let { t -> " ${t.name.lowercase()}" }.orEmpty()}" }
@@ -365,7 +369,7 @@ class MoveTest {
         assertEquals(listOf(shop), Move.read(byHand, listOf(web, db))?.leftByHand?.map { it.domain.hostname })
         assertEquals("finish 4/5", at(byHand, service("web", domains = listOf(shop to "ready")), db))
         val back = env(copy("db"), cutover = cutover("moved-back", "2026-12-22T11:10:00Z"))
-        fun then(time: String) = Move.read(back, listOf(service("web", domains = here), db), Instant.parse(time))?.current?.id
+        fun then(time: String) = Move.read(back, listOf(service("web", domains = here), db), now = Instant.parse(time))?.current?.id
         assertEquals(Move.Kind.Switch to Move.Kind.Finish, then("2026-12-22T11:10:03Z") to then("2026-12-22T11:20:00Z"))
     }
 
@@ -419,9 +423,9 @@ class MoveTest {
     }
 
     @Test fun pausesOnlyWhereThatSavesData() {
-        assertEquals(listOf(true, false, false), listOf(plan, plan.copy(databases = emptyList()), plan.copy(domains = listOf(domain("c", "manual")))).map { it.pausesAtFirst })
+        assertEquals(listOf(true, false, false), listOf(plan, plan.copy(databases = emptyList()), plan.copy(domains = listOf(domain("c", "manual")))).map { it.pausesAtFirst() })
         assertEquals(mapOf("${id("a")}" to "#a"), plan.copy(domains = plan.domains + domain("c", "manual")).reviewed)
-        assertEquals(Duration.ofMinutes(2), env(copy("db"), copy("x", "failed", end = "2026-12-22T12:00:00Z")).lastCopyTook)
+        assertEquals(Duration.ofMinutes(2), env(copy("db"), copy("x", "failed", end = "2026-12-22T12:00:00Z")).lastCopyTook(MoveSource.Railway))
         assertEquals(listOf("about a minute", "about 2 minutes", "about 89 minutes", "about 3 hours"), listOf(1L, 90, 89 * 60, 170 * 60).map { SwitchPlan.about(Duration.ofSeconds(it)) })
     }
 }

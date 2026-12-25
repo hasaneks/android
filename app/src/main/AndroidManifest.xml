@@ -39,13 +39,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- servera://pair from a dashboard's code, servera://open from a notification or a widget. -->
+            <!-- servera://pair from a dashboard's code, servera://open from a notification or a widget, servera://confirmed from the page that asks for a passkey. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="servera" android:host="pair" />
                 <data android:host="open" />
+                <data android:host="confirmed" />
             </intent-filter>
         </activity>
         <receiver android:name=".widget.StatusWidgetReceiver" android:exported="true" android:label="@string/widget_status">

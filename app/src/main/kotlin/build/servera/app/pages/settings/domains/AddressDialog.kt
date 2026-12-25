@@ -24,7 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import build.servera.app.model.LocalHome
-import build.servera.app.pages.settings.IdentityFields
+import build.servera.app.pages.settings.OwnerFields
+import build.servera.app.pages.settings.rememberProof
 import build.servera.core.Format
 import build.servera.core.Tone
 import build.servera.core.attempt
@@ -258,6 +259,7 @@ private fun MoveStep(domains: InstallationDomains, changed: suspend (Installatio
     val home = LocalHome.current
     val dismiss = LocalDismiss.current
     val m = domains.move ?: return
+    val proof = rememberProof()
     var identity by remember { mutableStateOf(Identity()) }
     var told by remember { mutableStateOf(false) }
     var servers by remember { mutableIntStateOf(1) }
@@ -272,7 +274,7 @@ private fun MoveStep(domains: InstallationDomains, changed: suspend (Installatio
         {
             WorkButton("Move", Kind.Primary) {
                 failure = null
-                val d = try { home.client.commitMove(identity, told) } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = e.said; return@WorkButton }
+                val d = try { proof.run { home.client.commitMove(identity, told) } } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = e.said; return@WorkButton }
                 dismiss()
                 changed(d)
             }
@@ -289,7 +291,7 @@ private fun MoveStep(domains: InstallationDomains, changed: suspend (Installatio
                 CopyField("$url/api/v1/auth/sso/callback")
                 WantsLine("I added it", if (told) null else "Add it there first") { PickList { TickLine("I added it", told) { told = !told } } }
             }
-            IdentityFields(identity, code = home.session.user?.twoStep == true, focuses = !tellFirst) { identity = it; failure = null }
+            OwnerFields(identity, focuses = !tellFirst) { identity = it; failure = null }
             RedLine(failure)
         }
     }
