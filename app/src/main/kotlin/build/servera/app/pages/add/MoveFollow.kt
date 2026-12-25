@@ -16,13 +16,18 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import java.util.UUID
 
-/** The move of one project from Railway, read again while its map is in view. */
+/** The move of one project, read again while its map is in view. */
 @Stable
 class MoveFollow private constructor(val project: ProjectModel) {
     enum class Question { Switch, Copy, Back, Finish }
 
     var migration by mutableStateOf<Migration?>(null)
         private set
+    /** What the installation can do with a move from Dokploy; one from before leaves the data, or the domains, to the person. */
+    var dokploy by mutableStateOf(MoveCalls.Dokploy())
+        private set
+    /** A reading that began before a change was made says how things were. */
+    private var turn = 0
     private val key = "move-open-${project.id}"
     private var shown by mutableStateOf(Store.settings.getBoolean(key, false))
     /** Whether the steps are open, on a wide window; kept for the next time. */
@@ -35,20 +40,34 @@ class MoveFollow private constructor(val project: ProjectModel) {
 
     suspend fun run(live: LiveChanges) {
         while (true) {
-            try { migration = calls.read() } catch (e: CancellationException) { throw e } catch (_: Exception) { /* What is known stays. */ }
+            try { read() } catch (e: CancellationException) { throw e } catch (_: Exception) { /* What is known stays. */ }
             if (migration?.environments?.any { it.isBusy } == true) delay(2000) else live.wait(15, project.id)
         }
     }
 
+    private suspend fun read() {
+        val began = turn
+        val read = calls.read()
+        if (read != null) dokploy = calls.dokploy(read, dokploy)
+        if (began == turn) migration = read
+    }
+
+    /** Each change answers with the whole move. */
+    private suspend fun change(work: suspend MoveCalls.() -> Migration) {
+        val answer = calls.work()
+        turn++
+        migration = answer
+    }
+
     /** All databases, or only some. */
     suspend fun copy(only: List<UUID> = emptyList(), token: String? = null) {
-        if (only.isEmpty()) migration = calls.copy(null, token)
-        for (id in only) migration = calls.copy(id, token)
+        if (only.isEmpty()) change { copy(null, token) }
+        for (id in only) change { copy(id, token) }
     }
-    suspend fun moveBack(token: String?) { migration = calls.moveBack(token) }
-    suspend fun finish() { migration = calls.finish() }
+    suspend fun moveBack(token: String?) = change { moveBack(token) }
+    suspend fun finish() = change { finish() }
     suspend fun plan(): SwitchPlan = calls.plan()
-    suspend fun begin(plan: SwitchPlan, pause: Boolean, token: String?) { migration = calls.begin(plan, pause, token) }
+    suspend fun begin(plan: SwitchPlan, pause: Boolean, token: String?) = change { begin(plan, pause, token) }
 
     companion object { fun of(project: ProjectModel): MoveFollow = project.keep("move") { MoveFollow(project) } }
 }
