@@ -59,6 +59,7 @@ import com.google.mlkit.vision.barcode.BarcodeScannerOptions
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import java.util.concurrent.Executors
 
@@ -83,7 +84,7 @@ fun CameraPage(done: (PairingLink?) -> Unit) {
         val r = minOf(w * 0.43f, h * 0.34f, 300f).coerceAtMost((bottom - if (upright) 110 else 20) / 2).coerceAtLeast(80f)
         val y = minOf(h * 0.44f, bottom - r)
         val lens = Rect(Offset(w / 2, y), r)
-        CodeReader { text ->
+        CodeReader({ done(null) }) { text ->
             if (found != null) return@CodeReader
             val link = PairingLink.of(text)
             if (link != null) found = link else if (stranger == 0) stranger = 1
@@ -107,18 +108,21 @@ fun CameraPage(done: (PairingLink?) -> Unit) {
     }
 }
 
+/** `failed`: the phone has no camera that can be used, whatever the reason. */
 @OptIn(ExperimentalGetImage::class)
 @Composable
-private fun CodeReader(read: (String) -> Unit) {
+private fun CodeReader(failed: () -> Unit, read: (String) -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val latest by rememberUpdatedState(read)
+    val fails by rememberUpdatedState(failed)
     val view = remember { PreviewView(context).apply { scaleType = PreviewView.ScaleType.FILL_CENTER; implementationMode = PreviewView.ImplementationMode.COMPATIBLE } }
     val worker = remember { Executors.newSingleThreadExecutor() }
     val scanner = remember { BarcodeScanning.getClient(BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()) }
     DisposableEffect(Unit) { onDispose { scanner.close(); worker.shutdown() } }
     LaunchedEffect(owner) {
-        val camera = ProcessCameraProvider.awaitInstance(context)
+        // A phone may say that it has a camera and still have none that starts.
+        val camera = try { ProcessCameraProvider.awaitInstance(context) } catch (e: CancellationException) { throw e } catch (_: Exception) { return@LaunchedEffect fails() }
         val preview = Preview.Builder().build().apply { surfaceProvider = view.surfaceProvider }
         val analysis = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
         analysis.setAnalyzer(worker) { frame ->
@@ -132,7 +136,7 @@ private fun CodeReader(read: (String) -> Unit) {
             val lens = if (camera.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)) CameraSelector.DEFAULT_BACK_CAMERA else CameraSelector.DEFAULT_FRONT_CAMERA
             camera.bindToLifecycle(owner, lens, preview, analysis)
             kotlinx.coroutines.awaitCancellation()
-        } finally { camera.unbind(preview, analysis) }
+        } catch (e: CancellationException) { throw e } catch (_: Exception) { fails() } finally { camera.unbind(preview, analysis) }
     }
     AndroidView({ view }, Modifier.fillMaxSize())
 }
