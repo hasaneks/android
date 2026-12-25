@@ -40,6 +40,7 @@ import build.servera.core.service.going
 import build.servera.core.service.isPast
 import build.servera.core.service.listed
 import build.servera.core.service.person
+import build.servera.core.servicesettings.SettingRules
 import build.servera.design.Button
 import build.servera.design.Clipboard
 import build.servera.design.Dialog
@@ -212,9 +213,12 @@ suspend fun ProjectModel.publish(names: List<String>, item: CanvasService, held:
 }
 
 /** Sends requests to the port a service listens on, and deploys that; where other changes wait already, their deployment takes it along. */
-suspend fun ProjectModel.usePort(port: Int, item: CanvasService, deploys: Boolean = true): Deployment? {
+suspend fun ProjectModel.usePort(port: Int, item: CanvasService, deploys: Boolean = true): Deployment? = use("networking.port", JSONValue.Num(port.toDouble()), item, deploys)
+
+/** Sets one setting and deploys it. */
+suspend fun ProjectModel.use(path: String, value: JSONValue, item: CanvasService, deploys: Boolean = true): Deployment? {
     if (deploys && !OwnerCheck.confirm("Deploy ${item.service.name}")) return null
-    client.changeConfig(item.id, query) { it.with("networking.port", JSONValue.Num(port.toDouble())) }
+    client.changeConfig(item.id, query) { it.with(path, value) }
     if (deploys) return begin(item)
     edited += item.id
     loadServices()
@@ -238,6 +242,7 @@ fun FixButton(fix: DeployProblem.Fix, item: CanvasService, project: ProjectModel
     if (!home.session.deploys(project)) return
     when (fix) {
         DeployProblem.Fix.Latest -> WorkButton(fix.label, Kind.Primary) { project.act(DeployAct.Latest, null, item)?.let(began) }
+        DeployProblem.Fix.OwnServer -> WorkButton(fix.label, Kind.Primary) { project.use(SettingRules.BUILD_SERVER, JSONValue.Bool(false), item)?.let(began) }
         is DeployProblem.Fix.Port -> WorkButton(fix.label, Kind.Primary) { project.usePort(fix.port, item)?.let(began) }
         else -> Button(fix.label, Kind.Primary) { home.route.open(fix, item.id) }
     }

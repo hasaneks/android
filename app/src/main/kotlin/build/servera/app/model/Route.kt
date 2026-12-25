@@ -30,6 +30,7 @@ sealed interface FrameDialog {
     data object AddServer : FrameDialog
     data object SignOut : FrameDialog
     data object Connect : FrameDialog
+    data object Licences : FrameDialog
 }
 
 /** Where the app is, and the ways from there: every link, menu and row changes this and nothing else. */
@@ -102,7 +103,13 @@ class Route(place: Place = Place()) {
     fun openLogs(query: String?) = go { it.leavingService().copy(projectPlace = ProjectPlace.Logs).asking(Look(q = query.orEmpty())) }
     fun openDeployment(id: UUID) = go { it.copy(servicePlace = ServicePlace.Deployments, deployment = id) }
     fun openSettings(pane: SettingsPane?) = go { it.leavingProject().copy(page = null, server = null, home = HomePlace.Settings, pane = pane) }
-    fun openServer(id: UUID) = go { it.leavingProject().copy(page = null, home = HomePlace.Servers, server = id) }
+    /** `asking`: whether Servera itself moves there. */
+    fun openServer(id: UUID, asking: Boolean = false) {
+        val section = if (asking) Place.MOVE_HOME else null
+        // Its own page asks without a step to come back to.
+        if (asking && place.project == null && place.page == null && place.home == HomePlace.Servers && place.server == id) settle { it.copy(section = section) }
+        else go { it.leavingProject().copy(page = null, home = HomePlace.Servers, server = id, section = section) }
+    }
 
     /** Goes where a link, a row or a notification leads. A question is asked over the place one is at, and answering it leads back there. */
     fun follow(next: Place) {

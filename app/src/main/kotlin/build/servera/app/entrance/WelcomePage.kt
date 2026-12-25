@@ -48,6 +48,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import build.servera.app.frame.LicencesDialog
 import build.servera.app.frame.Links
 import build.servera.app.frame.browse
 import build.servera.app.model.LocalApp
@@ -72,7 +73,7 @@ import build.servera.design.Step
 import build.servera.design.Text
 import build.servera.design.stillMotion
 
-private enum class Asked { Camera, Link }
+private enum class Asked { Camera, Link, Licences }
 
 /** The first screen, until an installation is connected: the mark is cast out of the field of dots, and the code the dashboard shows is one tap away. */
 @Composable
@@ -111,6 +112,7 @@ fun WelcomePage(onLink: (PairingLink) -> Unit, onDemo: () -> Unit, onClose: (() 
                     Row(Modifier.padding(top = 10.dp).rise(5), Arrangement.spacedBy(18.dp)) {
                         Text("Privacy", Step.Caption, ink = Inks.FgSubtle, modifier = Modifier.clickable { context.browse(Links.PRIVACY) }.padding(vertical = 6.dp))
                         Text("Support", Step.Caption, ink = Inks.FgSubtle, modifier = Modifier.clickable { context.browse(Links.SUPPORT) }.padding(vertical = 6.dp))
+                        Text("Licences", Step.Caption, ink = Inks.FgSubtle, modifier = Modifier.clickable { asking = Asked.Licences }.padding(vertical = 6.dp))
                     }
                 }
             }
@@ -132,6 +134,7 @@ fun WelcomePage(onLink: (PairingLink) -> Unit, onDemo: () -> Unit, onClose: (() 
                 MainButton("Open Settings") { dismiss(); activity?.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))) }
             }))
         }
+        Asked.Licences -> Dialog({ asking = null }, DialogSize.Large, scrolls = false) { LicencesDialog() }
         Asked.Link -> Dialog({ asking = null }, DialogSize.Small) {
             DialogFrame("No link to paste", "Copy the link under the code on your dashboard, then paste it here.", actions = listOf({ MainButton("OK", leaves = true) {} }))
         }

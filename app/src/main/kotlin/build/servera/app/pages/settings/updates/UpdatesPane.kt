@@ -304,8 +304,9 @@ private fun ServerSteps(v: RunningVersion, u: UpgradeState) = Pane {
     for ((name, stage) in u.ownSteps(v)) StepRow(name, stage, if (u.nodes.any { it.name == name && !it.online }) "Offline" else null, if (stage == UpgradeState.Stage.Failed) u.why(name) else null)
 }
 
+/** A step of what takes a while. `tone` is that of `why`. */
 @Composable
-private fun StepRow(title: String, stage: UpgradeState.Stage, value: String? = null, why: String? = null, tone: Tone = Tone.Danger) = PaneRow(
+internal fun StepRow(title: String, stage: UpgradeState.Stage, value: String? = null, why: String? = null, tone: Tone? = Tone.Danger) = PaneRow(
     title, why, tone, value, modifier = Modifier.alpha(if (stage == UpgradeState.Stage.Later) 0.6f else 1f).semantics { stateDescription = stage.says },
     lead = {
         Box(Modifier.width(16.dp), Alignment.Center) {

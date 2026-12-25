@@ -20,11 +20,13 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -191,12 +193,12 @@ fun AddressRow(title: String, address: String, hint: String? = null, note: Strin
 
 // Typed
 
-/** How the keyboard takes what is typed. */
-enum class Keys { Code, Name, Number }
+/** How the keyboard takes what is typed. `Value` is what is sent as it is: in any script, nothing of it corrected. */
+enum class Keys { Code, Name, Number, Value }
 
 private fun keyboard(keys: Keys, action: ImeAction = ImeAction.Done) = KeyboardOptions(
     if (keys == Keys.Name) KeyboardCapitalization.Sentences else KeyboardCapitalization.None, autoCorrectEnabled = keys == Keys.Name,
-    keyboardType = when (keys) { Keys.Code -> KeyboardType.Ascii; Keys.Name -> KeyboardType.Text; Keys.Number -> KeyboardType.Decimal }, imeAction = action,
+    keyboardType = when (keys) { Keys.Code -> KeyboardType.Ascii; Keys.Name, Keys.Value -> KeyboardType.Text; Keys.Number -> KeyboardType.Decimal }, imeAction = action,
 )
 
 /** What a field holds that is not saved yet. It outlives the row: what fails once that is gone is said in a toast. */
@@ -277,6 +279,10 @@ fun SettingField(
     mono: Boolean = false,
     /** A command: it wraps, and the field grows with it. */
     long: Boolean = false,
+    /** Several lines: Return begins the next one. */
+    lines: Boolean = false,
+    /** What it could look like, in an empty field. */
+    example: String? = null,
     /** − and + at its end. */
     steps: IntRange? = null,
     /** What it can be filled with from a menu at its end, and a line over them. */
@@ -289,7 +295,7 @@ fun SettingField(
     save: suspend (String) -> Unit,
 ) {
     val settings = LocalSettings.current
-    if (!settings.canEdit || locked) return ShownSetting(title, value, hint, waiting, prompt, unit, mono, modifier, mark)
+    if (!settings.canEdit || locked) return ShownSetting(title, value, hint, waiting, prompt, unit, mono, modifier, mark, lines)
     val draft = remember(settings) { Draft(settings) }
     SideEffect { draft.title = title; draft.value = value; draft.prompt = prompt; draft.check = check; draft.save = save }
     DisposableEffect(draft) { draft.here = true; onDispose { draft.here = false; draft.commit() } }
@@ -297,13 +303,13 @@ fun SettingField(
     val focus = LocalFocusManager.current
     val asker = remember { FocusRequester() }
     val text = draft.text ?: value
-    SettingRow(title, hint = hint, waiting = waiting, problem = draft.problem, stacks = true, tall = long, modifier = modifier) {
+    SettingRow(title, hint = hint, waiting = waiting, problem = draft.problem, stacks = true, tall = long || lines, modifier = modifier) {
         // A keyboard keeps the letters a field began with until it is left.
         val machine = mono && (focused || text.isNotEmpty())
         BasicTextField(
             text, { typed ->
                 // Return leaves a field that grows too; a command of several lines is pasted.
-                if (long && typed.length == text.length + 1 && "\n" in typed && typed.replace("\n", "") == text.replace("\n", "")) focus.clearFocus()
+                if (long && !lines && typed.length == text.length + 1 && "\n" in typed && typed.replace("\n", "") == text.replace("\n", "")) focus.clearFocus()
                 else if (typed != text) draft.type(typed)
             },
             Modifier.fillMaxWidth().focusRequester(asker).onFocusChanged { if (focused && !it.isFocused) draft.commit(); focused = it.isFocused }.onPreviewKeyEvent {
@@ -314,16 +320,18 @@ fun SettingField(
                     else -> false
                 }
             }.semantics { contentDescription = title },
-            textStyle = type(if (machine) Step.Caption else Step.Body, mono = machine, color = Inks.Fg.color), keyboardOptions = keyboard(keys),
-            keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }), singleLine = !long, maxLines = if (long) 18 else 1, cursorBrush = SolidColor(Inks.Fg.color),
+            textStyle = type(if (machine) Step.Caption else Step.Body, mono = machine, color = Inks.Fg.color),
+            // With "done" the keyboard has no key for a new line.
+            keyboardOptions = keyboard(keys, if (lines) ImeAction.Default else ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }), singleLine = !long && !lines, maxLines = if (long || lines) 18 else 1, cursorBrush = SolidColor(Inks.Fg.color),
             decorationBox = { inner ->
                 Row(
                     Modifier.fieldGround(focused, draft.problem != null).heightIn(min = Size.Field).padding(start = 14.dp, end = if (steps != null || offers.isNotEmpty() || menu != null) 4.dp else 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (mark != null) Box(Modifier.padding(end = 10.dp)) { mark() }
-                    Box(Modifier.weight(1f).padding(vertical = if (long) 9.dp else 0.dp)) {
-                        if (text.isEmpty()) Text(prompt, Step.Body, ink = Inks.FgSubtle, lines = 1)
+                    Box(Modifier.weight(1f).padding(vertical = if (long || lines) 9.dp else 0.dp)) {
+                        if (text.isEmpty()) Text(example ?: prompt, Step.Body, ink = Inks.FgSubtle, lines = 1)
                         inner()
                     }
                     FieldEnds(title, draft, text, value, prompt, unit, steps, offers, offersNote, menu)
@@ -360,9 +368,9 @@ private fun FieldEnd(icon: Icons) = Box(Modifier.size(Size.Target), Alignment.Ce
 
 /** Only to be read: a long one is there whole, on a phone under its name. */
 @Composable
-internal fun ShownSetting(title: String, value: String, hint: String?, waiting: String?, prompt: String, unit: String?, mono: Boolean, modifier: Modifier, mark: (@Composable () -> Unit)?) {
+internal fun ShownSetting(title: String, value: String, hint: String?, waiting: String?, prompt: String, unit: String?, mono: Boolean, modifier: Modifier, mark: (@Composable () -> Unit)?, lines: Boolean = false) {
     val wide = LocalWide.current
-    val long = value.length > 18
+    val long = value.length > 18 || "\n" in value
     val machine = mono && value.isNotEmpty()
     SettingRow(title, hint = hint, waiting = waiting, stacks = long, tall = long, modifier = modifier) {
         Row(
@@ -370,7 +378,8 @@ internal fun ShownSetting(title: String, value: String, hint: String?, waiting: 
             Arrangement.spacedBy(8.dp, if (wide) Alignment.End else Alignment.Start), Alignment.CenterVertically,
         ) {
             mark?.invoke()
-            SelectionContainer { Text(if (value.isEmpty()) prompt else if (unit != null) "$value $unit" else value, if (machine) Step.Caption else Step.Body, ink = Inks.FgMuted, mono = machine, tabular = true, align = if (wide) TextAlign.End else TextAlign.Start) }
+            // The body of a request can have thousands of lines, and what stands below it is to be reached.
+            SelectionContainer(if (lines && long) Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()) else Modifier) { Text(if (value.isEmpty()) prompt else if (unit != null) "$value $unit" else value, if (machine) Step.Caption else Step.Body, ink = Inks.FgMuted, mono = machine, tabular = true, align = if (wide) TextAlign.End else TextAlign.Start) }
         }
     }
 }
@@ -380,13 +389,14 @@ internal fun ShownSetting(title: String, value: String, hint: String?, waiting: 
 fun TextSetting(
     path: String, hint: String? = null, prompt: String = "", check: Check? = null, mono: Boolean = false, long: Boolean = false,
     offers: List<String> = emptyList(), offersNote: String? = null, locked: Boolean = false, mark: (@Composable () -> Unit)? = null, menu: (@Composable ColumnScope.() -> Unit)? = null,
+    lines: Boolean = false, example: String? = null, keys: Keys = Keys.Code,
     /** What is meant by what was typed: an image's name, of its page's address. */
     read: (String) -> String = { it },
 ) {
     val settings = LocalSettings.current
     SettingField(
-        ChangeWords.label(path), settings[path].string.orEmpty(), hint, settings.waiting(path), prompt, check, mono = mono, long = long, offers = offers, offersNote = offersNote,
-        locked = locked, modifier = Modifier.anchored(path), mark = mark, menu = menu,
+        ChangeWords.label(path), settings[path].string.orEmpty(), hint, settings.waiting(path), prompt, check, mono = mono, long = long, lines = lines, example = example, offers = offers, offersNote = offersNote,
+        locked = locked, keys = keys, modifier = Modifier.anchored(path), mark = mark, menu = menu,
     ) { settings.save(path, JSONValue.text(read(it))) }
 }
 
@@ -487,7 +497,11 @@ fun FieldPress(label: String, says: String, onClick: () -> Unit, content: @Compo
 // Advanced
 
 /** A row most services leave alone, and whether it is set here. */
-class AdvancedRow(val id: String, val set: Boolean)
+class AdvancedRow(
+    val id: String, val set: Boolean,
+    /** Rows with an address of their own that come with this one. */
+    val brings: Set<String> = emptySet(),
+)
 
 /**
  * What most services leave alone, folded at the end of a pane. A row that is set stands above the fold, where it
@@ -499,7 +513,7 @@ fun Advanced(rows: List<AdvancedRow>, content: @Composable (String) -> Unit) {
     val shown = remember { rows.filter { it.set }.map { it.id }.toSet() }
     var open by remember { mutableStateOf(false) }
     val (above, folded) = rows.map { it.id }.partition { it in shown }
-    LaunchedEffect(target) { if (target in folded) open = true }
+    LaunchedEffect(target) { if (rows.any { it.id in folded && (target == it.id || target in it.brings) }) open = true }
     for (id in above) key(id) { content(id) }
     if (folded.isEmpty()) return
     val turn by animateFloatAsState(if (open) 180f else 0f, Motion.surface(), label = "turn")
@@ -560,7 +574,7 @@ fun FormInput(
         if (!LocalSettings.current.canEdit) ReadInput(label, text, prompt, unit, mono)
         else if (long) TextArea(label, text, onChange, prompt, mono, 1..6, wrong != null, focusesFirst, modifier = watch)
         else Field(
-            label, text, onChange, prompt, mono, wrong = wrong != null, focusesFirst = focusesFirst, keyboard = when (keys) { Keys.Code -> KeyboardType.Ascii; Keys.Name -> KeyboardType.Text; Keys.Number -> KeyboardType.Decimal },
+            label, text, onChange, prompt, mono, wrong = wrong != null, focusesFirst = focusesFirst, keyboard = when (keys) { Keys.Code -> KeyboardType.Ascii; Keys.Name, Keys.Value -> KeyboardType.Text; Keys.Number -> KeyboardType.Decimal },
             capitals = if (keys == Keys.Name) KeyboardCapitalization.Sentences else KeyboardCapitalization.None, modifier = watch,
             trail = unit?.let { { Text(it, Step.Body, ink = Inks.FgSubtle, modifier = Modifier.padding(end = 8.dp)) } },
         )

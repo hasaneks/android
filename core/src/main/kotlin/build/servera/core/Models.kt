@@ -257,8 +257,10 @@ data class DatabaseAbilities(
 @Serializable
 data class ServiceConfig(
     val source: Source? = null, val deploy: Deploy? = null, val networking: Networking? = null, val bucket: Bucket? = null,
-    val backup: Backup? = null, val database: Database? = null,
+    val backup: Backup? = null, val database: Database? = null, val build: Build? = null,
 ) {
+    /** `buildServer`: a build server builds it, not the one it runs on. */
+    @Serializable data class Build(val buildServer: Boolean? = null)
     @Serializable
     data class Source(
         val type: String? = null, val repo: String? = null, val image: String? = null, val branch: String? = null, val runtime: String? = null,
@@ -371,7 +373,12 @@ data class Deployment(
 
     /** An image is not built, and neither is a request; what was sent from a computer is, whatever the service has as its source. */
     val isFetched: Boolean get() = source?.upload.isNullOrEmpty() && (pulled != null || config?.get("source.type")?.string == "http")
-    val phase: String get() = if (status == DeploymentStatus.Building && isFetched) "deploying" else status.raw
+    val phase: String get() = when {
+        status != DeploymentStatus.Building -> status.raw
+        // It has no place on a build server yet, so nothing is built.
+        statusDetail?.startsWith("Waiting for ") == true -> "queued"
+        else -> if (isFetched) "deploying" else status.raw
+    }
 
     /** What it deployed, as its title: the commit's first line, the commit, or the image. */
     val title: String get() = source?.message?.lineSequence()?.firstOrNull { it.isNotEmpty() }

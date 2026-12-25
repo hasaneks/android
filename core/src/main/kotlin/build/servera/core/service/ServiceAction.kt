@@ -67,6 +67,14 @@ val CanvasService.schedule: String? get() {
     val runs = deployment?.takeIf { it.status != DeploymentStatus.Removed }?.config
     return (if (runs != null) runs["deploy.cronSchedule"].string else config?.deploy?.cronSchedule)?.ifEmpty { null }
 }
+/** A cron job that only sends a request (ADR 0118), by what runs: a directory deployed over it is no request. */
+val CanvasService.sendsRequest: Boolean get() {
+    val runs = deployment?.takeIf { it.status != DeploymentStatus.Removed }?.config
+    return (if (runs != null) runs["source.type"].string else config?.source?.type) == "http" && deployment?.source?.upload.isNullOrEmpty()
+}
+/** A preview is a copy with the same addresses in it: what it would call by itself is somebody's real one. */
+fun CanvasService.onlyByHand(preview: Boolean): Boolean = preview && sendsRequest
+const val ONLY_BY_HAND = "Only with Run Now in a preview"
 /** The deployment on its way. */
 val CanvasService.going: Deployment? get() = next ?: deployment?.takeIf { it.inProgress }
 

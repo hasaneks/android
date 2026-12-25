@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,9 +32,12 @@ import build.servera.core.Format
 import build.servera.core.ServicePlace
 import build.servera.core.SettingsPane
 import build.servera.core.Tone
+import build.servera.core.servers.DialsOut
+import build.servera.core.servers.NodeNames
 import build.servera.core.servers.ServerJoin
 import build.servera.core.servers.ServerMoved
 import build.servera.core.servers.ServerNode
+import build.servera.core.servers.ServerUse
 import build.servera.core.servers.entering
 import build.servera.design.CodeBlock
 import build.servera.design.CopyButton
@@ -49,25 +53,29 @@ import build.servera.design.MenuSection
 import build.servera.design.Pane
 import build.servera.design.PaneRow
 import build.servera.design.QuestionFrame
+import build.servera.design.RedLine
 import build.servera.design.Step
 import build.servera.design.Text
+import build.servera.design.breaking
 import kotlinx.coroutines.delay
 
 /** What a server's menu, or a problem on its page, opens. */
-enum class ServerQuestion { Details, Move, Remove, Command, Add }
+enum class ServerQuestion { Details, Move, Home, EndBuilds, Remove, Command }
 
 /** What can be done with a server, behind ⋯. */
 @Composable
 fun ServerMenuItems(
     node: ServerNode,
-    /** There are servers besides this one. */
-    several: Boolean,
+    /** What it is there for, or could be. */
+    uses: List<ServerUse>,
     /** One of them can take its services now. */
     canMove: Boolean,
+    /** Servera itself can move to it. */
+    canBeHome: Boolean,
     /** There is a newer Servera for it. */
     behind: Boolean, ask: (ServerQuestion) -> Unit,
     /** Offered where there is no list to add one to. */
-    add: Boolean, free: () -> Unit, take: (Boolean) -> Unit,
+    add: (() -> Unit)?, free: () -> Unit, use: (ServerUse) -> Unit,
 ) {
     val route = LocalHome.current.route
     @Composable fun command() = MenuItem("New Join Command…") { ask(ServerQuestion.Command) }
@@ -77,14 +85,14 @@ fun ServerMenuItems(
             MenuItem("Free Up Space", enabled = node.online, onClick = free)
             if (behind) MenuItem("Update…") { route.openSettings(SettingsPane.Updates) }
         }
-        val pauses = several || !node.schedulable
-        if (pauses || canMove || !node.leads) MenuSection {
-            if (pauses) MenuItem(if (node.schedulable) "Stop Taking New Services" else "Take New Services") { take(!node.schedulable) }
+        if (uses.isNotEmpty() || canMove || !node.leads) MenuSection {
+            for (it in uses) MenuItem(it.label) { use(it) }
             if (canMove) MenuItem("Move Services…") { ask(ServerQuestion.Move) }
+            if (canBeHome) MenuItem("Move Servera Here…") { ask(ServerQuestion.Home) }
             if (!node.leads) command()
         }
     } else if (!node.leads) MenuSection(first = true) { command() }
-    if (add) MenuSection { MenuItem("Add Server…") { ask(ServerQuestion.Add) } }
+    if (add != null) MenuSection { MenuItem("Add Server…", onClick = add) }
     if (!node.leads) MenuSection { MenuItem("Remove…", danger = true) { ask(ServerQuestion.Remove) } }
 }
 
@@ -120,11 +128,27 @@ fun ServerDetails(node: ServerNode) = DialogFrame(node.name) {
     }
 }
 
-// Move, remove
+// Builds, move, remove
 
-/** Moves what can move by itself, then names what stays: services whose data moves with them, one by one. */
+/** It is the last build server, and services are set to use one, as far as is known. */
 @Composable
-fun ServerMove(node: ServerNode, servers: ServersModel) {
+fun ServerEndBuilds(node: ServerNode, servers: ServersModel) {
+    val dismiss = LocalDismiss.current
+    // What it asked with stands until it has closed: by then the server builds no longer.
+    val lost = remember { node.buildsLost(servers.list.orEmpty(), servers.contents[node.id]) }
+    QuestionFrame("Stop Using ${node.name} as Build Server?", "Stop", lost, danger = false) { servers.build(node, false); dismiss() }
+}
+
+/**
+ * Everything on a server moves to another one, its data with it. Off one that is away only what keeps none, and so at
+ * an installation from before the data could go along.
+ */
+@Composable
+fun ServerMove(node: ServerNode, servers: ServersModel) = if (node.online && servers.movesHome != false) ServerEmpty(node, servers) else ServerLeave(node, servers)
+
+/** Moves what can move by itself, then names what stays: services whose data is on it. */
+@Composable
+private fun ServerLeave(node: ServerNode, servers: ServersModel) {
     val dismiss = LocalDismiss.current
     var moved by remember { mutableStateOf<ServerMoved?>(null) }
     val done = moved
@@ -166,9 +190,16 @@ fun ServerRemove(node: ServerNode, servers: ServersModel, canMove: Boolean, remo
     val services = contents?.services?.size ?: node.services ?: 0
     val volumes = contents?.volumes?.size ?: node.volumes ?: 0
     if (moving) return ServerMove(node, servers)
+    // A name that leads to a server stops with it. What goes is known first, and what leads there was asked for.
+    val looks = !node.joining && !node.leads
+    if (looks) LaunchedEffect(node.id) { servers.loadNames(node.id) }
+    val asked = !looks || node.id in servers.namesAsked
+    val names = servers.names[node.id]
+    val lost = listOfNotNull(contents?.let { node.buildsLost(servers.list.orEmpty(), it) }) + if (looks && asked) listOfNotNull(names?.warning, NodeNames.doubt(names)) else emptyList()
     if (services + volumes == 0) return QuestionFrame(
         "Remove ${node.name}?", "Remove",
-        if (node.joining) "Its join command stops working." else "It leaves this Servera. ${contents?.lost ?: "To have it back, add it again."}", ready = node.joining || contents != null,
+        if (node.joining) "Its join command stops working." else "It leaves this Servera. ${contents?.lost ?: "To have it back, add it again."}", ready = asked && (node.joining || contents != null),
+        more = if (lost.isEmpty()) null else { { for (line in lost) RedLine(line.breaking) } },
     ) { servers.remove(node) { dismiss(); removed() } }
     val holds = listOfNotNull(if (services > 0) Format.plural(services, "service") else null, if (volumes > 0) Format.plural(volumes, "volume") else null).joinToString(" and ")
     val one = services + volumes == 1
@@ -212,9 +243,16 @@ fun ServerJoinFrame(
     val joined = servers.list?.any { it.id == join.node.id && it.online } == true
     LaunchedEffect(joined) { if (joined) haptics.performHapticFeedback(HapticFeedbackType.Confirm) }
     WhileSeen(join) { while (true) { delay(3000); servers.load() } }
-    if (joined) DialogFrame("${join.node.name} Joined", isDone = true, actions = listOfNotNull(
-        { DialogButton("Close", leaves = true) { dismiss() } },
-        if (here) null else { { MainButton("Open") { dismiss(); route.openServer(join.node.id) } } },
+    // Joined to an installation on somebody's computer, it is there for Servera to move to.
+    val session = LocalHome.current.session
+    LaunchedEffect(Unit) { session.load() }
+    // The next question is asked once this one is gone: a sheet takes a moment to leave, and would take it along.
+    var goesOn by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) { onDispose { if (goesOn) route.openServer(join.node.id, asking = true) } }
+    val home = servers.lead?.takeIf { DialsOut.fromComputer(session.door, it) && join.node.isPublic != false && servers.movesHome != false }
+    if (joined) DialogFrame("${join.node.name} Joined", home?.let { "Servera itself still runs on ${it.name}. Move it here, then your projects, and ${it.name} can be switched off." }, isDone = true, actions = listOfNotNull(
+        { DialogButton(if (home != null) "Not Now" else "Close", leaves = true) { dismiss() } },
+        if (home != null) { { MainButton("Move Servera Here…") { goesOn = true; dismiss() } } } else if (here) null else { { MainButton("Open") { dismiss(); route.openServer(join.node.id) } } },
     )) else DialogFrame("Run This on ${join.node.name}", actions = listOf(
         { DialogButton("Share Command") { context.share(join.joinCommand) } },
         { DialogButton("Done", leaves = true) { dismiss() } },
@@ -232,9 +270,11 @@ fun ServerJoinFrame(
 /** One command to copy, and what it needs; whoever shows it sees the machine arrive. */
 @Composable
 fun ServerCommand(join: ServerJoin) = Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val door = LocalHome.current.session.door
     CodeBlock(join.joinCommand, "As root, on Ubuntu 24.04 or 26.04", secret = true)
     Text(
         (if (join.node.isPublic == false) "Its router needs nothing opened. What runs on it runs while it is on."
+        else if (DialsOut.from(door)) "Its firewall has to let in UDP 51820, and TCP 80 and 443."
         else "UDP 51820 has to be open to your other servers, and TCP 80 and 443 to the internet.") + " The command is shown only now.",
         Step.Caption, ink = Inks.FgMuted,
     )

@@ -84,8 +84,10 @@ data class AddNewService(
 ) {
     @Serializable
     data class Source(
-        val type: String, val repo: String? = null, val branch: String? = null, val rootDir: String? = null, val image: String? = null, val runtime: String? = null, val autoDeploy: Boolean,
+        val type: String, val repo: String? = null, val branch: String? = null, val rootDir: String? = null, val image: String? = null, val runtime: String? = null, val request: Request? = null, val autoDeploy: Boolean,
     )
+    /** What a cron job sends that only calls a URL (ADR 0118). */
+    @Serializable data class Request(val url: String, val method: String)
 }
 
 /** Something that is read elsewhere: there, on its way, or why it is not. */

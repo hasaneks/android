@@ -52,7 +52,7 @@ private fun panes(session: Session): List<SettingsPane> {
 }
 
 /** A server, as far as Search needs one. */
-@Serializable data class SearchServer(val id: Id, val name: String)
+@Serializable data class SearchServer(val id: Id, val name: String, val buildServer: Boolean? = null)
 
 /** The servers of the last time, so that the list does not move once they are read again. */
 private class KnownServers { var list = emptyList<SearchServer>() }
@@ -107,7 +107,7 @@ class SearchModel(private val home: InstallationHome, private val app: AppModel)
             home.installation, home.installation.isDemo, session.isAdmin, session.workspace?.role, session.user?.twoStep == true, model.projects.orEmpty(),
             if (session.isAdmin) servers.map { SearchWorld.Named(it.id, it.name) } else emptyList(), session.workspaces, session.workspace?.id,
             app.installations.filter { it.id != home.installation.id }.map { SearchWorld.Named(it.id, it.title) }, panes(session), app.appearance, visits,
-            if (opening != null && place.environment == opening) place.copy(environment = null) else place, project?.environments.orEmpty(), project?.services.orEmpty(), Links.GUIDES, Links.SUPPORT, ::doings,
+            if (opening != null && place.environment == opening) place.copy(environment = null) else place, project?.environments.orEmpty(), project?.services.orEmpty(), Links.GUIDES, Links.SUPPORT, ::doings, buildServer = servers.any { it.buildServer == true },
         )
     }
 
@@ -118,8 +118,8 @@ class SearchModel(private val home: InstallationHome, private val app: AppModel)
         return ServiceAction.of(item, admin = role == "owner" || role == "admin", viewer = role == "viewer", running = project.runs(item)).map { SearchWorld.Doing(it, it.label(item)) }
     }
 
+    /** Whether one builds for the others is for everybody, their names only for who runs the installation. */
     suspend fun readServers() {
-        if (!home.session.isAdmin) return
         known.list = attempt { home.client.get<List<SearchServer>>("/nodes") } ?: return
         servers = known.list
     }

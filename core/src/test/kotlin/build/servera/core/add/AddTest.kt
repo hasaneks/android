@@ -249,6 +249,9 @@ class AddFindTest {
         assertEquals(listOf("shop", "collector", "web"), listOf(AddNames.code("acme/shop"), AddNames.code("https://gitlab.com/acme/ops/collector.git"), AddNames.code("acme/platform", "apps/web")))
         assertEquals(listOf("nginx", "web", "web"), listOf("nginx", "ghcr.io/acme/web:1.2", "localhost:5000/web@sha256:0123").map(AddNames::image))
         assertEquals(listOf("api", "api-3", "MySQL 2"), listOf(AddNames.free("api", listOf("web")), AddNames.free("api", listOf("Api", "api-2")), AddNames.free("MySQL", listOf("MySQL"))))
+        // The number has to fit in what the server takes.
+        val long = "a".repeat(64)
+        assertEquals(listOf(long, "${"a".repeat(62)}-2", "a".repeat(64)), listOf(AddNames.free(long, emptyList()), AddNames.free(long, listOf(long)), AddNames.free("a".repeat(70), emptyList())))
         val origin = "https://servera.example.com"
         assertTrue("deploy it on Servera ($origin): a page that counts days\n" in AddPrompt.text(" a page that counts days ", origin))
         assertTrue("open the project \"Storefront\"" in AddPrompt.text("", origin, "Storefront"))

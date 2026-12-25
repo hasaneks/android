@@ -94,8 +94,9 @@ data class Happening(
             val changes = (set.summary.map { it.serviceId } + set.deployments.map { it.serviceId }).distinct().map { id ->
                 val s = set.summary.firstOrNull { it.serviceId == id }
                 val rows = s?.settings.orEmpty().map { c ->
-                    val next = ChangeWords.value(c.path, c.to) ?: ChangeWords.unset(c.path)
-                    Row(ChangeWords.label(c.path), ChangeWords.value(c.path, c.from)?.let { "$it → $next" } ?: next)
+                    val (was, now) = ChangeWords.values(c.path, c.from, c.to)
+                    val next = now ?: ChangeWords.unset(c.path)
+                    Row(ChangeWords.label(c.path), was?.let { "$it → $next" } ?: next)
                 } + s?.variables.orEmpty().map { Row(it.key, did[it.change] ?: it.change) } + s?.shared.orEmpty().map { Row(it.key, "${did[it.change] ?: it.change}, shared") }
                 Change(id, name(id), rows, set.deployments.firstOrNull { it.serviceId == id }?.id)
             }

@@ -34,6 +34,8 @@ android {
         compose = true
         buildConfig = true
     }
+    // The texts of the licences are shown in the app.
+    sourceSets["main"].assets.srcDir(rootDir.resolve("ThirdParty/licences"))
     // The tests read the merged manifest: what the libraries add to it is part of the app.
     testOptions { unitTests { isIncludeAndroidResources = true } }
     packaging { resources.excludes += setOf("META-INF/versions/9/OSGI-INF/MANIFEST.MF", "META-INF/{AL2.0,LGPL2.1}") }
@@ -63,4 +65,23 @@ dependencies {
     androidTestImplementation(libs.test.runner)
     androidTestImplementation(libs.test.junit)
     debugImplementation(libs.compose.ui.test.manifest)
+}
+
+/** Every library the app is given out with, told to the tests: `LicencesTest` looks whether each one's licence is shown. */
+class Shipped(@get:Input val libraries: Provider<String>) : CommandLineArgumentProvider {
+    override fun asArguments() = listOf("-Dshipped=${libraries.get()}")
+}
+
+tasks.withType<Test>().configureEach {
+    jvmArgumentProviders += Shipped(configurations.named("releaseRuntimeClasspath").flatMap { it.incoming.resolutionResult.rootComponent }.map { root ->
+        val seen = sortedSetOf<String>()
+        val next = ArrayDeque(listOf(root))
+        val been = mutableSetOf(root.id)
+        while (next.isNotEmpty()) for (link in next.removeFirst().dependencies) {
+            val to = (link as? org.gradle.api.artifacts.result.ResolvedDependencyResult)?.selected ?: continue
+            (to.id as? org.gradle.api.artifacts.component.ModuleComponentIdentifier)?.let { seen += "${it.group}:${it.module}" }
+            if (been.add(to.id)) next += to
+        }
+        seen.joinToString(",")
+    })
 }

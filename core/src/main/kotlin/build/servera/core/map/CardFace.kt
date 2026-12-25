@@ -94,6 +94,10 @@ data class CardFace(
         /** What a failed deployment ends with, as the server puts it, in the words of its page. */
         private val meanings = listOf(
             "^.*\\bout of memory$" to "It ran out of memory",
+            "^the (?:request|header \\S+) .*" to "The request cannot be sent",
+            "^there is no build server\\b.*" to "There is no build server",
+            "^no build server is online\\b.*" to "No build server is online",
+            "^no build server has the processor of (\\S+) .*" to "No build server fits $1",
             "^\\S+ needs an update before it can build.*" to "The build server needs an update first",
             "^(\\S+ does not reach \\S+): .*" to "$1",
             "^copy the image from (\\S+): .*" to "The image could not be copied from $1",

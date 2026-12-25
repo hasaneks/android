@@ -4,8 +4,12 @@ import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.os.Build
 import android.view.textclassifier.TextClassifier
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -39,13 +43,21 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import build.servera.core.add.AddRequest
 import build.servera.core.add.AddStep
 import build.servera.design.Button
 import build.servera.design.Clipboard
+import build.servera.design.Icon
+import build.servera.design.Icons
 import build.servera.design.Inks
 import build.servera.design.Kind
 import build.servera.design.LocalWide
+import build.servera.design.Medium
+import build.servera.design.MenuButton
+import build.servera.design.MenuItem
 import build.servera.design.Scale
+import build.servera.design.Size
 import build.servera.design.Step
 import build.servera.design.Text
 import build.servera.design.type
@@ -133,7 +145,7 @@ fun AddPaste(step: AddStep, take: (String) -> Unit) {
         val clip = context.getSystemService(ClipboardManager::class.java).primaryClipDescription
         focused && clip != null && clip.hasMimeType("text/*") && when {
             step is AddStep.Token || step == AddStep.Compose -> true
-            step == AddStep.Start || step is AddStep.Git || step is AddStep.Unread || step == AddStep.Cron || step == AddStep.Image -> isAddress(clip) ?: Clipboard.text(context)?.trim()?.startsWith("http").let { it == true }
+            step == AddStep.Start || step is AddStep.Git || step is AddStep.Unread || step == AddStep.Cron || step == AddStep.Url || step == AddStep.Image -> isAddress(clip) ?: Clipboard.text(context)?.trim()?.startsWith("http").let { it == true }
             else -> false
         }
     }
@@ -143,3 +155,14 @@ fun AddPaste(step: AddStep, take: (String) -> Unit) {
 /** What the phone says of a copied text without showing it; null on one that says nothing, where looking at it is no secret either. */
 private fun isAddress(clip: ClipDescription): Boolean? = if (Build.VERSION.SDK_INT < 31) null
     else clip.classificationStatus == ClipDescription.CLASSIFICATION_COMPLETE && clip.getConfidenceScore(TextClassifier.TYPE_URL) > 0.5f
+
+/** How the URL in the field is called, at the field's end. */
+@Composable
+fun MethodMenu(add: AddModel) = MenuButton("Method: ${add.method}", menu = {
+    for (one in AddRequest.methods) MenuItem(one, checked = one == add.method) { add.method = one }
+}) {
+    Row(Modifier.heightIn(min = Size.Target).padding(horizontal = 8.dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+        Text(add.method, Step.Body, Medium, Inks.FgMuted)
+        Icon(Icons.ChevronDown, 16.dp, Inks.FgSubtle)
+    }
+}

@@ -65,6 +65,27 @@ class AddMakerTest {
         assertEquals(listOf("""POST /projects/$project/compose {"content":"services: {}"}"""), sent)
     }
 
+    @Test fun aRequestOpensOnItsSettings() {
+        val sent = sent(one, begun) { job(AddJob.Request("https://api.example.com/jobs", "POST"), "0 3 * * *") }
+        assertEquals("""POST /projects/$project/services {"name":"api.example.com","source":{"type":"http","request":{"url":"https://api.example.com/jobs","method":"POST"},"autoDeploy":false},"cronSchedule":"0 3 * * *","canvasX":0.0,"canvasY":0.0}""", sent[0])
+        assertEquals(ServicePlace.Settings, arrival?.filled?.place)
+    }
+
+    /** An installation from before requests is asked once: without its request the service would be an empty one. */
+    @Test fun aRequestIsNotMadeWithoutIt() {
+        val old = 400 to """{"error":"invalid body: json: unknown field \"request\""}"""
+        try { sent(old, one, begun) { job(AddJob.Request("https://a.dev", "GET"), "0 3 * * *") }; fail("it was made") } catch (e: APIError) { assertEquals(APIError.APART, e.message) }
+    }
+
+    @Test fun readsAnAddress() {
+        for ((text, url) in listOf(
+            "https://a.dev/jobs" to "https://a.dev/jobs", " api.example.com/jobs " to "https://api.example.com/jobs", "api.internal:8080/run" to "http://api.internal:8080/run",
+            "localhost:3000" to "https://localhost:3000", "ftp://a.dev" to null, "backup" to null, "https://" to null, "a.dev/a b" to null, "" to null,
+        )) assertEquals(text, url, AddRequest.read(text))
+        assertTrue(AddRequest.saysItself(" HTTPS://a.dev") && !AddRequest.saysItself("a.dev"))
+        assertEquals(listOf("api.example.com", "a".repeat(63)), listOf(AddNames.host("https://API.example.com:8443/x"), AddNames.host("https://${"a".repeat(63)}.example.com/")))
+    }
+
     @Test fun aFunctionOpensOnItsCode() {
         val sent = sent(one, begun) { function(AddRuntime("bun", "Bun"), AddMaker.Starter.Webhook) }
         assertEquals("""POST /projects/$project/services {"name":"webhook","source":{"type":"code","runtime":"bun","autoDeploy":false},"starter":"webhook","canvasX":0.0,"canvasY":0.0}""", sent[0])

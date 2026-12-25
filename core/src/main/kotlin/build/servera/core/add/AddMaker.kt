@@ -47,6 +47,11 @@ class AddMaker(
         is AddJob.Function -> run(AddNames.random(), listOf(from(job.runtime, Starter.Cron, schedule)), ServicePlace.Code)
         is AddJob.Repo -> run(AddNames.code(job.code.repo, job.code.rootDir), listOf(from(job.code, schedule)))
         is AddJob.Image -> run(AddNames.image(job.image), listOf(from(job.image, schedule, job.command)))
+        // It opens where its headers and its body are written.
+        is AddJob.Request -> run(
+            AddNames.random(), listOf(AddNewService(AddNames.host(job.url), AddNewService.Source("http", request = AddNewService.Request(job.url, job.method), autoDeploy = false), cronSchedule = schedule)),
+            ServicePlace.Settings,
+        )
     }
 
     /** From a starter it opens on its code, which is what there is to do next. */
@@ -128,6 +133,8 @@ class AddMaker(
         client.call("POST", "/projects/${at.project}/services", service)
     } catch (e: APIError) {
         if (e.status != 400 || "unknown field" !in e.message || service.cronSchedule == null) throw e
+        // One from before ADR 0118 has no other way to send a request.
+        if (service.source?.request != null) throw APIError(400, APIError.APART)
         val made: AddFilled.Made = client.call("POST", "/projects/${at.project}/services", service.copy(startCommand = null, cronSchedule = null))
         client.changeConfig(made.id, at.query) { config ->
             val timed = config.with("deploy.cronSchedule", JSONValue.Str(service.cronSchedule))

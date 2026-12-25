@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import build.servera.app.frame.WhileSeen
 import build.servera.app.frame.browse
 import build.servera.core.JSONValue
 import build.servera.core.attempt
@@ -35,7 +36,9 @@ import build.servera.core.said
 import build.servera.core.service.problem
 import build.servera.core.servicesettings.RepoName
 import build.servera.core.servicesettings.RepositoryTree
+import build.servera.core.servicesettings.ServerChoice
 import build.servera.core.servicesettings.SettingCheck
+import build.servera.core.servicesettings.SettingRules
 import build.servera.design.Corner
 import build.servera.design.Dialog
 import build.servera.design.DialogFrame
@@ -54,6 +57,7 @@ import build.servera.design.Step
 import build.servera.design.Text
 import build.servera.design.WorkButton
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -77,6 +81,7 @@ private fun NoSource() {
     var asking by remember { mutableStateOf<SourceQuestion?>(null) }
     val uploaded = !(settings.item.next ?: settings.item.deployment)?.source?.upload.isNullOrEmpty()
     val build = buildRows(settings)
+    val servers = rememberServers()
     Pane {
         if (uploaded) SettingRow("Deployed from a computer", modifier = Modifier.anchored("source"))
         else if (!settings.canEdit) SettingRow("Source", value = "None", modifier = Modifier.anchored("source"))
@@ -84,7 +89,7 @@ private fun NoSource() {
             PaneRow("Use a Repository…", lead = { GitReposMark() }, onClick = { asking = SourceQuestion.Repository }, modifier = Modifier.anchored(if (uploaded) "connect" else "source"))
             PaneRow("Use an Image…", lead = { MarkImage("brand-docker", 20.dp) }, onClick = { asking = SourceQuestion.Image })
         }
-        if (uploaded) Advanced(build) { BuildSetting(it) }
+        if (uploaded) Advanced(build) { BuildSetting(it, servers) }
     }
     SourceDialogs(asking, "") { asking = null }
 }
@@ -93,6 +98,7 @@ private fun NoSource() {
 private fun RepositorySource() {
     val settings = LocalSettings.current
     val pushes = settings["source.autoDeploy"].bool == true
+    val servers = rememberServers()
     val rows = buildRows(settings) + AdvancedRow("source.watchPaths", settings.isSet("source.watchPaths"))
     // Checks are only waited for where a push deploys.
     LaunchedEffect(settings.target) { if (settings.target == "source.waitForCI" && !pushes) settings.show("source.autoDeploy") }
@@ -101,7 +107,7 @@ private fun RepositorySource() {
         BranchSetting()
         SwitchSetting("source.autoDeploy")
         if (pushes) SwitchSetting("source.waitForCI", "A push whose checks fail is not deployed.")
-        Advanced(rows) { if (it == "source.watchPaths") WatchPathsSetting() else BuildSetting(it) }
+        Advanced(rows) { if (it == "source.watchPaths") WatchPathsSetting() else BuildSetting(it, servers) }
     }
 }
 
@@ -186,14 +192,31 @@ private val builders = listOf(
     SettingChoice("static", "Static files", "Serves a folder of HTML, CSS and JavaScript as it is."),
 )
 
+/**
+ * The servers, to know whether one of them builds for the others. Unread, nothing is offered. Asked again: one failure
+ * would hide it for as long as the page is open, and one may be made a build server meanwhile.
+ */
+@Composable
+private fun rememberServers(): List<ServerChoice> {
+    val settings = LocalSettings.current
+    var servers by remember { mutableStateOf(emptyList<ServerChoice>()) }
+    WhileSeen {
+        while (true) {
+            attempt { settings.client.get<List<ServerChoice>>("/nodes") }?.let { servers = it }
+            delay(30_000)
+        }
+    }
+    return servers
+}
+
 private fun buildRows(settings: ServiceSettings) = listOf(
     AdvancedRow("source.rootDir", settings.isSet("source.rootDir")),
-    AdvancedRow("build.builder", listOf("build.builder", "build.buildCommand", "build.dockerfilePath", "build.staticDir", "build.spaFallback").any(settings::isSet)),
+    AdvancedRow("build.builder", SettingRules.build.any(settings::isSet), brings = setOf(SettingRules.BUILD_SERVER)),
 )
 
 /** What it is built from and how: one row, or a choice with the one or two things that way of building can be told. */
 @Composable
-private fun BuildSetting(id: String) {
+private fun BuildSetting(id: String, servers: List<ServerChoice>) {
     if (id == "source.rootDir") return RootDirectorySetting()
     val settings = LocalSettings.current
     val chosen = rememberChosen()
@@ -209,6 +232,7 @@ private fun BuildSetting(id: String) {
         "dockerfile" -> TextSetting("build.dockerfilePath", "From the root directory.", "Dockerfile", SettingCheck::inside, mono = true)
         else -> TextSetting("build.buildCommand", "Used in place of the command Railpack finds.", "Automatic", mono = true, long = true)
     }
+    if (SettingRules.offersBuildServer(settings.config ?: JSONValue.Null, servers)) SwitchSetting(SettingRules.BUILD_SERVER, "Its image is then copied to the server it runs on.")
 }
 
 @Composable

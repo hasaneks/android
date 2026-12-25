@@ -41,7 +41,7 @@ fun Deployment.steps(lines: List<DeploymentLogLine>): List<DeployStep> {
 
     val all = buildList {
         if (trigger == "move" && status == DeploymentStatus.Moving) add(Part(DeployStep.Kind.Move, "Move", createdAt, null, lines.firstOrNull()?.seq))
-        add(Part(DeployStep.Kind.Build, if (sourceType == "image" || sourceType == "http") "Pull" else "Build", buildStartedAt, built, if (buildStartedAt == null) null else lines.firstOrNull()?.seq))
+        add(Part(DeployStep.Kind.Build, if ((sourceType == "image" || sourceType == "http") && source?.upload.isNullOrEmpty()) "Pull" else "Build", buildStartedAt, built, if (buildStartedAt == null) null else lines.firstOrNull()?.seq))
         if (set("deploy.preDeployCommand") != null && (over == null || prepare != null)) add(Part(DeployStep.Kind.Prepare, "Pre-Deploy", prepare?.ts, start?.ts ?: startedAt, prepare?.seq))
         if (set("deploy.cronSchedule") == null) {
             add(Part(DeployStep.Kind.Start, "Start", if (prepare == null) built else start?.ts ?: startedAt, check?.ts ?: liveAt, start?.seq))
@@ -93,12 +93,14 @@ data class DeploySetting(val name: String, val value: String, val now: String? =
 /** The settings it ran with that were not left to Servera, or are not today. */
 fun Deployment.settings(now: JSONValue?): List<DeploySetting> {
     val then = named(config ?: JSONValue.Null)
-    val today = named(now ?: config ?: JSONValue.Null)
-    return then.zip(today).mapNotNull { (a, b) ->
+    val current = named(now ?: config ?: JSONValue.Null)
+    return then.zip(current).mapNotNull { (a, b) ->
         val name = ChangeWords.label(a.first)
-        if (a.second == b.second) return@mapNotNull if (a.second.isEmpty()) null else DeploySetting(name, a.second)
+        if (a.second == b.second) return@mapNotNull if (a.second.isEmpty()) null else DeploySetting(name, ChangeWords.brief(a.first, a.second))
         val unset = ChangeWords.unset(a.first)
-        DeploySetting(name, a.second.ifEmpty { unset }, b.second.ifEmpty { unset.replaceFirstChar { it.lowercase() } })
+        val was = ChangeWords.brief(a.first, a.second, b.second)
+        val today = ChangeWords.brief(a.first, b.second, a.second)
+        DeploySetting(name, was.ifEmpty { unset }, today.ifEmpty { unset.replaceFirstChar { it.lowercase() } })
     }
 }
 
@@ -111,12 +113,19 @@ private fun named(c: JSONValue): List<Pair<String, String>> {
         "source.image" to if (type == "image") text("source.image") else "",
         "source.branch" to if (type == "repo") text("source.branch") else "",
         "source.rootDir" to text("source.rootDir"),
+        "source.request.url" to text("source.request.url"),
+        "source.request.method" to text("source.request.method"),
+        "source.request.headers" to c["source.request.headers"].array.orEmpty().mapNotNull { it.string }.joinToString(", "),
+        "source.request.body" to text("source.request.body"),
+        "source.request.retries" to count("source.request.retries"),
+        "source.request.timeoutSeconds" to count("source.request.timeoutSeconds", unit = " s"),
         "source.watchPaths" to c["source.watchPaths"].array.orEmpty().mapNotNull { it.string }.joinToString(", "),
         "source.runtime" to listOf(text("source.runtime"), text("source.runtimeVersion")).filter { it.isNotEmpty() }.joinToString(" "),
         "build.builder" to mapOf("railpack" to "Railpack", "dockerfile" to "Dockerfile", "static" to "Static files")[text("build.builder")].orEmpty(),
         "build.dockerfilePath" to text("build.dockerfilePath"),
         "build.staticDir" to text("build.staticDir"),
         "build.buildCommand" to text("build.buildCommand"),
+        "build.buildServer" to if (c["build.buildServer"].bool == true) "On" else "",
         "deploy.preDeployCommand" to text("deploy.preDeployCommand"),
         "deploy.startCommand" to text("deploy.startCommand"),
         "networking.port" to count("networking.port"),

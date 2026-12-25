@@ -25,6 +25,7 @@ import build.servera.core.APIClient
 import build.servera.core.CanvasService
 import build.servera.core.DeploymentStatus
 import build.servera.core.JSONValue
+import build.servera.core.service.onlyByHand
 import build.servera.core.servicesettings.SettingPart
 import build.servera.core.servicesettings.SettingRules
 import build.servera.core.words
@@ -111,6 +112,9 @@ class ServiceSettings(val project: ProjectModel, val home: InstallationHome, pri
 
     /** A cron job that only sends a request. */
     val onlySends: Boolean get() = config?.let { SettingRules.onlySends(it, item.deployment) } == true
+
+    /** These times start nothing here: a preview sends no request by itself. */
+    val onlyByHand: Boolean get() = item.onlyByHand(project.environment?.preview != null)
 
     /** Whether a setting has a value of its own: a default someone wrote down is not one. */
     fun isSet(path: String): Boolean = config?.let { SettingRules.isSet(it, path) } == true

@@ -19,7 +19,7 @@ object ChangeWords {
         "source.request.url" to "URL", "source.request.method" to "Method", "source.request.headers" to "Headers", "source.request.body" to "Body",
         "source.request.retries" to "Retries", "source.request.timeoutSeconds" to "Timeout",
         "build.builder" to "Builder", "build.dockerfilePath" to "Dockerfile path", "build.buildCommand" to "Build command",
-        "build.staticDir" to "Directory to serve", "build.spaFallback" to "Single-page app",
+        "build.staticDir" to "Directory to serve", "build.spaFallback" to "Single-page app", "build.buildServer" to "Build on a build server",
         "deploy.startCommand" to "Start command", "deploy.user" to "User", "deploy.workingDir" to "Working directory", "deploy.shmSizeMB" to "Shared memory",
         "deploy.preDeployCommand" to "Pre-deploy command", "deploy.healthcheckPath" to "Health check path", "deploy.healthcheckTimeout" to "Health check timeout",
         "deploy.healthcheckCommand" to "Health check command", "deploy.liveness" to "Keep checking", "deploy.restartPolicy" to "Restart policy",
@@ -44,7 +44,7 @@ object ChangeWords {
     )
 
     /** The server sends an unset one as null, which for them means off. */
-    private val switches = setOf("source.autoDeploy", "source.waitForCI", "build.spaFallback", "deploy.liveness")
+    private val switches = setOf("source.autoDeploy", "source.waitForCI", "build.spaFallback", "build.buildServer", "deploy.liveness")
 
     /** What a choice is called where it is set. Where leaving it alone is a choice too, that has a name. */
     private val choices = mapOf(
@@ -71,8 +71,33 @@ object ChangeWords {
     /** A setting's name; one this app does not know yet reads as its path. */
     fun label(path: String): String = labels[path] ?: path
 
+    /** As much of a request's setting as is read in a list: a body can be as long as a file. */
+    private const val MOST = 300
+    /** How much stands before the place where two of them differ. */
+    private const val LEAD = 20
+
+    /** A long value of a request cut, and beside another one from shortly before they differ. */
+    fun brief(path: String, value: String, beside: String = ""): String {
+        val size = value.codePointCount(0, value.length)
+        if (!path.startsWith("source.request.") || maxOf(size, beside.codePointCount(0, beside.length)) <= MOST) return value
+        val same = if (value.isEmpty() || beside.isEmpty() || value == beside) 0 else value.commonPrefixWith(beside).let { it.codePointCount(0, it.length) }
+        val from = if (same < MOST / 2) 0 else same - LEAD
+        val start = value.offsetByCodePoints(0, from)
+        val end = value.offsetByCodePoints(start, minOf(MOST, size - from))
+        return (if (from > 0) "…" else "") + value.substring(start, end) + if (end < value.length) "…" else ""
+    }
+
     /** A setting's value in words; null when it is not set. */
-    fun value(path: String, value: JSONValue?): String? {
+    fun value(path: String, value: JSONValue?): String? = inWords(path, value)?.let { brief(path, it) }
+
+    /** What it was and what it is, where one stands beside the other. */
+    fun values(path: String, from: JSONValue?, to: JSONValue?): Pair<String?, String?> {
+        val was = inWords(path, from)
+        val now = inWords(path, to)
+        return was?.let { brief(path, it, now.orEmpty()) } to now?.let { brief(path, it, was.orEmpty()) }
+    }
+
+    private fun inWords(path: String, value: JSONValue?): String? {
         // On when it is not set (ADR 0105).
         if (path == "deploy.pageCheck") return if (value?.bool == false) "off" else "on"
         choices[path]?.get(value?.string.orEmpty())?.let { return it }

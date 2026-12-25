@@ -6,6 +6,7 @@ import build.servera.core.Id
 import build.servera.core.Place
 import build.servera.core.ProjectPlace
 import build.servera.core.ServicePlace
+import build.servera.core.Time
 import build.servera.core.Tone
 import kotlinx.serialization.Serializable
 import java.util.UUID
@@ -22,7 +23,29 @@ data class ServerContents(
     val deleted: List<String>? = null,
     /** Backups that have no copy elsewhere. */
     val onlyBackups: Int? = null,
+    /** Everything on its way to another server, or as far as that came. */
+    val emptying: ServerEmptying? = null,
+    /**
+     * What a build server builds now, the oldest first, and the names of the services that are set to use one. An
+     * older installation has neither.
+     */
+    val building: List<Build>? = null, val buildsFor: List<String>? = null,
 ) {
+    /** A build for a service that runs on another server. */
+    @Serializable
+    data class Build(
+        val deploymentId: Id, val startedAt: Time, val projectId: Id, val projectName: String = "", val environmentId: Id, val environmentName: String = "",
+        val serviceId: Id, val serviceName: String, val serviceKind: String = "", val serviceTemplate: String? = null, val serviceIcon: String? = null,
+        val sourceType: String? = null, val repo: String? = null, val image: String? = null,
+    ) {
+        val of: String get() = ServerTaker.belongs(projectName, environmentName)
+        /** Where it leads: its deployment. */
+        fun open(place: Place): Place = place.entering(projectId, environmentId).copy(service = serviceId, servicePlace = ServicePlace.Deployments, deployment = deploymentId)
+    }
+
+    /** What stands under Building while nothing is. */
+    val buildsNothing: String get() = if (buildsFor.isNullOrEmpty()) "Turn on “Build on a build server” in a service’s Source settings" else "Nothing is building"
+
     @Serializable
     data class Service(
         val serviceId: Id, val serviceName: String, val serviceKind: String = "", val serviceTemplate: String? = null, val serviceIcon: String? = null,
@@ -93,7 +116,7 @@ data class ServerTaker(
 
         private fun look(s: ServerContents.Service) = Look(s.serviceKind, s.serviceTemplate, s.serviceIcon, s.sourceType, s.repo, s.image)
         private fun look(v: ServerContents.Volume) = v.serviceKind?.ifEmpty { null }?.let { Look(it, v.serviceTemplate, v.serviceIcon, v.sourceType, v.repo, v.image) }
-        private fun belongs(project: String, environment: String) = if (environment == "production") project else "$project · $environment"
+        internal fun belongs(project: String, environment: String) = if (environment == "production") project else "$project · $environment"
 
         private fun wellness(s: ServerContents.Service): Pair<String, Tone>? {
             val again = if (s.restarts > 0) ", restarted ${if (s.restarts == 1) "once" else "${s.restarts} times"}" else ""

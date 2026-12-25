@@ -136,6 +136,8 @@ object SearchSettings {
         val serverless: Boolean = false,
         /** Two versions of it never run side by side. */
         val volume: Boolean = false,
+        /** There is a build server it can be built on, or it is set to use one. */
+        val buildServer: Boolean = false,
     )
 
     /** `section`: the part of its settings it is in, and `row`, its own row there. */
@@ -171,10 +173,15 @@ object SearchSettings {
         ServiceEntry("source", "Dockerfile path", "docker build file", row = "build.builder", fits = from("repo")),
         ServiceEntry("source", "Build command", "npm run build compile", row = "build.builder", fits = from("repo")),
         ServiceEntry("source", "Directory to serve", "static site public dist spa single page app index static directory", row = "build.builder", fits = from("repo")),
+        ServiceEntry("source", "Build on a build server", "builder build node remote builds elsewhere", row = "build.buildServer", fits = { from("repo")(it) && it.buildServer }),
         ServiceEntry("source", "Runtime", "bun node python deno go php version", row = "source.runtimeVersion", fits = from("code")),
         ServiceEntry("source", "Runs", "on request schedule worker mode", row = "source.mode", fits = from("code")),
         ServiceEntry("source", "URL", "http request address call ping webhook endpoint", row = "source.request.url", fits = from("http")),
         ServiceEntry("source", "Method", "http request get post put patch delete", row = "source.request.method", fits = from("http")),
+        ServiceEntry("source", "Headers", "http request authorization token", row = "source.request.headers", fits = from("http")),
+        ServiceEntry("source", "Body", "http request payload data json", row = "source.request.body", fits = from("http")),
+        ServiceEntry("source", "Retries", "http request try again attempts", row = "source.request.retries", fits = from("http")),
+        ServiceEntry("source", "Timeout", "http request seconds", row = "source.request.timeoutSeconds", fits = from("http")),
         ServiceEntry("source", "Update automatically", "auto update newest image maintenance window patch", row = "source.autoUpdate", fits = from("image")),
         ServiceEntry("database", "Update automatically", "auto update newest image maintenance window patch", row = "source.autoUpdate", fits = ::database),
         ServiceEntry("networking", "Domains", "public network custom domain address url hostname https tls ssl certificate dns protect team only rate limit cloudflare proxy expose publish", fits = ::app),

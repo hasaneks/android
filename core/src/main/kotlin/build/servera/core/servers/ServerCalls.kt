@@ -6,6 +6,7 @@ import build.servera.core.Id
 import build.servera.core.Time
 import build.servera.core.charts.after
 import build.servera.core.charts.secondsUntil
+import build.servera.core.settings.Identity
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.Instant
@@ -72,15 +73,37 @@ class ServerCalls(private val client: APIClient) {
     suspend fun metrics(id: UUID, hours: Int): ServerMetrics = client.get("/nodes/$id/metrics", mapOf("since" to "${hours}h"))
 
     suspend fun take(id: UUID, new: Boolean) = client.send("PATCH", "/nodes/$id", body = mapOf("schedulable" to new))
+    /** Makes it a build server, or an ordinary one again. */
+    suspend fun build(id: UUID, on: Boolean) = client.send("PATCH", "/nodes/$id", body = mapOf("buildServer" to on))
     /** Everything that can move by itself goes to the other servers, and nothing new comes here. */
     suspend fun moveAway(id: UUID): ServerMoved = client.act("POST", "/nodes/$id/drain")
-    suspend fun add(name: String, behindRouter: Boolean): ServerJoin {
-        @Serializable class New(val name: String, val noPublicAddress: Boolean)
-        return client.call("POST", "/nodes", New(name, behindRouter))
+    @Serializable private class Taker(val toId: Id)
+    /** Everything on it goes to another one, its data with it. One of before that answers 404. */
+    suspend fun empty(id: UUID, to: UUID) = client.send("POST", "/nodes/$id/empty", Taker(to))
+    /** What is moving still arrives; nothing further begins. */
+    suspend fun stopEmptying(id: UUID) = client.delete("/nodes/$id/empty")
+    /** `address`: where an installation without a public address of its own finds the server. */
+    suspend fun add(name: String, behindRouter: Boolean, address: String? = null): ServerJoin {
+        @Serializable class New(val name: String, val noPublicAddress: Boolean, val address: String? = null)
+        return client.call("POST", "/nodes", New(name, behindRouter, address))
     }
     /** A new command to join with; the one before it stops working. */
     suspend fun newCommand(id: UUID): ServerJoin = client.act("POST", "/nodes/$id/token")
     suspend fun remove(id: UUID) = client.delete("/nodes/$id")
+
+    /** Where Servera itself runs. One of before it could move answers 404. */
+    suspend fun home(): SystemHome = client.get("/system/home")
+    @Serializable private class Target(val nodeId: Id)
+    @Serializable private class Move(val nodeId: Id, val password: String, val code: String)
+    /** What keeps Servera from moving there, asked before the question. */
+    suspend fun checkHome(to: UUID): HomeCheck = client.call("POST", "/system/home/check", Target(to))
+    suspend fun moveHome(to: UUID, identity: Identity): HomeMove = client.call("POST", "/system/home/move", identity.trimmed.let { Move(to, it.password, it.code) })
+    suspend fun cancelHomeMove() = client.send("POST", "/system/home/move/cancel")
+    /** What Servera had on a server before it moved away from there. */
+    suspend fun deleteHomeCopy(id: UUID) = client.delete("/nodes/$id/home-copy")
+    suspend fun names(id: UUID): NodeNames = client.get("/nodes/$id/names")
+    /** Has Servera change the records it can change itself. */
+    suspend fun pointNames(id: UUID): NodeNames = client.act("POST", "/nodes/$id/names/point")
 
     @Serializable private class Outcome(val node: String = "", val bytes: Double? = null, val error: String? = null)
 

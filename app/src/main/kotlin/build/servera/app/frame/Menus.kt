@@ -227,6 +227,7 @@ fun AccountMenu() {
                 MenuItem("Guides") { context.browse(Links.GUIDES) }
                 MenuItem("Help and Support") { context.browse(Links.SUPPORT) }
                 MenuItem("Privacy Policy") { context.browse(Links.PRIVACY) }
+                MenuItem("Licences") { home.route.dialog = FrameDialog.Licences }
             }
         }
         MenuSection {
