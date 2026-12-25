@@ -1,5 +1,6 @@
 package build.servera.core
 
+import build.servera.core.push.PushPayload
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -128,5 +129,12 @@ class PlaceTest {
         val step = place("$at?service=$service&deployment=$other").farther
         assertNotNull(step)
         assertTrue(step!!.deployment == null && step.service == service && step.servicePlace == ServicePlace.Deployments)
+    }
+
+    /** What says that the administrators changed opens who they are, which stands under People. */
+    @Test fun administratorsFromANotification() {
+        val link = PushPayload(type = "platform.administrators", title = "", body = "", installation = UUID(0, 1)).link
+        assertEquals(SettingsPane.Administrators, Place.of(Destination.of(link)!!).pane)
+        assertEquals(SettingsPane.People, SettingsPane.Administrators.parent)
     }
 }

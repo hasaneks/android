@@ -26,7 +26,7 @@ data class LogActor(
 
 @Serializable
 data class LogEntry(
-    val id: Id, val at: Time, val actor: LogActor, val action: String, val targetKind: String = "", val targetName: String? = null, val project: String? = null,
+    val id: Id, val at: Time, val actor: LogActor, val action: String, val targetKind: String = "", val targetId: String? = null, val targetName: String? = null, val project: String? = null,
     /** Whom it was done to. */
     val person: String? = null,
     val data: JSONValue? = null,
@@ -303,6 +303,9 @@ object LogWords {
             "git.connection.token" -> "replaced the token of $git"
             "git.connection.delete" -> "disconnected $git"
             "github.account.approve" -> "let ${d.text("account")} use the GitHub App"
+            "signin.administrator.add" -> "made ${person ?: "someone"} an administrator of the installation"
+            "signin.administrator.remove" ->
+                if (e.targetId != null && e.targetId.equals("${e.actor.id}", ignoreCase = true)) "stopped being an administrator of the installation" else "removed ${person ?: "someone"} as an administrator of the installation"
             "signin.policy" -> if (d.on("providersOnly")) "left passwords to administrators" else "let everyone use a password"
             "signin.provider.save" -> if (d.on("new")) "added ${d.text("name")} for signing in" else "changed how people sign in with ${d.text("name")}"
             "signin.provider.delete" -> if (d.text("name").isEmpty()) "removed a way to sign in" else "removed ${d.text("name")} from signing in"

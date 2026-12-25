@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import build.servera.app.frame.KeepsSmall
 import build.servera.app.pages.project.FirstThatFits
 import build.servera.app.pages.project.ProblemLines
+import build.servera.core.add.MoveSource
 import build.servera.design.Button
 import build.servera.design.Corner
 import build.servera.design.DrawnCheck
@@ -176,13 +177,14 @@ fun ImportHead(close: () -> Unit, middle: @Composable () -> Unit) = Box(Modifier
 
 /** The token that reads a Railway account, with the place to make one, and what becomes of it. */
 @Composable
-fun RailwayTokenField(token: String, note: String, error: String? = null, focusesFirst: Boolean = false, submit: (() -> Unit)? = null, write: (String) -> Unit) {
+fun MoveTokenField(token: String, note: String, error: String? = null, focusesFirst: Boolean = false, from: MoveSource = MoveSource.Railway, submit: (() -> Unit)? = null, write: (String) -> Unit) {
+    val label = if (from == MoveSource.Dokploy) "API key" else "Railway token"
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            Text("Railway token", Step.Body, Medium, Inks.Fg)
-            LinkedText("[Create One](https://railway.com/account/tokens)", Step.Body, Inks.Fg)
+            Text(label, Step.Body, Medium, Inks.Fg)
+            if (from == MoveSource.Railway) LinkedText("[Create One](https://railway.com/account/tokens)", Step.Body, Inks.Fg)
         }
-        Field("Railway token", token, write, secure = true, wrong = error != null, focusesFirst = focusesFirst, submit = submit)
+        Field(label, token, write, secure = true, wrong = error != null, focusesFirst = focusesFirst, submit = submit)
         Text(error ?: note, Step.Caption, ink = if (error == null) Inks.FgMuted else Inks.Danger)
     }
 }

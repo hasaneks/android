@@ -13,6 +13,9 @@ class ManifestTest {
         File(getProperty("android_merged_manifest")).readText()
     }
 
+    /** The dashboard's page that asks for a passkey ends there. */
+    @Test fun `the confirmation finds its way back`() = assertTrue("android:host=\"confirmed\"" in merged)
+
     @Test fun `no library can send its usage to its maker`() {
         assertTrue("the code reader is in the app", "MlKitComponentDiscoveryService" in merged)
         assertFalse("TransportBackendDiscovery" in merged)

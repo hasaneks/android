@@ -1,11 +1,15 @@
 package build.servera.core.settings
 
+import build.servera.core.APIClient
 import build.servera.core.APIError
+import build.servera.core.Demo
 import build.servera.core.JSONValue
 import build.servera.core.Json
 import build.servera.core.Tone
+import build.servera.core.add.requests
 import build.servera.core.project.ProjectToken
 import build.servera.core.said
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -232,5 +236,43 @@ class InstallationSettingsTest {
         assertTrue(text.startsWith("SERVERA RECOVERY KIT\na.dev · made 2026-01-02\n\nKeep"))
         assertTrue("\nAGE-SECRET-KEY-1\n" in text && "\n   Public key: age1x\n" in text)
         assertFalse("AGE" in "${RecoveryKey("AGE-SECRET-KEY-1", "x")}")
+    }
+
+    // Administrators
+
+    /** One who has to stay says why. */
+    @Test fun administratorsWhoStay() {
+        fun person(name: String, more: String = "") = """{"userId":"${UUID.randomUUID()}","name":"$name","email":"${name.lowercase()}@example.com"$more}"""
+        val all = Json.api.decodeFromString<Administrators>("""{"administrators":[${person("Ada", ""","needed":true""")},${person("Bob", ""","disabled":true""")}],"people":[${person("")}]}""")
+        assertEquals(listOf("Nobody else has a password or a passkey", null), all.administrators.map { PeopleRules.kept(it, 2) })
+        assertEquals("The only administrator", PeopleRules.kept(all.administrators[0], 1))
+        assertEquals(true to "@example.com", all.administrators[1].disabled to all.people[0].who)
+    }
+
+    @Test fun demoHasTwoAdministrators() = runBlocking {
+        val all = APIClient(Demo.SERVER, null).administrators()
+        assertEquals(2 to 1, all.administrators.size to all.people.size)
+    }
+
+    @Test fun asksForOneAdministrator() {
+        val id = UUID(0, 7)
+        val sent = requests(204 to "", 404 to """{"error":"no"}""", 409 to """{"error":"an administrator who can sign in has to remain"}""") { client ->
+            client.addAdministrator(id)
+            // Somebody else was quicker: it is as it was asked for.
+            client.removeAdministrator(id)
+            assertEquals(409, (runCatching { client.removeAdministrator(id) }.exceptionOrNull() as APIError).status)
+        }
+        assertEquals(listOf("PUT /settings/administrators/$id {}") + List(2) { "DELETE /settings/administrators/$id" }, sent)
+    }
+
+    @Test fun saysWhoAdministers() {
+        val (ada, bob) = UUID(0, 1) to UUID(0, 2)
+        fun says(action: String, whom: UUID, person: String) = LogWords.sentence(Json.api.decodeFromString(
+            """{"id":"${UUID.randomUUID()}","at":"2026-01-02T03:04:05Z","actor":{"id":"$ada","kind":"user","name":"Ada"},"action":"signin.administrator.$action","targetKind":"user","targetId":"$whom","person":"$person"}""",
+        ))
+        assertEquals("made Bob an administrator of the installation", says("add", bob, "Bob"))
+        assertEquals("made someone an administrator of the installation", says("add", bob, ""))
+        assertEquals("removed Bob as an administrator of the installation", says("remove", bob, "Bob"))
+        assertEquals("stopped being an administrator of the installation", says("remove", ada, "Ada"))
     }
 }

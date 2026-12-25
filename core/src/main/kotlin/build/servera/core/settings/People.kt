@@ -1,6 +1,7 @@
 package build.servera.core.settings
 
 import build.servera.core.APIClient
+import build.servera.core.APIError
 import build.servera.core.Id
 import build.servera.core.Time
 import build.servera.core.words
@@ -18,6 +19,25 @@ data class Member(
 ) {
     val who: String get() = name.ifEmpty { email }
 }
+
+/** GET /settings/administrators (the server's ADR 0128): who administers the installation, and everybody else who has an account. */
+@Serializable data class Administrators(val administrators: List<Person> = emptyList(), val people: List<Person> = emptyList())
+
+@Serializable
+data class Person(
+    val userId: Id, val name: String = "", val email: String = "", val avatar: String? = null,
+    /** The identity provider shut them out. */
+    val disabled: Boolean? = null,
+    /** Nobody else could sign in without a provider: they stay. */
+    val needed: Boolean? = null,
+) {
+    val who: String get() = name.ifEmpty { email }
+}
+
+suspend fun APIClient.administrators(): Administrators = get("/settings/administrators")
+suspend fun APIClient.addAdministrator(user: UUID) = send("PUT", "/settings/administrators/$user", body = emptyMap<String, String>())
+/** Somebody else may have done it a moment ago. */
+suspend fun APIClient.removeAdministrator(user: UUID) = try { delete("/settings/administrators/$user") } catch (e: APIError) { if (e.status != 404) throw e else Unit }
 
 @Serializable
 data class Invite(
@@ -70,4 +90,7 @@ object PeopleRules {
 
     /** The names that more than one person has: their rows say the email too. */
     fun sharedNames(members: List<Member>): Set<String> = members.map { it.name }.filter { it.isNotEmpty() }.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+
+    /** Why an administrator cannot stop being one. */
+    fun kept(person: Person, administrators: Int): String? = if (person.needed != true) null else if (administrators == 1) "The only administrator" else "Nobody else has a password or a passkey"
 }

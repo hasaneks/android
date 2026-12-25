@@ -60,7 +60,7 @@ enum class ServicePlace(val raw: String) {
  */
 enum class SettingsPane(val raw: String) {
     You("you"), Notifications("notifications"), Backups("backups"), Domains("domains"), Sources("sources"), People("people"),
-    Updates("updates"), Agents("agents"), SignIn("sign-in"), Activity("activity");
+    Updates("updates"), Agents("agents"), Administrators("administrators"), SignIn("sign-in"), Activity("activity");
 
     val label get() = when (this) {
         SignIn -> "Sign-In"
@@ -72,7 +72,7 @@ enum class SettingsPane(val raw: String) {
     /** The pane it opens from, when it has no word of its own in the list. */
     val parent: SettingsPane? get() = when (this) {
         Agents -> You
-        SignIn, Activity -> People
+        Administrators, SignIn, Activity -> People
         else -> null
     }
 

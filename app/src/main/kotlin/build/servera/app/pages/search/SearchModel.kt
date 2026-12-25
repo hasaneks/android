@@ -43,6 +43,7 @@ private fun panes(session: Session): List<SettingsPane> {
     return SettingsPane.entries.filter { pane ->
         when (pane) {
             SettingsPane.Backups, SettingsPane.Domains, SettingsPane.Updates, SettingsPane.SignIn -> session.isAdmin
+            SettingsPane.Administrators -> session.isAdmin && session.knowsAdministrators == true
             SettingsPane.Sources -> session.isAdmin || member && session.role != "viewer"
             SettingsPane.People -> member
             SettingsPane.Activity -> session.isWorkspaceAdmin
