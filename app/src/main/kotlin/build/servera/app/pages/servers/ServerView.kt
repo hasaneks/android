@@ -60,6 +60,7 @@ import build.servera.core.servers.ServerStanding
 import build.servera.core.servers.ServerTaker
 import build.servera.core.servers.ServerTrouble
 import build.servera.core.servers.ServersTold
+import build.servera.core.servers.emptied
 import build.servera.core.servers.tone
 import build.servera.design.ActionRow
 import build.servera.design.Button
@@ -134,10 +135,11 @@ fun ServerView(
         }
     }
 
-    if (!node.joining) WhileSeen(node.id) { while (true) { servers.loadContents(node.id); delay(10_000) } }
+    if (!node.joining) WhileSeen(node.id) { while (true) { servers.loadContents(node.id); delay(if (servers.contents[node.id]?.emptying?.runs == true) 4000 else 10_000) } }
 
     // The names that lead to it are looked up one by one, so they are asked for only where they are shown.
-    val showsNames = servers.home?.wasOn(node.id) == true
+    val emptied = node.emptied(servers.contents[node.id])
+    val showsNames = servers.home?.wasOn(node.id) == true || emptied != null
     if (showsNames) WhileSeen(node.id to "names") { while (true) { servers.loadNames(node.id); delay(30_000) } }
 
     Page {
@@ -157,13 +159,15 @@ fun ServerView(
                 // was restarted since and only its volumes are known.
                 val onlyData = away && contents != null && contents.services.isEmpty() && contents.volumes.isNotEmpty()
                 servers.home?.let { ComesThrough(node, it) }
-                Wrong(node, now, contents, wrong, wide || !pushed, canMove, freeing, ::free, { asking = ServerQuestion.Move }) { servers.take(node, true) }
+                contents?.emptying?.let { EmptyingRows(node, it, contents.volumes, servers) }
+                if (emptied != null) EmptiedRow(node, emptied, servers.names[node.id], servers.home) { asking = ServerQuestion.Remove }
+                Wrong(node, now, contents, wrong, wide || !pushed, canMove, emptied != null || contents?.emptying?.runs == true, freeing, ::free, { asking = ServerQuestion.Move }) { servers.take(node, true) }
                 if (!away) Meters(node, servers, now.answers, wrong, chosen) { chosen = it; by = it }
                 Takers(
                     node, contents, servers.contentsFailure[node.id], away, by ?: if (ofDisk || onlyData) ServerMeasure.Disk else ServerMeasure.Memory,
                     freeing, freed, if (ofDisk || !node.online) null else ::free,
                 ) { servers.loadContents(node.id) }
-                servers.home?.let { FormerHome(node, it, servers) }
+                servers.home?.let { FormerHome(node, it, servers, emptied != null) }
             }
         }
     }
@@ -230,11 +234,13 @@ private fun Wrong(
     /** The page's head says its name, so how it is stands here. */
     named: Boolean,
     /** There is a server that can take its services. */
-    canMove: Boolean, freeing: Boolean, free: () -> Unit, move: () -> Unit, take: suspend () -> Unit,
+    canMove: Boolean,
+    /** It is being emptied, or was: that it takes no new services goes without saying. */
+    leaving: Boolean, freeing: Boolean, free: () -> Unit, move: () -> Unit, take: suspend () -> Unit,
 ) {
     val route = LocalHome.current.route
     val away = !node.online && !now.busy
-    val paused = node.online && !node.schedulable
+    val paused = node.online && !node.schedulable && !leaving
     val meanwhile = node.meanwhile(contents, canMove)
     // What can move leaves a server with a public address by itself.
     val waits = canMove && node.behindRouter && contents?.services?.isNotEmpty() == true

@@ -125,9 +125,16 @@ fun ServerDetails(node: ServerNode) = DialogFrame(node.name) {
 
 // Move, remove
 
-/** Moves what can move by itself, then names what stays: services whose data moves with them, one by one. */
+/**
+ * Everything on a server moves to another one, its data with it. Off one that is away only what keeps none, and so at
+ * an installation from before the data could go along.
+ */
 @Composable
-fun ServerMove(node: ServerNode, servers: ServersModel) {
+fun ServerMove(node: ServerNode, servers: ServersModel) = if (node.online && servers.movesHome != false) ServerEmpty(node, servers) else ServerLeave(node, servers)
+
+/** Moves what can move by itself, then names what stays: services whose data is on it. */
+@Composable
+private fun ServerLeave(node: ServerNode, servers: ServersModel) {
     val dismiss = LocalDismiss.current
     var moved by remember { mutableStateOf<ServerMoved?>(null) }
     val done = moved

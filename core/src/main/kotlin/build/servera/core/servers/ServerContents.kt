@@ -22,6 +22,8 @@ data class ServerContents(
     val deleted: List<String>? = null,
     /** Backups that have no copy elsewhere. */
     val onlyBackups: Int? = null,
+    /** Everything on its way to another server, or as far as that came. */
+    val emptying: ServerEmptying? = null,
 ) {
     @Serializable
     data class Service(

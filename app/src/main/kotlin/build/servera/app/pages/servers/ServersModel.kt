@@ -141,6 +141,23 @@ class ServersModel private constructor(home: InstallationHome) {
 
     suspend fun moveAway(node: ServerNode): ServerMoved = calls.moveAway(node.id).also { load(); loadContents(node.id) }
 
+    /**
+     * Moves everything on a server to another one, its data with it. False where the installation is of before that:
+     * there only what keeps no data moves (`moveAway`).
+     */
+    suspend fun empty(node: ServerNode, to: ServerNode): Boolean {
+        try { calls.empty(node.id, to.id) } catch (e: APIError) {
+            if (e.status != 404 || movesHome == true) throw e
+            movesHome = false
+            return false
+        }
+        load()
+        loadContents(node.id)
+        return true
+    }
+
+    suspend fun stopEmptying(node: ServerNode) { try { calls.stopEmptying(node.id) } finally { loadContents(node.id) } }
+
     suspend fun deleteHomeCopy(node: ServerNode) { calls.deleteHomeCopy(node.id); loadHome() }
 
     suspend fun pointNames(node: ServerNode) { names[node.id] = calls.pointNames(node.id) }

@@ -37,13 +37,13 @@ fun ComesThrough(node: ServerNode, home: SystemHome) {
     Pane { PaneRow("Visitors still come in through ${address.through}", address.note, whole = true, lead = { Dot(if (stuck) Tone.Warning else Tone.Neutral, busy = !stuck) }) }
 }
 
-/** What still leads to a server that Servera moved away from, and Servera's old copy there. */
+/** What still leads to a server that Servera moved away from, or that was emptied, and Servera's old copy there. */
 @Composable
-fun FormerHome(node: ServerNode, home: SystemHome, servers: ServersModel) {
+fun FormerHome(node: ServerNode, home: SystemHome, servers: ServersModel, emptied: Boolean) {
     val names = servers.names[node.id]
     val wide = LocalWide.current
     var dropping by remember { mutableStateOf(false) }
-    if (home.wasOn(node.id) && names != null && (names.names.isNotEmpty() || !names.unread.isNullOrEmpty())) {
+    if ((home.wasOn(node.id) || emptied) && names != null && (names.names.isNotEmpty() || !names.unread.isNullOrEmpty())) {
         val to = names.to?.ifEmpty { null }
         val other = names.toName?.takeIf { names.own }
         Pane("Names That Lead Here", action = when {
