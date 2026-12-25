@@ -61,13 +61,14 @@ fun Page(width: PageWidth = PageWidth.Column, scroll: ScrollState = rememberScro
     }
 }
 
-/** A step inside a page: its name, with the way back before it. On a phone the bar has both. */
+/** A step inside a page: its name, with the way back before it and a `mark` after it. On a phone the bar has them. */
 @Composable
-fun Closer(title: String, back: () -> Unit, content: @Composable () -> Unit) {
+fun Closer(title: String, back: () -> Unit, mark: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(16.dp)) {
         if (LocalWide.current) Row(Modifier.offset(x = (-12).dp), Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
             IconButton(Icons.ChevronLeft, "Back", 20.dp, onClick = back)
             Text(title, Step.Subtitle, Semibold, Inks.Fg, header = true)
+            mark?.invoke()
         }
         content()
     }

@@ -16,6 +16,7 @@ shared = pathlib.Path(__file__).resolve().parent.parent / "shared"
 shutil.copy(servera / "internal/words/words.json", shared / "words.json")
 shutil.copy(servera / "web/public/favicon.svg", shared / "logo.svg")
 shutil.copy(ios / "Servera/Demo/demo.json", shared / "demo.json")
+shutil.copy(ios / "Servera/Demo/demo-extensions.json", shared / "demo-extensions.json")
 shutil.copy(ios / "Servera/Assets.xcassets/AppIcon.appiconset/icon-1024.png", shared / "icon-1024.png")
 
 # ---- design tokens, from the dashboard's stylesheet ----------------------------------------------

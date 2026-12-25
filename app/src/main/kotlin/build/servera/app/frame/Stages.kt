@@ -26,8 +26,10 @@ import build.servera.app.pages.servers.ServersPage
 import build.servera.app.pages.service.DeploymentPage
 import build.servera.app.pages.service.ServiceStage
 import build.servera.app.pages.service.VolumeStage
+import build.servera.app.pages.settings.PulledPage
 import build.servera.app.pages.settings.SettingsPage
 import build.servera.app.pages.settings.SettingsPanePage
+import build.servera.app.pages.settings.extensions.ExtensionPage
 import build.servera.app.pages.terminal.TerminalPage
 import build.servera.core.CanvasService
 import build.servera.core.HomePlace
@@ -35,6 +37,7 @@ import build.servera.core.Near
 import build.servera.core.Place
 import build.servera.core.ProjectPlace
 import build.servera.core.Step
+import build.servera.core.extensions.ExtUI
 import build.servera.design.Button
 import build.servera.design.EmptyState
 import build.servera.design.LocalWide
@@ -110,9 +113,9 @@ private fun Missing(project: ProjectModel, what: String) {
     else Page { SkeletonRows(3) }
 }
 
-/** One page of a phone's stack above the first. What it shows is in the route: going from one service to the next changes the page in place. */
+/** One page of a phone's stack above the first. What it shows is in the route: going from one service to the next changes the page in place. `at`: which of an extension's pages it is. */
 @Composable
-fun StepPage(step: Step) {
+fun StepPage(step: Step, at: Int) {
     val home = LocalHome.current
     val place = LocalPlace.current
     val project = place.project?.let(home.model::open)
@@ -132,6 +135,8 @@ fun StepPage(step: Step) {
         Step.Server -> place.server?.let { key(it) { ServerPage(it) } }
         Step.Pane -> place.pane?.let { key(it) { SettingsPanePage(it) } }
         Step.ParentPane -> (place.pane?.parent ?: place.pane)?.let { key(it) { SettingsPanePage(it) } }
+        Step.ExtensionHome -> place.extension?.let { key(it) { PulledPage { ExtensionPage(it, ExtUI.FIRST) } } }
+        Step.ExtensionPage -> place.extension?.let { id -> place.extensionPages.getOrNull(at)?.let { key(id, it) { PulledPage { ExtensionPage(id, it) } } } }
         Step.Project -> project?.let { key(it.id) { ProjectPlaces(it, place) } }
         Step.ProjectPane -> place.projectPane?.let { pane -> project?.let { key(it.id, pane) { ProjectPanePage(it, pane) } } }
         Step.Near -> place.near?.let { near -> project?.let { key(near) { NearStage(it, near) } } }

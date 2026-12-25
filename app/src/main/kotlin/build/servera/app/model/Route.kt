@@ -14,6 +14,7 @@ import build.servera.core.Place
 import build.servera.core.ProjectPlace
 import build.servera.core.ServicePlace
 import build.servera.core.SettingsPane
+import build.servera.core.extensions.InstalledExtension
 import java.util.UUID
 
 /** Something that is asked once more before it is done to a service. */
@@ -56,6 +57,14 @@ class Route(place: Place = Place()) {
     var question by mutableStateOf<UUID?>(null)
     /** What the things in view are called, for the bar: a page that reads one says its name here. */
     val names = mutableStateMapOf<UUID, String>()
+    /** The extensions among them whose code Servera has not read: the bar marks their pages. One that is being removed says it itself. */
+    val unreviewed = mutableStateMapOf<UUID, Unit>()
+    fun names(ext: InstalledExtension) {
+        names[ext.id] = ext.name
+        if (ext.standing.reviewed || ext.isLeaving) unreviewed.remove(ext.id) else unreviewed[ext.id] = Unit
+    }
+    /** The place changes under the page in view, which is to stay as it is: a phone does not show how it came there. */
+    var quietly = false
     /** What the system's way back does on the page in view, where it is not the way out: a step back in it. */
     var escape by mutableStateOf<(() -> Unit)?>(null)
     /** What pages have in hand that outlasts them, by their own name: a page is made anew when a phone unfolds. */
@@ -86,7 +95,7 @@ class Route(place: Place = Place()) {
     /** Adds to the project in view; outside one, starts a project. */
     fun add(start: String = "") { if (place.project == null) show(FullPage.NewProject) else adding = start }
 
-    fun home(to: HomePlace = HomePlace.Projects) = go { it.leavingProject().copy(page = null, server = null, pane = null, home = to) }
+    fun home(to: HomePlace = HomePlace.Projects) = go { it.leavingProject().leavingExtension().copy(page = null, server = null, pane = null, home = to) }
     fun openProject(id: UUID, environment: UUID? = null, at: ProjectPlace = ProjectPlace.Services) =
         // Going back from a project leads to the projects, wherever it was opened from.
         go { it.leavingProject().copy(page = null, home = HomePlace.Projects, project = id, environment = environment, projectPlace = at) }
@@ -102,7 +111,8 @@ class Route(place: Place = Place()) {
     /** The project's Logs, showing what `query` asks for. */
     fun openLogs(query: String?) = go { it.leavingService().copy(projectPlace = ProjectPlace.Logs).asking(Look(q = query.orEmpty())) }
     fun openDeployment(id: UUID) = go { it.copy(servicePlace = ServicePlace.Deployments, deployment = id) }
-    fun openSettings(pane: SettingsPane?) = go { it.leavingProject().copy(page = null, server = null, home = HomePlace.Settings, pane = pane) }
+    fun openSettings(pane: SettingsPane?) = go { it.leavingProject().leavingExtension().copy(page = null, server = null, home = HomePlace.Settings, pane = pane) }
+    fun openExtension(id: UUID) = go(Place.ofExtension(id))
     /** `asking`: whether Servera itself moves there. */
     fun openServer(id: UUID, asking: Boolean = false) {
         val section = if (asking) Place.MOVE_HOME else null
