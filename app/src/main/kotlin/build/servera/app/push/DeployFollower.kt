@@ -43,7 +43,7 @@ class DeployFollower(context: Context, params: WorkerParameters) : CoroutineWork
     private val service = inputData.getString("service").orEmpty()
     private val link = inputData.getString("link").orEmpty()
     private val begun = Instant.ofEpochMilli(inputData.getLong("begun", System.currentTimeMillis()))
-    private val tag = "deploy-$id"
+    private val tag = "${inputData.getString("installation")}/deploy/$id"
 
     override suspend fun getForegroundInfo() = info(note(service, link, begun, "queued", null).build())
 
@@ -54,9 +54,13 @@ class DeployFollower(context: Context, params: WorkerParameters) : CoroutineWork
         goes(inputData.getString("phase") ?: "queued")
         val client = withContext(Dispatchers.IO) { installation.client() }
         var shown = ""
+        // Signed out meanwhile: nothing is asked any more with the token from before, and nothing is said.
+        fun paired() = app.installations.any { it.id == installation.id }
         while (true) {
+            if (!paired()) return Result.success()
             try {
                 val now: Deployment = client.get("/deployments/$deployment")
+                if (!paired()) return Result.success()
                 val phase = if (now.status == DeploymentStatus.Failed && Words.held(now.statusDetail) != null) "held" else now.phase
                 if (!DeployPhase(phase).working) {
                     val live = DeployPhase(phase).live
@@ -80,6 +84,11 @@ class DeployFollower(context: Context, params: WorkerParameters) : CoroutineWork
     private suspend fun goes(phase: String) = inFront(note(service, link, begun, phase, null).build())
 
     companion object {
+        private fun following(installation: UUID) = "deploys of $installation"
+
+        /** Follows no deployment of an installation any more: this phone is no longer paired with it. */
+        fun stop(installation: UUID) { WorkManager.getInstance(Store.context).cancelAllWorkByTag(following(installation)) }
+
         /** Follows a deployment this phone has just begun. The first time, the phone asks whether Servera may notify. */
         suspend fun start(deployment: Deployment, of: Service, project: ProjectModel) {
             val installation = project.installation
@@ -92,7 +101,7 @@ class DeployFollower(context: Context, params: WorkerParameters) : CoroutineWork
             val link = Destination(installation.id, project.id, project.environment?.id, of.id, deploymentID = deployment.id).url
             WorkManager.getInstance(Store.context).enqueueUniqueWork(
                 "deploy-${of.id}", ExistingWorkPolicy.REPLACE,
-                OneTimeWorkRequestBuilder<DeployFollower>().setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST).setInputData(
+                OneTimeWorkRequestBuilder<DeployFollower>().setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST).addTag(following(installation.id)).setInputData(
                     workDataOf("installation" to "${installation.id}", "deployment" to "${deployment.id}", "service" to of.name, "phase" to deployment.phase, "link" to link, "begun" to System.currentTimeMillis()),
                 ).build(),
             )
