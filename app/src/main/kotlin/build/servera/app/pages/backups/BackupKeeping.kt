@@ -47,7 +47,7 @@ fun BackupKeeping(subject: BackupSubject, saving: BackupSaving, keeper: BackupKe
     val home = LocalHome.current
     val wide = LocalWide.current
     val rules = saving.rules(subject)
-    fun save(field: BackupSaving.Field, change: (ServiceConfig.Backup) -> ServiceConfig.Backup) { home.scope.launch { saving.save(field, subject, change) } }
+    fun save(field: BackupSaving.Field, change: (ServiceConfig.Backup) -> ServiceConfig.Backup) { home.saving.launch { saving.save(field, subject, change) } }
     Pane {
         val preset = BackupSchedule.of(rules.schedule)
         val schedules = buildList {

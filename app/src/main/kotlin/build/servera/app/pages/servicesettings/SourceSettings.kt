@@ -110,7 +110,7 @@ class Chosen(private val settings: ServiceSettings) {
     var problem by mutableStateOf<String?>(null)
         private set
 
-    fun save(change: (JSONValue) -> JSONValue) = settings.home.scope.launch {
+    fun save(change: (JSONValue) -> JSONValue) = settings.home.saving.launch {
         try { settings.save(change); problem = null } catch (e: CancellationException) { throw e } catch (e: Exception) { problem = e.said }
     }
 }

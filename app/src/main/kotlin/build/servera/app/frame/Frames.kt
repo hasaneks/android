@@ -112,7 +112,7 @@ fun InstallationFrame(home: InstallationHome) {
         val wide = maxWidth >= Size.Wide
         val place = remember { Toasts.Place() }
         CompositionLocalProvider(
-            LocalHome provides home, LocalRoute provides home.route, LocalPlace provides home.route.place, LocalToasts provides home.toasts, LocalWork provides home.scope,
+            LocalHome provides home, LocalRoute provides home.route, LocalPlace provides home.route.place, LocalToasts provides home.toasts, LocalWork provides home.saving,
             LocalRemoteMarks provides home.marks, LocalWide provides wide, LocalTight provides (wide && maxWidth < Size.Roomy), LocalBrief provides (maxWidth < 1280.dp),
             LocalAway provides home.model.away,
         ) {
