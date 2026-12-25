@@ -386,8 +386,8 @@ private fun Takers(
         return
     }
     val list = remember(node, contents, measure) { if (contents.reported || measure == ServerMeasure.Disk) ServerTaker.of(node, contents, measure) else emptyList() }
-    // Said above: nothing waits for it.
-    if (list.isEmpty() && away && contents.reported) return
+    // Said above: nothing waits for it, or it is there to build.
+    if (list.isEmpty() && contents.reported && (away || node.builds)) return
     val (rest, named) = list.partition { it.what == ServerTaker.What.Rest }
     // Old images are what goes first: the button stands with them, or with the rest where they are not told apart. It is always in view.
     val frees = if (measure != ServerMeasure.Disk) null else if (list.any { it.id == ServerTaker.IMAGES }) ServerTaker.IMAGES else "rest"

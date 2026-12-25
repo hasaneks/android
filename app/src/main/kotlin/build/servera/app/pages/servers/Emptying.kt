@@ -38,11 +38,12 @@ fun ServerEmpty(node: ServerNode, servers: ServersModel) {
     var chosen by remember { mutableStateOf<UUID?>(null) }
     // The one Servera runs on first: it is the one that stays.
     val takers = servers.list.orEmpty().filter { it.id != node.id && it.takesWork }.sortedBy { !it.leads }
-    val to = takers.firstOrNull { it.id == chosen } ?: takers.firstOrNull()
+    // One that was chosen and went away is waited for: another never takes its place unasked.
+    val to = if (chosen == null) takers.firstOrNull() else takers.firstOrNull { it.id == chosen }
     QuestionFrame(
-        if (takers.size == 1) "Move Everything to ${takers[0].name}?" else "Move Everything From ${node.name}?", "Move",
+        if (takers.size == 1 && to != null) "Move Everything to ${to.name}?" else "Move Everything From ${node.name}?", "Move",
         "Services with data go one after the other, and each is away while its data is copied. Nothing new starts here.", danger = false, ready = to != null,
-        more = if (takers.size < 2) null else { {
+        more = if (takers.isEmpty() || takers.size == 1 && to != null) null else { {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { for (server in takers) Choice(server.name, server.id == to?.id, badge = server.publicAddress) { chosen = server.id } }
         } },
     ) {

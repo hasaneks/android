@@ -21,18 +21,20 @@ object AddNames {
     fun image(image: String): String = image.substringBefore('@').substringAfterLast('/').substringBefore(':').ifEmpty { image }
 
     /** The host an address calls: a request has no other name. */
-    fun host(url: String): String = (url.toHttpUrlOrNull()?.host ?: url).lowercase().removeSuffix(".").take(LONGEST).trimEnd('.', '-', '_', ' ')
+    fun host(url: String): String = (url.toHttpUrlOrNull()?.host ?: url).lowercase().removeSuffix(".").cut(LONGEST)
 
     /** The most letters the server takes. A host's name can be longer. */
     private const val LONGEST = 64
+
+    private fun String.cut(most: Int): String = if (length <= most) this else take(most).trimEnd('.', '-', '_', ' ')
 
     /** The name, or the first one after it that is free: "api", "api-2"; "MySQL", "MySQL 2". */
     fun free(name: String, taken: Collection<String>): String {
         val used = taken.map { it.lowercase() }.toSet()
         val join = if (plain.containsMatchIn(name)) "-" else " "
-        var free = name
+        var free = name.cut(LONGEST)
         var n = 2
-        while (free.lowercase() in used) free = "$name$join${n++}"
+        while (free.lowercase() in used) free = "$join${n++}".let { name.cut(LONGEST - it.length) + it }
         return free
     }
 }

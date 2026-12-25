@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import build.servera.app.frame.WhileSeen
 import build.servera.app.frame.browse
 import build.servera.core.JSONValue
 import build.servera.core.attempt
@@ -56,6 +57,7 @@ import build.servera.design.Step
 import build.servera.design.Text
 import build.servera.design.WorkButton
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
@@ -190,12 +192,20 @@ private val builders = listOf(
     SettingChoice("static", "Static files", "Serves a folder of HTML, CSS and JavaScript as it is."),
 )
 
-/** The servers, to know whether one of them builds for the others. Unread, nothing is offered. */
+/**
+ * The servers, to know whether one of them builds for the others. Unread, nothing is offered. Asked again: one failure
+ * would hide it for as long as the page is open, and one may be made a build server meanwhile.
+ */
 @Composable
 private fun rememberServers(): List<ServerChoice> {
     val settings = LocalSettings.current
     var servers by remember { mutableStateOf(emptyList<ServerChoice>()) }
-    LaunchedEffect(Unit) { attempt { settings.client.get<List<ServerChoice>>("/nodes") }?.let { servers = it } }
+    WhileSeen {
+        while (true) {
+            attempt { settings.client.get<List<ServerChoice>>("/nodes") }?.let { servers = it }
+            delay(30_000)
+        }
+    }
     return servers
 }
 

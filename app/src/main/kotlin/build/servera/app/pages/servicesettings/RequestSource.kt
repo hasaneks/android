@@ -21,7 +21,7 @@ fun RequestSource() {
         SavedChoiceRow("source.request.method", request["method"].string.orEmpty().ifEmpty { "GET" }, AddRequest.methods.map { SettingChoice(it, it) })
         HeadersSetting(request)
         TextSetting(
-            "source.request.body", "Sent as JSON when it is JSON.", "None", { SettingCheck.requestSize(request.with("body", JSONValue.text(it))) }, mono = true, lines = true,
+            "source.request.body", "Sent as JSON when it is JSON.", "None", { SettingCheck.requestSize(request.with("body", JSONValue.text(it))) }, mono = true, lines = true, keys = Keys.Value,
         )
         NumberSetting("source.request.retries", SettingCheck.whole(0..10), "How often a request that failed is sent again: after 1 second, then 2, 4 and so on.", "0", steps = 0..10)
         NumberSetting("source.request.timeoutSeconds", SettingCheck.whole(1..3600), "How long each try may take.", "30", "s")

@@ -182,7 +182,11 @@ class ServersModel private constructor(home: InstallationHome) {
 
     suspend fun moveHome(node: ServerNode, identity: Identity) {
         // Only the answer may be lost: then the next look tells.
-        val started = try { calls.moveHome(node.id, identity) } catch (e: APIError) { throw e } catch (e: IOException) { loadHome(); throw e }
+        val started = try { calls.moveHome(node.id, identity) } catch (e: APIError) { throw e } catch (e: IOException) {
+            loadHome()
+            if (home?.move?.let { it.runs && it.toId == node.id } == true) return
+            throw e
+        }
         // It is under way, whatever becomes of the next look: from here on it is followed closely.
         home = (home ?: SystemHome(started.fromId, started.fromName)).copy(move = started)
         loadHome()

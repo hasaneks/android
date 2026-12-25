@@ -2,7 +2,7 @@
 
 Every Swift file of the iOS app that could have a counterpart here, and what became of it: what is under
 `Servera/`, `Shared/`, and the extensions for widgets and notifications. Both sides were read for each,
-except where the table says so. Of 365 files 316 are ported, 43 differ in something a person may notice, 6 are
+except where the table says so. Of 368 files 319 are ported, 43 differ in something a person may notice, 6 are
 not on Android and 0 are missing as a whole. What is missing within a file is under "What remains".
 
 Code for the Mac only (`Mac/`, `Host/`, This Mac, and whatever a file has under `#if os(macOS)`) has no place
@@ -315,6 +315,9 @@ the modules; everything else is in `app`.
 
 | Swift | Kotlin | State |
 | --- | --- | --- |
+| Emptying | pages/servers/Emptying, core/servers ServerEmptying | ported |
+| HomeMove | pages/servers/HomeMoving, HomePanes, core/servers SystemHome | ported |
+| HomeSteps | pages/servers/HomeMoving | ported |
 | ServerDay | pages/servers/ServerDay | ported |
 | ServerDialogs | pages/servers/ServerDialogs, AddServerDialog | ported |
 | ServerNode | core/servers ServerNode, ServerContents, ServerCalls | ported |

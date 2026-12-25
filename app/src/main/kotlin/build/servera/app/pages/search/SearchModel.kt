@@ -118,8 +118,8 @@ class SearchModel(private val home: InstallationHome, private val app: AppModel)
         return ServiceAction.of(item, admin = role == "owner" || role == "admin", viewer = role == "viewer", running = project.runs(item)).map { SearchWorld.Doing(it, it.label(item)) }
     }
 
+    /** Whether one builds for the others is for everybody, their names only for who runs the installation. */
     suspend fun readServers() {
-        if (!home.session.isAdmin) return
         known.list = attempt { home.client.get<List<SearchServer>>("/nodes") } ?: return
         servers = known.list
     }
