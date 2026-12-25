@@ -82,6 +82,14 @@ class ServerCalls(private val client: APIClient) {
     suspend fun newCommand(id: UUID): ServerJoin = client.act("POST", "/nodes/$id/token")
     suspend fun remove(id: UUID) = client.delete("/nodes/$id")
 
+    /** Where Servera itself runs. One of before it could move answers 404. */
+    suspend fun home(): SystemHome = client.get("/system/home")
+    /** What Servera had on a server before it moved away from there. */
+    suspend fun deleteHomeCopy(id: UUID) = client.delete("/nodes/$id/home-copy")
+    suspend fun names(id: UUID): NodeNames = client.get("/nodes/$id/names")
+    /** Has Servera change the records it can change itself. */
+    suspend fun pointNames(id: UUID): NodeNames = client.act("POST", "/nodes/$id/names/point")
+
     @Serializable private class Outcome(val node: String = "", val bytes: Double? = null, val error: String? = null)
 
     /** Removes at once what Servera removes by itself in time: old images, and volumes nobody can put back. Says how much that was. */

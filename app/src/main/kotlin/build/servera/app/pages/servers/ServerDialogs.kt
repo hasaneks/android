@@ -31,6 +31,7 @@ import build.servera.core.Format
 import build.servera.core.ServicePlace
 import build.servera.core.SettingsPane
 import build.servera.core.Tone
+import build.servera.core.servers.NodeNames
 import build.servera.core.servers.ServerJoin
 import build.servera.core.servers.ServerMoved
 import build.servera.core.servers.ServerNode
@@ -49,8 +50,10 @@ import build.servera.design.MenuSection
 import build.servera.design.Pane
 import build.servera.design.PaneRow
 import build.servera.design.QuestionFrame
+import build.servera.design.RedLine
 import build.servera.design.Step
 import build.servera.design.Text
+import build.servera.design.breaking
 import kotlinx.coroutines.delay
 
 /** What a server's menu, or a problem on its page, opens. */
@@ -166,9 +169,16 @@ fun ServerRemove(node: ServerNode, servers: ServersModel, canMove: Boolean, remo
     val services = contents?.services?.size ?: node.services ?: 0
     val volumes = contents?.volumes?.size ?: node.volumes ?: 0
     if (moving) return ServerMove(node, servers)
+    // A name that leads to a server stops with it. What goes is known first, and what leads there was asked for.
+    val looks = !node.joining && !node.leads
+    if (looks) LaunchedEffect(node.id) { servers.loadNames(node.id) }
+    val asked = !looks || node.id in servers.namesAsked
+    val names = servers.names[node.id]
+    val lost = if (looks && asked) listOfNotNull(names?.warning, NodeNames.doubt(names)) else emptyList()
     if (services + volumes == 0) return QuestionFrame(
         "Remove ${node.name}?", "Remove",
-        if (node.joining) "Its join command stops working." else "It leaves this Servera. ${contents?.lost ?: "To have it back, add it again."}", ready = node.joining || contents != null,
+        if (node.joining) "Its join command stops working." else "It leaves this Servera. ${contents?.lost ?: "To have it back, add it again."}", ready = asked && (node.joining || contents != null),
+        more = if (lost.isEmpty()) null else { { for (line in lost) RedLine(line.breaking) } },
     ) { servers.remove(node) { dismiss(); removed() } }
     val holds = listOfNotNull(if (services > 0) Format.plural(services, "service") else null, if (volumes > 0) Format.plural(volumes, "volume") else null).joinToString(" and ")
     val one = services + volumes == 1

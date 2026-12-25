@@ -8,9 +8,11 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import build.servera.app.model.InstallationHome
 import build.servera.app.model.Store
+import build.servera.core.APIError
 import build.servera.core.NeedsList
 import build.servera.core.Unread
 import build.servera.core.attempt
+import build.servera.core.servers.NodeNames
 import build.servera.core.servers.ServerCalls
 import build.servera.core.servers.ServerContents
 import build.servera.core.servers.ServerJoin
@@ -18,6 +20,7 @@ import build.servera.core.servers.ServerMoved
 import build.servera.core.servers.ServerNode
 import build.servera.core.servers.ServersTold
 import build.servera.core.servers.ServersUpgrade
+import build.servera.core.servers.SystemHome
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -42,6 +45,18 @@ class ServersModel private constructor(home: InstallationHome) {
     val contents = mutableStateMapOf<UUID, ServerContents>()
     /** Why what runs on a server could not be read, while there is nothing to show. */
     val contentsFailure = mutableStateMapOf<UUID, String>()
+    /** Where Servera itself runs; what it said last stands while it does not answer. */
+    var home by mutableStateOf<SystemHome?>(null)
+        private set
+    /** False for an installation from before it could move, null until it has said so. */
+    var movesHome by mutableStateOf<Boolean?>(null)
+        private set
+    /** The names that lead to a server, once they were asked for: none where that could not be said. */
+    val names = mutableStateMapOf<UUID, NodeNames>()
+    /** Those whose names were asked for, whatever came of it. */
+    val namesAsked = mutableStateMapOf<UUID, Unit>()
+    /** Counts the questions where Servera runs: only the last one's answer is of now. */
+    private var homeAsks = 0
     /** Counts what was changed here: an answer that was asked for before it is an old one. */
     private var changes = 0
 
@@ -54,12 +69,43 @@ class ServersModel private constructor(home: InstallationHome) {
     // Reading
 
     /** Reads again while a page shows them: closely while something is on its way. */
-    suspend fun run() {
+    suspend fun run() = coroutineScope { launch { runHome() }; runList() }
+
+    private suspend fun runList() {
         while (true) {
             coroutineScope { launch { load() }; launch { attempt { calls.upgrade() }?.let { upgrade = it } } }
             val moving = upgrade?.nodesRunning == true || list.orEmpty().any { it.joining || !it.online }
             delay(if (moving) 4000 else 10_000)
         }
+    }
+
+    private suspend fun runHome() {
+        while (true) {
+            loadHome()
+            // A move that begins meanwhile is not waited for.
+            var waited = 0
+            while (waited < (home?.pause ?: if (movesHome == false) 60 else 10)) { delay(1000); waited++ }
+        }
+    }
+
+    suspend fun loadHome() {
+        val asked = ++homeAsks
+        try {
+            val fresh = calls.home()
+            if (asked != homeAsks) return
+            home = fresh
+            movesHome = true
+        } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            if (asked == homeAsks && (e as? APIError)?.status == 404) { home = null; movesHome = false }
+        }
+    }
+
+    suspend fun loadNames(id: UUID) {
+        try { names[id] = calls.names(id) } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            // One of before does not look, and there is nothing to say about it.
+            if ((e as? APIError)?.status == 404) names[id] = NodeNames()
+        }
+        namesAsked[id] = Unit
     }
 
     suspend fun load() {
@@ -95,6 +141,10 @@ class ServersModel private constructor(home: InstallationHome) {
 
     suspend fun moveAway(node: ServerNode): ServerMoved = calls.moveAway(node.id).also { load(); loadContents(node.id) }
 
+    suspend fun deleteHomeCopy(node: ServerNode) { calls.deleteHomeCopy(node.id); loadHome() }
+
+    suspend fun pointNames(node: ServerNode) { names[node.id] = calls.pointNames(node.id) }
+
     suspend fun add(name: String, behindRouter: Boolean): ServerJoin = calls.add(name, behindRouter).also { load() }
 
     suspend fun newCommand(node: ServerNode): ServerJoin {
@@ -112,6 +162,8 @@ class ServersModel private constructor(home: InstallationHome) {
         changes++
         list = list?.filter { it.id != node.id }
         contents -= node.id
+        names -= node.id
+        namesAsked -= node.id
     }
 
     suspend fun freeSpace(node: ServerNode): Double = calls.freeSpace(node.name).also { load(); loadContents(node.id) }
