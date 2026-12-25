@@ -272,7 +272,7 @@ private fun MoveProjectDialog(project: ProjectModel, name: String, from: String?
  * nothing is deleted, and the dialog says why and offers to go on without that backup.
  */
 @Composable
-private fun DeleteProjectDialog(project: ProjectModel, name: String) {
+internal fun DeleteProjectDialog(project: ProjectModel, name: String) {
     val home = LocalHome.current
     val dismiss = LocalDismiss.current
     var back by remember { mutableStateOf<WayBack>(WayBack.Unknown) }

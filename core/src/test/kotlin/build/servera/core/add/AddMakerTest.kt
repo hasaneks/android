@@ -107,6 +107,7 @@ class AddMakerTest {
 
     @Test fun anEmptyProjectHasNothingInIt() {
         assertEquals(1, sent(newProject, home = true) { empty() }.size)
+        assertTrue(""""name":"Shop"""" in sent(newProject, home = true) { empty("Shop") }.single())
         assertTrue(""""name":"service"""" in sent(one) { empty() }.single())
     }
 }

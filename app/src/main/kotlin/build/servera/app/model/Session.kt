@@ -8,6 +8,7 @@ import androidx.core.content.edit
 import build.servera.core.APIClient
 import build.servera.core.Installation
 import build.servera.core.Me
+import build.servera.core.ProjectSummary
 import build.servera.core.attempt
 import build.servera.core.uuidOrNull
 import build.servera.core.words
@@ -61,6 +62,7 @@ class Session(installation: Installation, val client: APIClient) {
     fun administers(project: ProjectModel): Boolean = role(project).let { it == "owner" || it == "admin" }
     /** May delete it. */
     fun owns(project: ProjectModel): Boolean = role(project) == "owner"
+    fun owns(project: ProjectSummary): Boolean = (if (project.workspaceId == null) role else workspaces.firstOrNull { it.id == project.workspaceId }?.role) == "owner"
     /** May change what runs in it. */
     fun deploys(project: ProjectModel): Boolean = role(project).let { it != null && it != "viewer" }
 

@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import build.servera.app.model.InstallationHome
 import build.servera.app.model.LocalHome
 import build.servera.app.model.ProjectModel
-import build.servera.app.pages.home.DeletedNews
 import build.servera.app.pages.add.MovingPanel
 import build.servera.core.map.Room
 import build.servera.design.Inks
@@ -111,7 +110,6 @@ fun MapPage(project: ProjectModel) = key(project.environmentID) {
         MovingPanel(project, Modifier.align(Alignment.TopStart).padding(start = if (wide) 16.dp else 12.dp, top = insets.calculateTopPadding()))
         ChangesPill(project, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = insets.calculateBottomPadding() + foot))
     }
-    DeletedNews(project)
 }
 
 /** The mark, while something is read for longer than a blink. */

@@ -98,6 +98,8 @@ class AddModel(
     /** The phone's own chooser is asked for one of these. */
     enum class Choosing { ComposeFile, Folder, Archive }
     var choosing by mutableStateOf<Choosing?>(null)
+    /** An empty project is asked for its name. */
+    var naming by mutableStateOf(false)
     /** Counts the times the field should take the keyboard, and the times the list should show the row in view. */
     var focuses by mutableIntStateOf(0)
     var follows by mutableIntStateOf(0)

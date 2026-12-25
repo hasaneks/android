@@ -61,11 +61,15 @@ import build.servera.app.model.Store
 import build.servera.app.pages.add.ADD_HEIGHT
 import build.servera.app.pages.add.AddSurface
 import build.servera.app.pages.add.mayAddTo
+import build.servera.app.pages.project.settings.DeleteProjectDialog
 import build.servera.core.ProjectNote
+import build.servera.core.ProjectPlace
 import build.servera.core.ProjectSummary
 import build.servera.core.held
 import build.servera.design.Button
 import build.servera.design.Corner
+import build.servera.design.Dialog
+import build.servera.design.DialogSize
 import build.servera.design.Dot
 import build.servera.design.Icons
 import build.servera.design.Inks
@@ -112,7 +116,9 @@ fun ProjectsPage() {
         held = ids
         if (ids.isNotEmpty()) Store.settings.edit { putInt(key, ids.size) }
     }
-    DeletedNews(null)
+    // Asked over the page: the card goes while its project is being deleted, and the question may not be over then.
+    var deleting by remember { mutableStateOf<ProjectSummary?>(null) }
+    deleting?.let { Dialog({ deleting = null }, DialogSize.Small) { DeleteProjectDialog(home.model.open(it.id), it.name) } }
     Refreshes({ coroutineScope { listOf(launch { model.load() }, launch { model.loadNeeds() }, launch { model.loadDeleted() }).joinAll() } }) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val count = if (model.projects == null) before else list?.size ?: before
@@ -124,7 +130,7 @@ fun ProjectsPage() {
                 if (list != null) {
                     // A new workspace of someone with projects elsewhere is not their first app.
                     if (list.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { FirstApp(if (model.projects.isNullOrEmpty()) null else workspace?.name) }
-                    else items(list, { it.id }) { ProjectTile(it, Modifier.animateItem()) }
+                    else items(list, { it.id }) { ProjectTile(it, Modifier.animateItem()) { deleting = it } }
                     // There only while something can be put back.
                     if (!model.deleted?.items.isNullOrEmpty()) item("deleted", { GridItemSpan(maxLineSpan) }) {
                         Box(Modifier.fillMaxWidth().padding(top = 8.dp), Alignment.Center) { Button("Recently Deleted", Kind.Ghost, modifier = Modifier.testTag("recently-deleted")) { home.route.dialog = FrameDialog.Deleted } }
@@ -174,7 +180,7 @@ private fun TileShape(modifier: Modifier) = Column(modifier) {
 
 /** A project as its map shows it, from afar: opening it comes closer to the same picture. Under it its name and its dot, and words only when there is something to say. */
 @Composable
-private fun ProjectTile(project: ProjectSummary, modifier: Modifier) {
+private fun ProjectTile(project: ProjectSummary, modifier: Modifier, delete: () -> Unit) {
     val home = LocalHome.current
     val note = remember(project) { ProjectNote.of(project) }
     val touch = remember { MutableInteractionSource() }
@@ -195,7 +201,12 @@ private fun ProjectTile(project: ProjectSummary, modifier: Modifier) {
             )
             Foot(project, note, star, ::toggle, Modifier.heightIn(min = 44.dp).combinedClickable(null, null, onLongClick = { asks = true }, onClick = open).padding(start = 4.dp, end = 4.dp, top = 6.dp).clearAndSetSemantics { })
         }
-        MenuPopup(asks, { asks = false }) { MenuItem(star, onClick = ::toggle) }
+        MenuPopup(asks, { asks = false }) {
+            MenuItem("Open", onClick = open)
+            MenuItem(star, onClick = ::toggle)
+            MenuItem("Settings") { home.route.openProject(project.id, at = ProjectPlace.Settings) }
+            if (home.session.owns(project)) MenuItem("Delete Project…", danger = true, onClick = delete)
+        }
     }
 }
 
