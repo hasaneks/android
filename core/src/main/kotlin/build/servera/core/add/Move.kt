@@ -21,7 +21,12 @@ import kotlin.math.roundToInt
 // hand (features/project/migration.ts).
 
 /** A place a project comes from whose steps are known here. */
-enum class MoveSource(val key: String, val title: String) { Railway("railway", "Railway"), Dokploy("dokploy", "Dokploy") }
+enum class MoveSource(val key: String, val title: String) {
+    Railway("railway", "Railway"), Dokploy("dokploy", "Dokploy");
+
+    /** What a token is asked for once the project is here: Dokploy's key stops and starts the apps. */
+    val tokenNote: String get() = "${if (this == Dokploy) "It needs the right to deploy. " else ""}Used for this, and not kept"
+}
 
 @Serializable
 data class Migration(
@@ -80,6 +85,8 @@ data class MoveEnvironment(val environmentId: Id, val services: List<Service> = 
         val cancelled: Boolean? = null,
         /** What was not imported, and goes on running on Dokploy. */
         val others: List<String>? = null,
+        /** The apps it comes from stop meanwhile. */
+        val pause: Boolean? = null,
     ) {
         @Serializable data class Step(val id: String, val title: String = "", val state: String, val detail: String? = null)
         /** `mode`: cloudflare or manual. */
@@ -89,6 +96,8 @@ data class MoveEnvironment(val environmentId: Id, val services: List<Service> = 
         val isCancelled: Boolean get() = cancelled == true
         /** It runs, has failed or was cancelled, and undoes what it did. */
         val puttingBack: Boolean get() = state == "running" && (isCancelled || steps.any { it.state == "failed" && it.id != "proxy" })
+        /** It waits for its command to run on Dokploy's server. */
+        val waitsForCommand: Boolean get() = state == "running" && steps.any { it.id == "command" && it.state in setOf("pending", "running") }
         /** Something it did still stands: domains it pointed here, apps it paused. */
         val canMoveBack: Boolean get() = (state == "switched" || state == "failed") && (domains.any { it.switched } || !stopped.isNullOrEmpty())
     }
@@ -282,8 +291,14 @@ class Move private constructor(val env: MoveEnvironment, ours: List<CanvasServic
 @Serializable
 data class SwitchPlan(
     val apps: List<String> = emptyList(), val databases: List<String> = emptyList(), val domains: List<Domain> = emptyList(),
-    /** What stands in the way; it ends by itself. */
+    /** What stands in the way. */
     val blocker: String? = null, val hasToken: Boolean = false,
+    /** Nothing from an installation that switches from Railway alone. */
+    val source: String? = null,
+    /** All the data from Dokploy is here already. */
+    val copied: Boolean? = null,
+    /** Apps that ran in the Swarm mode Global, which Dokploy cannot stop: until that is changed there, a switch that pauses the apps is refused. */
+    val global: List<String>? = null,
 ) {
     @Serializable data class Record(val type: String, val name: String, val value: String)
     @Serializable data class Entry(val type: String, val content: String)
@@ -294,31 +309,42 @@ data class SwitchPlan(
     data class Domain(val domainId: Id, val hostname: String, val mode: String, val proxy: Boolean? = null, val note: String? = null, val plan: Changes? = null, val records: List<Record>? = null)
 
     /** Pausing keeps what is written during the copy; without a copy, or while a person changes records, it only costs. */
-    val pausesAtFirst: Boolean get() = databases.isNotEmpty() && domains.none { it.mode == "manual" }
+    fun pausesAtFirst(copy: Boolean = true): Boolean = copy && databases.isNotEmpty() && domains.none { it.mode == "manual" }
+    val from: MoveSource get() = MoveSource.entries.firstOrNull { it.key == source } ?: MoveSource.Railway
+    /** Whether the switch needs the token, or Dokploy's key, typed again. `owes`: an earlier try could not start all of the apps there again. */
+    fun needsToken(pause: Boolean, owes: Boolean): Boolean = !hasToken && (pause || if (from == MoveSource.Dokploy) owes else databases.isNotEmpty())
     /** The records that were reviewed: the server refuses when Cloudflare has others by now. */
     val reviewed: Map<String, String> get() = domains.filter { it.mode == "cloudflare" && it.plan != null }.associate { it.domainId.toString() to it.plan!!.hash }
 
-    enum class Kind { Pause, Copy, Dns, Certificate, Proxy, Hand }
+    enum class Kind { Command, Pause, Copy, Dns, Certificate, Proxy, Hand }
     /** `domains`: those the step changes, each with its records. */
     data class Step(val id: Kind, val title: String, val note: String? = null, val domains: List<Domain> = emptyList())
 
-    /** What it does, in order, under the same names as while it runs. */
-    fun steps(pause: Boolean, copyTook: Duration?): List<Step> = buildList {
+    /** What it does, in order, under the same names as while it runs. Without `copy` what was written on Dokploy since the last one stays there. */
+    fun steps(pause: Boolean, copyTook: Duration?, copy: Boolean = true): List<Step> = buildList {
         val ours = domains.filter { it.mode == "cloudflare" }
         val hand = domains.filter { it.mode == "manual" }
         val proxied = ours.filter { it.proxy == true }
-        val data = databases.isNotEmpty()
+        val data = databases.isNotEmpty() && copy
+        // From Dokploy nothing may have been copied before, or only some of it: that tells no time.
+        val unknown = data && from == MoveSource.Dokploy && (copied != true || copyTook == null)
+        if (data && from == MoveSource.Dokploy) add(Step(Kind.Command, "Run one command on Dokploy’s server", "You get it next. Nothing stops before it runs"))
         if (apps.isNotEmpty()) {
             // As long as the copy takes, and a minute for the records and their certificates.
             val takes = (if (data) copyTook ?: Duration.ofMinutes(1) else Duration.ZERO) + Duration.ofMinutes(if (ours.isEmpty()) 0 else 1)
-            val down = if (hand.isEmpty()) "Down for ${about(takes)}" else "Down until you have changed the records below"
-            add(Step(Kind.Pause, "Pause the apps on Railway", when {
+            val down = if (hand.isNotEmpty()) "Down until you have changed the records below" else if (unknown) "Down for as long as the copy takes" else "Down for ${about(takes)}"
+            val swarm = global.orEmpty()
+            val more = swarm.size > 1
+            add(Step(Kind.Pause, "Pause the apps on ${from.title}", when {
+                pause && swarm.isNotEmpty() -> "${ImportWords.names(swarm)} ran in the Swarm mode Global, which ${from.title} cannot stop. Set ${if (more) "them" else "it"} to Replicated there, " +
+                    "remove ${if (more) "their services" else "its service"} with docker service rm and deploy again first"
                 pause -> if (hand.isNotEmpty() || !data) down else "$down, so that nothing written there is lost"
                 data -> "No downtime, but what is written there meanwhile is left behind"
                 else -> "No downtime"
             }))
         }
-        if (data) add(Step(Kind.Copy, "Copy the data a last time", "${ImportWords.names(databases, 4)}, with a backup of what is here first"))
+        if (databases.isNotEmpty() && !copy) add(Step(Kind.Copy, "Copy the data a last time", "What was written on ${from.title} since the last copy stays there"))
+        if (data) add(Step(Kind.Copy, if (copied == true || from == MoveSource.Railway) "Copy the data a last time" else "Copy the data", "${ImportWords.names(databases, 4)}, with a backup of what is here first"))
         if (ours.isNotEmpty()) {
             add(Step(Kind.Dns, "Point the domains here", domains = ours))
             add(Step(Kind.Certificate, "Wait for the certificates"))
@@ -342,13 +368,38 @@ class MoveCommand(val command: String, val expiresAt: Time) {
     override fun toString() = "MoveCommand"
 }
 
+/**
+ * The command of each environment whose switch waits, for as long as it does. It holds a token that works once, which the
+ * installation does not keep: what was not made here can only be made anew.
+ */
+class SwitchCommands private constructor(private val of: Map<UUID, One>) {
+    constructor() : this(emptyMap())
+    /** `again`: one was out already when this was asked for. Neither of the other two while it is made. */
+    data class One(val again: Boolean, val made: MoveCommand? = null, val failure: String? = null)
+
+    operator fun get(environment: UUID): One? = of[environment]
+    /** The command that was made here is not the last one. */
+    fun hasNewer(env: MoveEnvironment): Boolean = of[env.environmentId]?.made?.let { env.replaces(it.expiresAt) } == true
+    /** The one that is out was made elsewhere, so it can only be made anew. */
+    fun makesNew(env: MoveEnvironment): Boolean = env.command != null && (of[env.environmentId]?.made == null || hasNewer(env))
+    /** Whether there is none to show, nor one on its way. */
+    fun wants(env: MoveEnvironment): Boolean = of[env.environmentId].let { it == null || it.failure != null } || hasNewer(env)
+
+    fun asked(env: MoveEnvironment) = SwitchCommands(of + (env.environmentId to One(again = env.command != null)))
+    fun made(environment: UUID, command: MoveCommand) = SwitchCommands(of.mapValues { (id, one) -> if (id == environment) one.copy(made = command) else one })
+    fun failed(environment: UUID, words: String) = SwitchCommands(of.mapValues { (id, one) -> if (id == environment) one.copy(failure = words) else one })
+    fun without(environment: UUID) = SwitchCommands(of - environment)
+    /** Those of the switches that still wait. */
+    fun after(migration: Migration?) = SwitchCommands(of.filterKeys { id -> migration?.environments.orEmpty().any { it.environmentId == id && it.cutover?.waitsForCommand == true } })
+}
+
 /** What a move is asked for and told. Every change answers with the whole move; `query` names the environment in view. */
 class MoveCalls(private val client: APIClient, project: UUID, private val query: Map<String, String>) {
     private val path = "/projects/$project/migration"
 
     @Serializable private data class Token(val serviceId: Id? = null, val token: String? = null)
-    @Serializable private data class Services(val serviceIds: List<Id>)
-    @Serializable private data class Begin(val pause: Boolean, val hashes: Map<String, String>, val token: String?)
+    @Serializable private data class Services(val serviceIds: List<Id>?)
+    @Serializable private data class Begin(val pause: Boolean, val skipCopy: Boolean?, val hashes: Map<String, String>, val token: String?)
 
     /** What an installation can do with a move from Dokploy; null until it has said so. */
     data class Dokploy(val copies: Boolean? = null, val switches: Boolean? = null)
@@ -373,10 +424,10 @@ class MoveCalls(private val client: APIClient, project: UUID, private val query:
     suspend fun read(): Migration? = try { client.get(path) } catch (e: APIError) { if (e.status == 404) null else throw e }
     /** One database, or all of them. */
     suspend fun copy(service: UUID?, token: String?): Migration = client.call("POST", "$path/copy", Token(service, token), query)
-    /** The command that sends the data of these services here, run on Dokploy's server. It takes the place of the one before it. */
-    suspend fun command(services: List<UUID>): MoveCommand = client.call("POST", "$path/command", Services(services), query)
+    /** The command that sends the data of these services here, run on Dokploy's server. It takes the place of the one before it. That of a switch sends everything, so it names no services. */
+    suspend fun command(services: List<UUID>?): MoveCommand = client.call("POST", "$path/command", Services(services), query)
     suspend fun moveBack(token: String?): Migration = client.call("POST", "$path/move-back", Token(token = token), query)
     suspend fun finish(): Migration = client.call("POST", "$path/finish", Token(), query)
     suspend fun plan(): SwitchPlan = client.get("$path/cutover", query)
-    suspend fun begin(plan: SwitchPlan, pause: Boolean, token: String?): Migration = client.call("POST", "$path/cutover", Begin(pause, plan.reviewed, token), query)
+    suspend fun begin(plan: SwitchPlan, pause: Boolean, token: String?, copy: Boolean = true): Migration = client.call("POST", "$path/cutover", Begin(pause, if (copy) null else true, plan.reviewed, token), query)
 }

@@ -1,11 +1,15 @@
 package build.servera.app.pages.add
 
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import build.servera.app.pages.servers.share
 import build.servera.core.add.ImportWords
 import build.servera.core.add.Move
@@ -17,10 +21,14 @@ import build.servera.design.DialogFrame
 import build.servera.design.Kind
 import build.servera.design.LocalDismiss
 import build.servera.design.LocalWide
+import build.servera.design.PageError
 import build.servera.design.Scale
+import build.servera.design.SkeletonRows
+import build.servera.design.Step
 import build.servera.design.WorkButton
 import build.servera.design.now
 import java.time.Duration
+import java.util.UUID
 
 private const val RUN_THIS = "Run This on Dokploy’s Server"
 private const val NEWER = "A newer command took the place of this one."
@@ -57,6 +65,33 @@ fun MoveCommandDialog(follow: MoveFollow, move: Move, all: Boolean) {
 
 @Composable
 private fun MakeButton(label: String, make: suspend () -> Unit) = WorkButton(label, Kind.Primary, if (LocalWide.current) Scale.Regular else Scale.Tall, fill = !LocalWide.current) { make() }
+
+/**
+ * The command a switch waits for (the server's ADR 0125): it is run once, and the rest goes by itself. It can be shown
+ * again for as long as the switch waits, and closes with that.
+ */
+@Composable
+fun SwitchCommandDialog(follow: MoveFollow, environment: UUID) {
+    val dismiss = LocalDismiss.current
+    // Read anew: a dialog may be opened before the move it is about has gone on.
+    val env = follow.migration?.environments?.firstOrNull { it.environmentId == environment }
+    val waits = env?.cutover?.waitsForCommand == true
+    // Once it runs, or the switch has ended, there is nothing left to show.
+    LaunchedEffect(waits) { if (waits) env?.let(follow::showSwitchCommand) else dismiss() }
+    // What it says while it leaves.
+    var last by remember { mutableStateOf(env) }
+    if (waits) last = env
+    val shown = last ?: return
+    val one = follow.commands[environment]
+    val newer = follow.commands.hasNewer(shown)
+    val says = "${if (shown.cutover?.pause == true) "The apps there stop and the data comes here" else "It sends the data here"}. It works once, within the hour."
+    if (newer) DialogFrame(RUN_THIS, NEWER, actions = listOf({ CancelButton() }, { MakeButton("Make a New Command") { follow.makeSwitchCommand(shown) } }))
+    else DialogFrame(RUN_THIS, if (one?.again == true) "$says The command made earlier stops working." else says, actions = commandActions(one?.made)) {
+        MoveOthers(shown.cutover?.others.orEmpty(), Modifier.padding(bottom = 16.dp), Step.Body)
+        val (made, failure) = one?.made to one?.failure
+        if (made != null) CodeBlock(made.command, "Command", secret = true) else if (failure != null) PageError(failure) { follow.makeSwitchCommand(shown) } else SkeletonRows(1)
+    }
+}
 
 /** What is done with a command that is shown; null while it is on its way. */
 @Composable

@@ -175,4 +175,92 @@ class MoveFromDokployTest {
         assertEquals(MoveCalls.Dokploy(true, true) to emptyList<String>(), learns(old, known = MoveCalls.Dokploy(true, true)))
         assertEquals(MoveCalls.Dokploy() to emptyList<String>(), learns(old.copy(source = "railway")))
     }
+
+    // The plan
+
+    private fun host(name: String, mode: String) = SwitchPlan.Domain(UUID.nameUUIDFromBytes(name.toByteArray()), name, mode, plan = if (mode == "cloudflare") SwitchPlan.Changes(hash = "#$name") else null)
+    private val railway = SwitchPlan(listOf("web"), listOf("db"), listOf(host("a", "cloudflare")), hasToken = true, copied = false, source = "railway")
+    private val dokploy = railway.copy(source = "dokploy", databases = listOf("db", "web /data"))
+
+    @Test fun needsOneCommandOrNoneOnceTheDataIsHere() {
+        val new = dokploy.steps(true, Duration.ofSeconds(1))
+        assertEquals(listOf("Run one command on Dokploy’s server", "Pause the apps on Dokploy", "Copy the data", "Point the domains here", "Wait for the certificates"), new.map { it.title })
+        assertEquals("You get it next. Nothing stops before it runs", new[0].note)
+        val here = dokploy.copy(copied = true)
+        val without = here.steps(true, Duration.ofSeconds(1), copy = false)
+        assertEquals(listOf(SwitchPlan.Kind.Pause, SwitchPlan.Kind.Copy, SwitchPlan.Kind.Dns, SwitchPlan.Kind.Certificate), without.map { it.id })
+        // What is turned off keeps its name.
+        assertEquals(listOf("Copy the data a last time", "Copy the data a last time"), listOf(without[1].title, here.steps(true, Duration.ofSeconds(1))[2].title))
+        assertEquals("What was written on Dokploy since the last copy stays there", without[1].note)
+        // A plan from before Dokploy could switch is one from Railway.
+        assertEquals(listOf("Pause the apps on Railway", "Copy the data a last time"), SwitchPlan(listOf("web"), listOf("db"), hasToken = true).steps(true, null).map { it.title })
+    }
+
+    @Test fun saysHowLongTheAppsAreDown() {
+        fun first(plan: SwitchPlan, pause: Boolean = true, took: Long? = null) = plan.steps(pause, took?.let(Duration::ofSeconds)).first { it.id == SwitchPlan.Kind.Pause }.note
+        // From Dokploy only a copy of everything tells.
+        assertEquals("Down for about 12 minutes, so that nothing written there is lost", first(dokploy.copy(copied = true), took = 11 * 60))
+        assertEquals("Down for as long as the copy takes, so that nothing written there is lost", first(dokploy, took = 5))
+        assertEquals("Down for as long as the copy takes, so that nothing written there is lost", first(dokploy))
+        val global = dokploy.copy(global = listOf("agent"))
+        assertEquals("agent ran in the Swarm mode Global, which Dokploy cannot stop. Set it to Replicated there, remove its service with docker service rm and deploy again first", first(global))
+        assertEquals("No downtime, but what is written there meanwhile is left behind", first(global, false))
+    }
+
+    @Test fun asksForTheTokenOnlyWhereItIsUsed() {
+        val (rail, dok) = railway.copy(hasToken = false) to dokploy.copy(hasToken = false)
+        // A command copies from Dokploy, without the key; what is still stopped there needs it.
+        assertEquals(listOf(true, true, false, true), listOf(rail.needsToken(false, owes = false), dok.needsToken(true, owes = false), dok.needsToken(false, owes = false), dok.needsToken(false, owes = true)))
+        assertFalse(railway.needsToken(true, owes = true))
+        assertFalse(railway.pausesAtFirst(copy = false))
+        assertEquals("Used for this, and not kept" to "It needs the right to deploy. Used for this, and not kept", MoveSource.Railway.tokenNote to MoveSource.Dokploy.tokenNote)
+    }
+
+    @Test fun leavesTheCopyOutOnlyWhenAsked() {
+        val moved = 202 to """{"environments":[]}"""
+        val sent = requests(moved, moved, 201 to """{"command":"x","expiresAt":"2026-12-22T11:20:00Z"}""", moved) { client ->
+            val calls = MoveCalls(client, UUID(0, 1), emptyMap())
+            val plan = dokploy.copy(domains = emptyList())
+            calls.begin(plan, true, "key"); calls.begin(plan, true, "key", copy = false); calls.command(null); calls.moveBack(null)
+        }
+        assertEquals(listOf("""cutover {"pause":true,"hashes":{},"token":"key"}""", """cutover {"pause":true,"skipCopy":true,"hashes":{},"token":"key"}""", "command {}", "move-back {}"), sent.map { it.substringAfterLast("/migration/") })
+    }
+
+    // The command of a switch
+
+    private val waiting = cutover("running").copy(steps = listOf(MoveEnvironment.Cutover.Step("command", state = "running")))
+    private fun made(expires: String) = MoveCommand("curl $expires", at(expires))
+
+    /** It is made once, shown again while the switch waits, and gone with that. */
+    @Test fun keepsTheCommandWhileTheSwitchWaits() {
+        val env = environment(emptyList(), cutover = waiting)
+        val id = env.environmentId
+        assertTrue(SwitchCommands().wants(env) && !SwitchCommands().makesNew(env))
+        val asked = SwitchCommands().asked(env)
+        assertTrue(!asked.wants(env) && asked[id]?.again == false)
+        val kept = asked.made(id, made("11:20:00"))
+        val out = env.copy(command = command)
+        assertTrue(!kept.wants(out) && !kept.makesNew(out) && !kept.hasNewer(out))
+        // It runs, and lasts longer for that.
+        assertFalse(kept.hasNewer(env.copy(command = command.copy(expiresAt = at("11:35:00")))))
+        // Somebody makes one elsewhere.
+        val newer = env.copy(command = MoveEnvironment.Command(at("10:40:00"), at("11:40:00")))
+        assertTrue(kept.hasNewer(newer) && kept.makesNew(newer) && kept.wants(newer))
+        assertEquals(true, kept.asked(newer)[id]?.again)
+        // Another reading keeps it for as long as the switch waits.
+        assertEquals("curl 11:20:00", kept.after(Migration(listOf(out)))[id]?.made?.command)
+        assertEquals(null, kept.after(Migration(listOf(env.copy(cutover = cutover("moved-back")))))[id])
+        assertEquals(null, kept.after(null)[id])
+        // An answer that comes once the switch has ended is not kept.
+        assertEquals(null, asked.after(null).made(id, made("11:20:00"))[id])
+    }
+
+    @Test fun keepsACommandForEachEnvironment() {
+        val one = environment(emptyList(), cutover = waiting)
+        val two = one.copy(environmentId = UUID(0, 15))
+        val both = SwitchCommands().asked(one).asked(two).made(one.environmentId, made("11:20:00")).failed(two.environmentId, "Not now")
+        assertEquals("curl 11:20:00" to "Not now", both[one.environmentId]?.made?.command to both[two.environmentId]?.failure)
+        assertTrue(both.wants(two) && !both.wants(one))
+        assertEquals(listOf(null, "Not now"), both.without(one.environmentId).let { listOf(it[one.environmentId]?.made, it[two.environmentId]?.failure) })
+    }
 }

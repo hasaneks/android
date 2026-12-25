@@ -28,6 +28,8 @@ import build.servera.app.model.LocalHome
 import build.servera.core.APIError
 import build.servera.core.SettingsPane
 import build.servera.core.Tone
+import build.servera.core.add.MoveEnvironment
+import build.servera.core.add.MoveSource
 import build.servera.core.add.SwitchPlan
 import build.servera.core.attempt
 import build.servera.core.words
@@ -51,17 +53,24 @@ import build.servera.design.WorkButton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.serialization.Serializable
-import java.time.Duration
 
 @Serializable private data class Cloudflare(val connected: Boolean)
 
 /**
  * The switch of one environment before it happens (ADR 0025): what will be done, in order, with every record it
  * changes. It runs on the server; the panel follows it. `environment` is its name, when the move has other
- * environments, each with a switch of its own.
+ * environments, each with a switch of its own. One from Dokploy then waits for a command, which takes the place of the
+ * steps here.
  */
 @Composable
-fun SwitchDialog(follow: MoveFollow, environment: String?, copyTook: Duration?) {
+fun SwitchDialog(follow: MoveFollow, environment: String?, env: MoveEnvironment) {
+    var waits by remember { mutableStateOf(false) }
+    if (waits) SwitchCommandDialog(follow, env.environmentId) else SwitchReview(follow, environment, env) { waits = true }
+}
+
+/** `waits`: it runs, and waits for the command of the copy. */
+@Composable
+private fun SwitchReview(follow: MoveFollow, environment: String?, env: MoveEnvironment, waits: () -> Unit) {
     val route = LocalHome.current.route
     val dismiss = LocalDismiss.current
     val wide = LocalWide.current
@@ -70,6 +79,8 @@ fun SwitchDialog(follow: MoveFollow, environment: String?, copyTook: Duration?) 
     // What went wrong when it was pressed.
     var refused by remember { mutableStateOf<String?>(null) }
     var chosen by remember { mutableStateOf<Boolean?>(null) }
+    // Off leaves out the last copy from Dokploy, where all of it is here already.
+    var copy by remember { mutableStateOf(true) }
     var token by remember { mutableStateOf("") }
     // Null until it is known, and where nobody needs to know.
     var cloudflare by remember { mutableStateOf<Boolean?>(null) }
@@ -77,9 +88,11 @@ fun SwitchDialog(follow: MoveFollow, environment: String?, copyTook: Duration?) 
     suspend fun read() {
         try { plan = follow.plan(); failure = null } catch (e: CancellationException) { throw e } catch (e: Exception) { if (plan == null) failure = e.words }
     }
-    LaunchedEffect(follow) {
-        read()
-        // What stands in the way ends by itself.
+    LaunchedEffect(follow) { read() }
+    val blocked = plan?.blocker != null
+    // What stands in the way ends by itself, also what came up only when it was pressed.
+    LaunchedEffect(blocked) {
+        if (blocked) refused = null
         while (plan?.blocker != null) { delay(3000); read() }
     }
     val notes = plan?.domains.orEmpty().any { it.note != null }
@@ -88,16 +101,28 @@ fun SwitchDialog(follow: MoveFollow, environment: String?, copyTook: Duration?) 
     val known = plan
     // Without a domain there is nobody to lead here: it brings the data once more.
     val leads = known?.domains?.isEmpty() != true
-    val pause = known != null && known.apps.isNotEmpty() && (chosen ?: known.pausesAtFirst)
-    val needsToken = known != null && !known.hasToken && (pause || known.databases.isNotEmpty())
-    val steps = remember(known, pause) { known?.steps(pause, copyTook).orEmpty() }
+    val pause = known != null && known.apps.isNotEmpty() && (chosen ?: known.pausesAtFirst(copy))
+    val from = known?.from ?: MoveSource.Railway
+    val needsToken = known != null && known.needsToken(pause, owes = !env.cutover?.stopped.isNullOrEmpty())
+    val steps = remember(known, pause, copy) { known?.steps(pause, env.lastCopyTook(from), copy).orEmpty() }
+    val choices = buildMap<SwitchPlan.Kind, (Boolean) -> Unit> {
+        put(SwitchPlan.Kind.Pause) { chosen = it }
+        if (from == MoveSource.Dokploy && known?.copied == true) put(SwitchPlan.Kind.Copy) {
+            copy = it
+            // Without a copy a pause saves nothing, so it goes off too; it can still be turned on.
+            if (chosen == true) chosen = null
+        }
+    }
     val ready = known != null && known.blocker == null
 
     DialogFrame(if (leads) "Switch${environment?.let { " $it" }.orEmpty()} to Servera" else "Copy${environment?.let { " $it’s" } ?: " the"} Data a Last Time", actions = listOf({ CancelButton() }, {
         WorkButton(if (leads) "Switch" else if (pause) "Pause and Copy" else "Copy", Kind.Primary, if (wide) Scale.Regular else Scale.Tall, fill = !wide, enabled = ready && (!needsToken || token.isNotBlank())) {
             if (known == null) return@WorkButton
             refused = null
-            try { follow.begin(known, pause, token.said); dismiss() } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            try {
+                follow.begin(known, pause, token.said, copy)
+                if (steps.any { it.id == SwitchPlan.Kind.Command }) waits() else dismiss()
+            } catch (e: CancellationException) { throw e } catch (e: Exception) {
                 refused = e.words
                 // The records are others by now: they are read again.
                 if ((e as? APIError)?.status == 409) read()
@@ -105,16 +130,21 @@ fun SwitchDialog(follow: MoveFollow, environment: String?, copyTook: Duration?) 
         }
     })) {
         val problem = failure
-        if (known?.blocker != null) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) { Dot(Tone.Warning, busy = true); Text(known.blocker.orEmpty(), Step.Body, ink = Inks.FgMuted) }
+        if (known?.blocker != null) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            // For Dokploy it can also be something that only a person ends.
+            if (from == MoveSource.Railway) Dot(Tone.Warning, busy = true)
+            Text(known.blocker.orEmpty(), Step.Body, ink = Inks.FgMuted)
+        }
         else if (known != null) {
-            if (needsToken) Column(Modifier.padding(bottom = 24.dp)) { RailwayTokenField(token, "Used for this, and not kept") { token = it } }
+            if (needsToken) Column(Modifier.padding(bottom = 24.dp)) { MoveTokenField(token, from.tokenNote, from = from) { token = it } }
             Pane {
                 steps.forEachIndexed { i, step ->
-                    PlannedStep(i + 1, step, step.id != SwitchPlan.Kind.Pause || pause, if (step.id == SwitchPlan.Kind.Pause) ({ chosen = it }) else null, cloudflare) { dismiss(); route.openSettings(SettingsPane.Domains) }
+                    val on = when (step.id) { SwitchPlan.Kind.Pause -> pause; SwitchPlan.Kind.Copy -> copy; else -> true }
+                    PlannedStep(i + 1, step, on, choices[step.id], cloudflare) { dismiss(); route.openSettings(SettingsPane.Domains) }
                 }
             }
             refused?.let { Text(it, Step.Body, ink = Inks.Danger, modifier = Modifier.padding(top = 16.dp)) }
-            if (steps.isNotEmpty()) Text("If it fails, Railway goes on as before", Step.Caption, ink = Inks.FgMuted, modifier = Modifier.padding(top = 16.dp))
+            if (steps.isNotEmpty()) Text("If it fails, ${from.title} goes on as before", Step.Caption, ink = Inks.FgMuted, modifier = Modifier.padding(top = 16.dp))
         } else if (problem != null) PageError(problem) { failure = null; read() }
         else SkeletonRows(4)
     }

@@ -423,7 +423,7 @@ class MoveTest {
     }
 
     @Test fun pausesOnlyWhereThatSavesData() {
-        assertEquals(listOf(true, false, false), listOf(plan, plan.copy(databases = emptyList()), plan.copy(domains = listOf(domain("c", "manual")))).map { it.pausesAtFirst })
+        assertEquals(listOf(true, false, false), listOf(plan, plan.copy(databases = emptyList()), plan.copy(domains = listOf(domain("c", "manual")))).map { it.pausesAtFirst() })
         assertEquals(mapOf("${id("a")}" to "#a"), plan.copy(domains = plan.domains + domain("c", "manual")).reviewed)
         assertEquals(Duration.ofMinutes(2), env(copy("db"), copy("x", "failed", end = "2026-12-22T12:00:00Z")).lastCopyTook(MoveSource.Railway))
         assertEquals(listOf("about a minute", "about 2 minutes", "about 89 minutes", "about 3 hours"), listOf(1L, 90, 89 * 60, 170 * 60).map { SwitchPlan.about(Duration.ofSeconds(it)) })

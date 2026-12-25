@@ -210,7 +210,7 @@ private fun TokenQuestion(move: RailwayMove) {
     RailwayQuestion("Move from Railway", "Your apps keep running there until you switch", narrow = true) {
         Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
             // The keyboard waits: it would cover what the question says.
-            RailwayTokenField(move.token, "Kept encrypted, and forgotten when the move is finished", move.problem, submit = { move.pressed.start { move.readProjects() } }, write = move::write)
+            MoveTokenField(move.token, "Kept encrypted, and forgotten when the move is finished", move.problem, submit = { move.pressed.start { move.readProjects() } }, write = move::write)
             WorkButton("Continue", Kind.Primary, Scale.Tall, fill = true, goesOn = move.pressed.working, enabled = move.token.isNotBlank()) { move.readProjects() }
         }
     }
