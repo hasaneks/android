@@ -155,10 +155,16 @@ class DatabaseSettings(val project: ProjectModel, private val held: CanvasServic
 
     @Serializable private class Update(val version: String?)
 
-    /** The same database in a newer image, or MySQL in a later version: both wait for a deploy. */
+    /** The same database in a newer image, or MySQL and MongoDB in a later version: both wait for a deploy. */
     suspend fun updateImage(to: String? = null) {
         client.send("POST", "$path/database/update-image", Update(to), query)
         project.loadServices()
+    }
+
+    /** Moves a MongoDB's data to the format of the release that runs: the one before cannot open it any more. */
+    suspend fun finishUpgrade() {
+        client.send("POST", "$path/database/actions", mapOf("action" to "finish-upgrade"), query)
+        again()
     }
 
     @Serializable private class Ask(val version: String?, val image: String?, val collation: String)

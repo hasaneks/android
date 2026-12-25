@@ -34,6 +34,28 @@ class DatabaseTest {
         assertEquals(Rebuild.State.Switched("Upgraded from 16.4", "All 1,200 rows are there. The old data stays until you finish.", null), Rebuild(status = "switched", doc = doc).state(now))
     }
 
+    /** A MongoDB keeps its data in the older format until its upgrade is finished. An older server says nothing of that. */
+    @Test fun mongoKeepsItsFormat() {
+        fun mongo(version: String, compatibility: String) = read<DatabaseVersion>("""{"version": "$version", "image": "mongo:8.0", "compatibility": "$compatibility", "upgrades": []}""") as MongoVersion
+        assertEquals(listOf("8.0", null, "9.0"), listOf(mongo("8.0.29", "7.0"), mongo("8.0.29", "8.0"), mongo("9.0.9", "8.3")).map { it.unfinished })
+        assertEquals("MongoDB 8.0.29", mongo("8.0.29", "8.0").name)
+        val old = read<DatabaseVersion>("""{"version": "8.3.18", "image": "mongo:8"}""")
+        assertTrue(old is OtherVersion && old.name == "MongoDB 8.3.18")
+    }
+
+    /** The way back is not the same: MySQL converts its data, MongoDB leaves it until it is told. */
+    @Test fun whatAnUpgradeDoes() {
+        val first = listOf("Nothing changes until you deploy it.", "Then it is backed up first.")
+        assertEquals(
+            first + listOf("It restarts on MongoDB 9.0, with its data as it is.", "You can go back to 8.0 until you finish the upgrade."),
+            InPlaceUpgrade(MongoVersion("8.0.29", compatibility = "8.0", upgrades = listOf("9.0", "8.3"))).steps("9.0"),
+        )
+        assertEquals(
+            first + listOf("It restarts on MySQL 9.7 and converts its data.", "The only way back is that backup, in a new database."),
+            InPlaceUpgrade(MySQLVersion("mysql", "8.4.9", upgrades = listOf("9.7"))).steps("9.7"),
+        )
+    }
+
     @Test fun tellsTheVersionsApart() {
         val postgres = read<DatabaseVersion>("""{"major":"17","version":"17.2","targets":["18","17"],"freeBytes":100,"needBytes":200,"support":{"state":"ending","eol":"2029-11-08"}}""")
         assertTrue(postgres is PostgresVersion && postgres.goesUp && postgres.name == "PostgreSQL 17.2")

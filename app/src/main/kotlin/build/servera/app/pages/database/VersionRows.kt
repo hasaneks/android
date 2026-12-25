@@ -22,6 +22,8 @@ import build.servera.core.Format
 import build.servera.core.ServicePlace
 import build.servera.core.Tone
 import build.servera.core.database.DatabaseImage
+import build.servera.core.database.InPlaceUpgrade
+import build.servera.core.database.MongoVersion
 import build.servera.core.database.MySQLVersion
 import build.servera.core.database.PostgresVersion
 import build.servera.core.database.Rebuild
@@ -66,7 +68,8 @@ fun VersionRows(settings: DatabaseSettings) {
         // Only a member may ask the database itself: its image tells enough.
         LocalHome.current.session.role == "viewer" || !settings.running -> VersionRow(settings)
         version is PostgresVersion -> PostgresRows(settings, version)
-        version is MySQLVersion -> MySQLRow(settings, version)
+        version is MySQLVersion -> InPlaceRow(settings, InPlaceUpgrade(version))
+        version is MongoVersion -> { InPlaceRow(settings, InPlaceUpgrade(version)); FinishRow(settings, version) }
         version is RedisVersion -> RedisRows(settings, version)
         version != null -> VersionRow(settings)
         failure != null -> PaneRow("Version", note = failure, tone = Tone.Danger, modifier = Modifier.anchored("version"), trail = { Button("Try Again", scale = Scale.Small) { settings.again() } })
@@ -263,23 +266,43 @@ private fun Choices(all: List<@Composable () -> Unit>) = Column(verticalArrangem
     }
 }
 
-// MySQL and Redis
+// MySQL, MongoDB and Redis
 
+/** MySQL, MariaDB and MongoDB upgrade on the data they have: the newer server opens it. */
 @Composable
-private fun MySQLRow(settings: DatabaseSettings, version: MySQLVersion) {
+private fun InPlaceRow(settings: DatabaseSettings, upgrade: InPlaceUpgrade) {
     var open by remember { mutableStateOf(false) }
-    val may = LocalHome.current.session.isWorkspaceAdmin && version.upgrades.isNotEmpty() && settings.imageWaits == null
+    val may = LocalHome.current.session.isWorkspaceAdmin && upgrade.upgrades.isNotEmpty() && settings.imageWaits == null
     VersionRow(settings, end = if (!may) null else { { Button("Upgrade…", scale = Scale.Small) { open = true } } })
-    if (open) Dialog({ open = false }) { MySQLUpgrade(settings, version) }
+    if (open) Dialog({ open = false }) { InPlaceDialog(settings, upgrade) }
+}
+
+/**
+ * After an upgrade MongoDB keeps its data as the older release has it, until it is told that all is well.
+ */
+@Composable
+private fun FinishRow(settings: DatabaseSettings, version: MongoVersion) {
+    val to = version.unfinished?.takeIf { settings.imageWaits == null } ?: return
+    var asking by remember { mutableStateOf(false) }
+    PaneRow(
+        "Upgrade to $to", note = "You can go back to ${version.compatibility} until you finish it. Do that once your apps work.", stacks = true,
+        trail = if (!LocalHome.current.session.isWorkspaceAdmin) null else { { Button("Finish…", scale = Scale.Small) { asking = true } } },
+    )
+    if (asking) Confirm(
+        "Finish the Upgrade to $to?", "Finish", { asking = false }, "Its data moves to the format of $to, and MongoDB ${version.compatibility} can no longer open it. Nothing restarts.", danger = false,
+    ) {
+        owner("Finish the upgrade of ${settings.service.name}")
+        settings.finishUpgrade()
+    }
 }
 
 @Composable
-private fun MySQLUpgrade(settings: DatabaseSettings, version: MySQLVersion) {
+private fun InPlaceDialog(settings: DatabaseSettings, upgrade: InPlaceUpgrade) {
     var picked by remember { mutableStateOf<String?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
     val dismiss = LocalDismiss.current
-    val to = picked ?: version.upgrades.firstOrNull().orEmpty()
-    DialogFrame("Upgrade to ${version.product} $to", actions = listOf({ CancelButton() }, {
+    val to = picked ?: upgrade.upgrades.firstOrNull().orEmpty()
+    DialogFrame("Upgrade to ${upgrade.product} $to", actions = listOf({ CancelButton() }, {
         WorkButton("Upgrade", Kind.Primary) {
             failure = null
             owner("Upgrade ${settings.service.name}")
@@ -287,12 +310,10 @@ private fun MySQLUpgrade(settings: DatabaseSettings, version: MySQLVersion) {
         }
     })) {
         Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
-            if (version.upgrades.size > 1) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (v in version.upgrades) Choice("${version.product} $v", v == to, badge = if (v == version.upgrades.first()) "Newest" else null) { picked = v }
+            if (upgrade.upgrades.size > 1) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (v in upgrade.upgrades) Choice("${upgrade.product} $v", v == to, badge = if (v == upgrade.upgrades.first()) "Newest" else null) { picked = v }
             }
-            NumberedSteps(listOf(
-                "Nothing changes until you deploy it.", "Then it is backed up first.", "It restarts on ${version.product} $to and converts its data.", "The only way back is that backup, in a new database.",
-            ))
+            NumberedSteps(upgrade.steps(to))
             failure?.let { Trouble(it) }
         }
     }
