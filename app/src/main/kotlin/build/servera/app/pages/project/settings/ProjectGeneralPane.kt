@@ -39,6 +39,7 @@ import build.servera.app.frame.ProjectLogo
 import build.servera.app.model.LocalHome
 import build.servera.app.model.ProjectModel
 import build.servera.app.model.Saving
+import build.servera.app.pages.add.AddShelf
 import build.servera.app.pages.home.RecentlyDeletedDialog
 import build.servera.app.pages.settings.PictureMenu
 import build.servera.core.APIError
@@ -94,9 +95,11 @@ import kotlin.math.roundToInt
 /** What a project is called and looks like, where it is, what it has (`content`), and its end. */
 @Composable
 fun ProjectGeneralPane(project: ProjectModel, content: @Composable ColumnScope.() -> Unit) {
-    val session = LocalHome.current.session
+    val home = LocalHome.current
+    val session = home.session
     val details = project.project ?: return
     var moving by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
     var recent by remember { mutableStateOf(false) }
     // How much of it can be put back; null until that is known.
@@ -106,12 +109,16 @@ fun ProjectGeneralPane(project: ProjectModel, content: @Composable ColumnScope.(
     val admin = session.administers(project)
     // Only the workspaces its admin may put it into.
     val elsewhere = if (admin) session.workspaces.filter { it.id != details.workspaceId && (it.role == "owner" || it.role == "admin") } else emptyList()
+    val shelf = AddShelf.of(home)
+    LaunchedEffect(admin, details.workspaceId) { if (admin && shelf.savesTemplates != true) shelf.readSaved(details.workspaceId) }
     val here = session.workspaces.firstOrNull { it.id == details.workspaceId }
     Groups {
         Pane {
             if (admin) NameRow(project, details.name) else PaneRow("Name", value = details.name)
             if (admin || details.logo != null) PictureRow(project, details.logo?.ifEmpty { null }, admin)
             if (elsewhere.isNotEmpty()) PaneRow("Workspace", value = here?.name, onClick = { moving = true })
+            // An older installation cannot save one.
+            if (admin && shelf.offersTemplates(details.workspaceId)) ActionRow("Save as Template…") { saving = true }
         }
         content()
         // Whole or not at all: nothing in it moves when the count arrives.
@@ -122,6 +129,7 @@ fun ProjectGeneralPane(project: ProjectModel, content: @Composable ColumnScope.(
         }
     }
     if (moving) Dialog({ moving = false }, DialogSize.Small) { MoveProjectDialog(project, details.name, here?.name, elsewhere) }
+    if (saving) details.workspaceId?.let { Dialog({ saving = false }, DialogSize.Large) { SaveTemplateDialog(project, it, details.name) } }
     if (deleting) Dialog({ deleting = false }, DialogSize.Small) { DeleteProjectDialog(project, details.name) }
     if (recent) Dialog({ recent = false }, DialogSize.Large) { RecentlyDeletedDialog(project.id) }
 }
