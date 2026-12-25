@@ -72,6 +72,7 @@ class SearchIndex(private val w: SearchWorld) {
             s.kind, s.template, s.sourceType, standby = live?.service?.standbyOf != null, cron = cron, worker = worker,
             serverless = code && !cron && !worker && (live == null || deploy?.scale != null),
             volume = live?.volumes?.isNotEmpty() ?: (s.volume == true || !s.volumes.isNullOrEmpty()),
+            buildServer = w.buildServer || live?.config?.build?.buildServer == true,
         )
     }
 

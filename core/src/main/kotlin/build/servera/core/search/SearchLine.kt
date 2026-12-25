@@ -95,6 +95,8 @@ data class SearchWorld(
     val support: String = "",
     /** What can be done now to a service; null while its project was not read. */
     val doings: (SearchService) -> List<Doing>? = { null },
+    /** One of the servers builds for the others. */
+    val buildServer: Boolean = false,
 ) {
     data class Named(val id: UUID, val name: String)
     data class Doing(val action: ServiceAction, val label: String)

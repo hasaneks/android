@@ -487,7 +487,11 @@ fun FieldPress(label: String, says: String, onClick: () -> Unit, content: @Compo
 // Advanced
 
 /** A row most services leave alone, and whether it is set here. */
-class AdvancedRow(val id: String, val set: Boolean)
+class AdvancedRow(
+    val id: String, val set: Boolean,
+    /** Rows with an address of their own that come with this one. */
+    val brings: Set<String> = emptySet(),
+)
 
 /**
  * What most services leave alone, folded at the end of a pane. A row that is set stands above the fold, where it
@@ -499,7 +503,7 @@ fun Advanced(rows: List<AdvancedRow>, content: @Composable (String) -> Unit) {
     val shown = remember { rows.filter { it.set }.map { it.id }.toSet() }
     var open by remember { mutableStateOf(false) }
     val (above, folded) = rows.map { it.id }.partition { it in shown }
-    LaunchedEffect(target) { if (target in folded) open = true }
+    LaunchedEffect(target) { if (rows.any { it.id in folded && (target == it.id || target in it.brings) }) open = true }
     for (id in above) key(id) { content(id) }
     if (folded.isEmpty()) return
     val turn by animateFloatAsState(if (open) 180f else 0f, Motion.surface(), label = "turn")
