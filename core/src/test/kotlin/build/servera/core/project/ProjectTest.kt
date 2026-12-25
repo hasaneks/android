@@ -234,6 +234,12 @@ class SettingsRulesTest {
         assertEquals("Never expires", list[2].facts(now)[3])
     }
 
+    @Test fun valuesWithSeveralLines() {
+        fun values(now: String?, next: String?) = Review.Say.Values(now, next, code = true).lines
+        assertTrue(values("npm ci", "npm ci\nnpm run migrate") && values("a\nb", null))
+        assertFalse(values("npm ci", "npm start\n") || values(null, null))
+    }
+
     @Test fun deleting() {
         val project: ProjectSummary = read("""{"id":"${UUID.randomUUID()}","name":"p","services":2,"running":0,"failing":0,"deploying":0,"environments":[{"id":"${UUID.randomUUID()}","name":"a","services":0,"running":0,"failing":0,"deploying":0}],"preview":[]}""")
         assertEquals("Everything in it stops. ", whatStops(project))
