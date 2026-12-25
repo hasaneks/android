@@ -130,7 +130,7 @@ fun InstallationFrame(home: InstallationHome) {
                 FrameQuestions()
                 FolderHost()
                 home.route.asking?.let { ServiceQuestionDialog(it) { home.route.asking = null } }
-                home.route.place.question?.let { ApproveDialog(it) { home.route.farther() } }
+                home.route.question?.let { ApproveDialog(it) { home.route.question = null } }
                 ToastLayer(place, wide, system.calculateBottomPadding() + if (wide) 0.dp else 52.dp, Modifier.align(if (wide) Alignment.BottomEnd else Alignment.BottomCenter))
             }
         }
@@ -153,7 +153,7 @@ private fun Back(phone: Boolean) {
 @Composable
 private fun FullPages(top: androidx.compose.ui.unit.Dp, bar: Boolean) {
     val route = LocalRoute.current
-    val page = route.place.page.takeIf { it !is FullPage.Question }
+    val page = route.place.page
     var shown by remember { mutableStateOf(page) }
     if (page != null) shown = page
     AnimatedVisibility(page != null, enter = if (bar) fadeIn(Motion.surface()) else slideInVertically(Motion.travel()) { it } + fadeIn(Motion.surface()), exit = if (bar) fadeOut(Motion.leave()) else slideOutVertically(Motion.travel()) { it }) {

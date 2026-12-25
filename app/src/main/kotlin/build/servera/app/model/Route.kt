@@ -51,6 +51,8 @@ class Route(place: Place = Place()) {
     /** The list of what needs someone is open. */
     var showingState by mutableStateOf(false)
     var dialog by mutableStateOf<FrameDialog?>(null)
+    /** What an agent asks for. It stands over the page, which is still there with what was begun on it once the question is closed. */
+    var question by mutableStateOf<UUID?>(null)
     /** What the things in view are called, for the bar: a page that reads one says its name here. */
     val names = mutableStateMapOf<UUID, String>()
     /** What the system's way back does on the page in view, where it is not the way out: a step back in it. */
@@ -62,6 +64,7 @@ class Route(place: Place = Place()) {
     var compose by mutableStateOf<String?>(null)
 
     fun go(to: Place) {
+        to.question?.let { question = it; return }
         if (to == place) return
         before.addLast(place)
         if (before.size > 60) before.removeFirst()
@@ -103,9 +106,8 @@ class Route(place: Place = Place()) {
 
     /** Goes where a link, a row or a notification leads. A question is asked over the place one is at, and answering it leads back there. */
     fun follow(next: Place) {
-        val page = next.page
-        searching = false; showingState = false
-        if (page == null || next.question == null) go(next) else show(page)
+        searching = false; showingState = false; question = null
+        go(next)
     }
     fun show(page: FullPage) = go { it.copy(page = page) }
 
