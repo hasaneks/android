@@ -5,6 +5,7 @@ import build.servera.core.Id
 import build.servera.core.Time
 import build.servera.core.words
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.Transient
 
 // What Add reads from the API, named as the OpenAPI document names it.
 
@@ -15,6 +16,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class AddTemplate(
     val key: String, val name: String, val description: String, val category: String, val icon: String? = null, val license: String? = null, val website: String? = null,
+    /** It is no template of the installation but one a workspace saved. */
+    @Transient val saved: SavedTemplate? = null,
 )
 
 /** A repository the workspace's Git accounts can deploy (GET /git/repos). */

@@ -2,7 +2,7 @@ package build.servera.app.pages.add
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -48,6 +48,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -61,6 +62,8 @@ import build.servera.design.Icon
 import build.servera.design.Icons
 import build.servera.design.Inks
 import build.servera.design.LocalWide
+import build.servera.design.MenuItem
+import build.servera.design.MenuPopup
 import build.servera.design.Motion
 import build.servera.design.Skeleton
 import build.servera.design.Spinner
@@ -119,6 +122,7 @@ private fun AddRow(item: AddItem, lit: Boolean, busy: Boolean, problem: String?,
     val wide = LocalWide.current
     val large = largeType
     val leaves = item.leaves || item.act is AddItem.Act.Open
+    var asks by remember { mutableStateOf(false) }
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
     val (muted, strong) = Inks.FgMuted.color to Inks.Fg.color
@@ -128,11 +132,12 @@ private fun AddRow(item: AddItem, lit: Boolean, busy: Boolean, problem: String?,
             withStyle(SpanStyle(strong)) { append(item.name) }
         }
     }
+    val menu = item.delete?.let { { asks = true } }
     val spoken = listOfNotNull(name.text, hint, problem).joinToString(", ") + if (leaves) ". Opens in the browser" else ""
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(Corner.Menu.dp)).background(if (lit || pressed) Inks.Surface2.color else Color.Transparent)
-            .clickable(press, null, onClick = choose)
-            .clearAndSetSemantics { contentDescription = spoken; role = Role.Button; selected = lit; onClick { choose(); true } }
+            .combinedClickable(press, null, onLongClick = menu, onClick = choose)
+            .clearAndSetSemantics { contentDescription = spoken; role = Role.Button; selected = lit; onClick { choose(); true }; if (menu != null) onLongClick("Show Menu") { menu(); true } }
             .heightIn(min = 44.dp).padding(horizontal = 10.dp, vertical = if (wide) 4.dp else 5.dp),
         Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
     ) {
@@ -153,6 +158,7 @@ private fun AddRow(item: AddItem, lit: Boolean, busy: Boolean, problem: String?,
             is AddItem.End.Logos -> if (!large) AddChoiceLogos(end.choice)
             null -> {}
         }
+        item.delete?.let { delete -> MenuPopup(asks, { asks = false }) { MenuItem("Delete ${item.name}…", danger = true, onClick = delete) } }
     }
 }
 

@@ -116,6 +116,10 @@ private fun AddQuestions(add: AddModel, leave: () -> Unit, modifier: Modifier) {
     LaunchedEffect(add, owner) { owner.repeatOnLifecycle(Lifecycle.State.RESUMED) { add.returned() } }
     AddChoosers(add)
     if (add.naming) Dialog({ add.naming = false }, DialogSize.Small) { NameProjectDialog(add) }
+    Dialog(add.asking, { add.asking = null }) { AskedValuesDialog(add, it) }
+    Dialog(add.deleting, { add.deleting = null }, DialogSize.Small) { template ->
+        DeleteTemplateDialog(template) { add.workspace?.let { add.shelf.delete(template, it.id) }; add.deleting = null }
+    }
     // The system's way back goes one question back before it leaves.
     BackHandler(!add.isFirst || !add.isEmpty) { add.back() }
 
@@ -193,6 +197,7 @@ private fun AddTemplateCard(template: AddTemplate) {
             Text(template.name, Step.Title, Semibold, Inks.Fg, Modifier.padding(top = 20.dp))
             Text(template.description, Step.Body, ink = Inks.FgMuted, modifier = Modifier.padding(top = 6.dp))
             Column(Modifier.padding(top = 16.dp), Arrangement.spacedBy(4.dp)) {
+                template.saved?.takeIf { it.description.isNotEmpty() }?.let { Text(it.parts, Step.Caption, ink = Inks.FgSubtle) }
                 template.license?.let { Text(it, Step.Caption, ink = Inks.FgSubtle) }
                 template.website?.let { site -> Text(short(site), Step.Caption, ink = Inks.FgSubtle, modifier = Modifier.clickable { context.browse(site) }) }
             }
