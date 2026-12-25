@@ -19,6 +19,8 @@ fun plainError(text: String, max: Int = 160): String {
 }
 
 private val unknown = Regex("""unknown field "([^"]+)"""", RegexOption.IGNORE_CASE)
+/** The field an older installation does not know, and refused before it did anything. */
+internal val APIError.unknownField: String? get() = unknown.takeIf { status == 400 || status == 422 }?.find(said.orEmpty())?.groupValues?.get(1)
 
 /**
  * Saves settings that are stored whole, with the fields this version of the app does not know as they were
@@ -33,8 +35,7 @@ internal suspend fun APIClient.saveWhole(method: String, path: String, body: Map
         try {
             return ask(method, path, body = whole.over(rest).element().toString())
         } catch (e: APIError) {
-            val name = unknown.takeIf { e.status == 400 || e.status == 422 }?.find(e.said.orEmpty())?.groupValues?.get(1)
-            val less = rest.without(name)
+            val less = rest.without(e.unknownField)
             if (less == rest) throw e
             rest = less
         }
