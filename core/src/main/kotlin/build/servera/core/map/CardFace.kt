@@ -94,6 +94,10 @@ data class CardFace(
         /** What a failed deployment ends with, as the server puts it, in the words of its page. */
         private val meanings = listOf(
             "^.*\\bout of memory$" to "It ran out of memory",
+            "^\\S+ needs an update before it can build.*" to "The build server needs an update first",
+            "^(\\S+ does not reach \\S+): .*" to "$1",
+            "^copy the image from (\\S+): .*" to "The image could not be copied from $1",
+            "^(\\S+): (?:the server is offline|the agent restarted|agent disconnected)$" to "$1 does not answer",
             "^build failed\\b.*" to "The build failed",
             "^railpack could not determine .*" to "Servera cannot tell how to build this app",
             "^railpack\\b.*" to "The build could not be planned",
