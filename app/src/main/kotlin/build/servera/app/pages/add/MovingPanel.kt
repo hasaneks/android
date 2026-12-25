@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -99,7 +100,6 @@ import java.time.Duration
 import java.time.Instant
 import java.util.UUID
 
-private const val NOT_KEPT = "Used for this, and not kept"
 
 /** What is under way in the environment in view. */
 private class Moving(val follow: MoveFollow, val migration: Migration, val move: Move)
@@ -126,6 +126,7 @@ fun MovingPanel(project: ProjectModel, modifier: Modifier = Modifier) {
     val home = LocalHome.current
     val follow = remember(project) { MoveFollow.of(project) }
     WhileSeen(follow) { follow.run(home.live) }
+    DisposableEffect(follow) { onDispose { follow.asking = null } }
     val now = moving(follow)
     // What it says while it leaves.
     var last by remember { mutableStateOf(now) }
@@ -193,7 +194,7 @@ private fun MoveMenu(m: Moving) {
     val railway = move.from == MoveSource.Railway
     // The step waits on for records that are changed by hand.
     val switched = move.env.cutover?.state == "switched" || last?.state == Move.State.Done
-    val switches = railway && rights.switches && move.domains.isNotEmpty() && last?.state == Move.State.Later
+    val switches = rights.switches && move.domains.isNotEmpty() && move.startedEmpty.isEmpty() && last?.state == Move.State.Later
     // The step has no button while something runs, though its command may have been broken off.
     val broken = rights.manages && !railway && !acting && move.data.any { it.state == "running" }
     val copies = rights.manages && !acting && !switched && move.data.isNotEmpty() && (now != Move.Kind.Data || !railway && move.data.any { it.state == "done" })
@@ -213,9 +214,10 @@ private fun MoveMenu(m: Moving) {
 @Composable
 private fun MoveQuestions(m: Moving) {
     val asking = m.follow.asking ?: return
-    Dialog({ m.follow.asking = null }, if (asking in setOf(MoveFollow.Question.Switch, MoveFollow.Question.Missing, MoveFollow.Question.All)) DialogSize.Large else DialogSize.Small) {
+    Dialog({ m.follow.asking = null }, if (asking in setOf(MoveFollow.Question.Switch, MoveFollow.Question.Command, MoveFollow.Question.Missing, MoveFollow.Question.All)) DialogSize.Large else DialogSize.Small) {
         when (asking) {
-            MoveFollow.Question.Switch -> SwitchDialog(m.follow, if (m.migration.environments.size > 1) m.follow.project.environment?.name else null, m.move.env.lastCopyTook(m.move.from))
+            MoveFollow.Question.Switch -> SwitchDialog(m.follow, if (m.migration.environments.size > 1) m.follow.project.environment?.name else null, m.move.env)
+            MoveFollow.Question.Command -> SwitchCommandDialog(m.follow, m.move.env.environmentId)
             MoveFollow.Question.Copy -> CopyQuestion(m)
             MoveFollow.Question.Missing, MoveFollow.Question.All -> MoveCommandDialog(m.follow, m.move, asking == MoveFollow.Question.All)
             MoveFollow.Question.Back -> MoveBackQuestion(m)
@@ -233,12 +235,14 @@ private fun CopyQuestion(m: Moving) = TokenQuestionFrame(
 @Composable
 private fun MoveBackQuestion(m: Moving) {
     val co = m.move.env.cutover
+    val from = m.move.from.title
     val paused = !co?.stopped.isNullOrEmpty()
     val there = co?.domains.orEmpty().filter { it.switched }.mapNotNull { it.hostname }
     val hand = co?.domains.orEmpty().filter { it.mode == "manual" }.mapNotNull { it.hostname }
-    val first = if (there.isEmpty()) "Starts the apps on Railway again." else "Points ${ImportWords.names(there)} back to Railway${if (paused) " and starts the apps there again" else ""}."
+    val first = if (there.isEmpty()) "Starts the apps on $from again." else "Points ${ImportWords.names(there)} back to $from${if (paused) " and starts the apps there again" else ""}."
     val last = if (hand.isEmpty()) "" else " The ${if (hand.size > 1) "records" else "record"} of ${ImportWords.names(hand)} ${if (hand.size > 1) "are" else "is"} yours to change back."
-    TokenQuestionFrame("Move Back to Railway?", "$first What was written here since the switch stays here.$last", "Move Back", paused && !m.migration.hasToken) { m.follow.moveBack(it) }
+    val saved = if (paused && m.move.from == MoveSource.Dokploy) " Apps with several replicas or Swarm settings start with the settings saved there, also those never deployed." else ""
+    TokenQuestionFrame("Move Back to $from?", "$first$saved What was written here since the switch stays here.$last", "Move Back", paused && !m.migration.hasToken, m.move.from) { m.follow.moveBack(it) }
 }
 
 @Composable
@@ -260,12 +264,12 @@ private fun FinishQuestion(m: Moving) {
 
 /** A question that needs the token again when the kept one is gone. */
 @Composable
-private fun TokenQuestionFrame(title: String, text: String, action: String, asks: Boolean, perform: suspend (String?) -> Unit) {
+private fun TokenQuestionFrame(title: String, text: String, action: String, asks: Boolean, from: MoveSource = MoveSource.Railway, perform: suspend (String?) -> Unit) {
     var token by remember { mutableStateOf("") }
     val dismiss = LocalDismiss.current
     DialogFrame(title, text, actions = listOf({ CancelButton() }, {
         WorkButton(action, Kind.Primary, if (LocalWide.current) Scale.Regular else Scale.Tall, fill = !LocalWide.current, enabled = !asks || token.isNotBlank()) { perform(token.said); dismiss() }
-    }), content = if (asks) ({ RailwayTokenField(token, NOT_KEPT, focusesFirst = true) { token = it } }) else null)
+    }), content = if (asks) ({ MoveTokenField(token, from.tokenNote, focusesFirst = true, from = from) { token = it } }) else null)
 }
 
 // The steps
@@ -364,7 +368,7 @@ private fun SwitchStep(m: Moving, open: (UUID) -> Unit) {
     val co = move.env.cutover
     val left = move.leftByHand
     @Composable fun back(kind: Kind) = Button("Move Back…", kind, Scale.Small) { m.follow.asking = MoveFollow.Question.Back }
-    if (co != null && co.acts) return ActingSwitch(move, co)
+    if (co != null && co.acts) return ActingSwitch(m, co)
     if (left.isNotEmpty()) {
         Quiet("Change ${if (left.size > 1) "these records" else "this record"} at your DNS provider", Modifier.padding(bottom = 4.dp))
         for (d in left) key(d.id) {
@@ -374,7 +378,7 @@ private fun SwitchStep(m: Moving, open: (UUID) -> Unit) {
                 Icon(Icons.ChevronRight, 14.dp, Inks.FgSubtle)
             }
         }
-        if (rights.switches && move.from == MoveSource.Railway && co?.canMoveBack == true) Actions { back(Kind.Secondary) }
+        if (rights.switches && co?.canMoveBack == true) Actions { back(Kind.Secondary) }
         return
     }
     val failed = co?.state == "failed"
@@ -382,7 +386,7 @@ private fun SwitchStep(m: Moving, open: (UUID) -> Unit) {
     val empty = move.startedEmpty
     // Nothing to look into first after a Cancel: it goes on as before the switch.
     val wrong = failed && co?.isCancelled != true
-    val goes = rights.switches && empty.isEmpty() && move.from == MoveSource.Railway
+    val goes = rights.switches && empty.isEmpty()
     val tries = move.domains.isNotEmpty() && !stuck && (move.from == MoveSource.Railway || !wrong)
     Quiet(switchSaid(co, move))
     if (empty.isNotEmpty()) Quiet(startedWithout(m.follow, empty, move.domains.isNotEmpty()), Modifier.padding(top = 6.dp))
@@ -396,7 +400,8 @@ private fun SwitchStep(m: Moving, open: (UUID) -> Unit) {
 
 /** A switch, or Move Back, while it runs. */
 @Composable
-private fun ActingSwitch(move: Move, co: MoveEnvironment.Cutover) = Column {
+private fun ActingSwitch(m: Moving, co: MoveEnvironment.Cutover) = Column {
+    val move = m.move
     val back = co.puttingBack
     val at = ImportWords.names(move.env.copyingNow, 2)
     // What a person cancelled did not go wrong.
@@ -405,6 +410,12 @@ private fun ActingSwitch(move: Move, co: MoveEnvironment.Cutover) = Column {
     )
     if (co.state == "running" && !back) MoveOthers(co.others.orEmpty(), Modifier.padding(top = 6.dp))
     if (back && !co.stopped.isNullOrEmpty()) Quiet("Starting the apps on ${move.from.title} again", Modifier.padding(top = 6.dp))
+    // Until the data is here it can still be broken off, with nothing changed.
+    if (MoveRights(LocalHome.current.session).switches && !back && co.steps.any { it.id == "command" } && co.steps.any { it.id == "copy" && it.state != "done" }) Actions {
+        if (co.steps.any { it.id == "command" && it.state == "running" })
+            Button(if (m.follow.commands.makesNew(move.env)) "New Command…" else "Show the Command…", Kind.Primary, Scale.Small) { m.follow.asking = MoveFollow.Question.Command }
+        WorkButton("Cancel", Kind.Secondary, Scale.Small, goesOn = co.startedAt != null && m.follow.cancelled == co.startedAt) { m.follow.cancelSwitch(co) }
+    }
 }
 
 /** What writes on there while everything else has moved. */
@@ -445,7 +456,7 @@ private fun FinishStep(m: Moving, open: (UUID) -> Unit) {
         + AnnotatedString(" on ${m.move.from.title}${if (m.move.from == MoveSource.Railway) " so that it stops billing" else ""}"))
     if (rights.manages) Actions {
         Button("Finish…", Kind.Primary, Scale.Small) { m.follow.asking = MoveFollow.Question.Finish }
-        if (rights.switches && m.move.from == MoveSource.Railway && m.move.env.cutover?.canMoveBack == true) Button("Move Back…", scale = Scale.Small) { m.follow.asking = MoveFollow.Question.Back }
+        if (rights.switches && m.move.env.cutover?.canMoveBack == true) Button("Move Back…", scale = Scale.Small) { m.follow.asking = MoveFollow.Question.Back }
     }
 }
 
