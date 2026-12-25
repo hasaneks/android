@@ -107,6 +107,14 @@ fun ChangesPill(project: ProjectModel, only: UUID? = null, modifier: Modifier = 
         if (home.route.place.service == only && ServicePlace.Deployments in ServicePlace.of(item)) home.route.go { it.copy(servicePlace = ServicePlace.Deployments, section = null) }
     }
 
+    /** The list has what was being typed too: Deploy takes it along. */
+    fun review() {
+        home.scope.launch {
+            Saving.done(focus)
+            reviewing = true
+        }
+    }
+
     fun deploy() {
         val chosen = idle.ifEmpty { waiting }.map { it.id }
         if (working || chosen.isEmpty()) return
@@ -148,7 +156,7 @@ fun ChangesPill(project: ProjectModel, only: UUID? = null, modifier: Modifier = 
                 ) {
                     Dot(Tone.Change)
                     AnimatedContent(last, Modifier.padding(start = 6.dp, end = 12.dp), { fadeIn(Motion.surface()) togetherWith fadeOut(Motion.leave()) }, label = "count") { Text(it, Step.Body, Medium, Inks.Fg, tabular = true, lines = 1) }
-                    if (!idles) Button("Review", Kind.Ghost, Scale.Small, modifier = Modifier.testTag("pending-review")) { reviewing = true }
+                    if (!idles) Button("Review", Kind.Ghost, Scale.Small, modifier = Modifier.testTag("pending-review")) { review() }
                     if (mayDeploy) Box(contentAlignment = Alignment.Center) {
                         // Its word makes room for the wait, so the pill keeps its width.
                         Button(if (working) "" else "Deploy", Kind.Primary, Scale.Small, enabled = !working, modifier = Modifier.testTag("pending-deploy")) { deploy() }
