@@ -114,7 +114,8 @@ fun CronRunsPane(project: ProjectModel, item: CanvasService) {
         if (answer.runs.any { it.status == "running" }) return 2000
         return ((answer.nextRunAt?.let { seconds(Instant.now(), it) } ?: 30.0) + 1.5).coerceIn(1.5, 30.0).times(1000).toLong()
     }
-    WhileSeen(item.id, project.environmentID) { while (true) { load(); delay(pause()) } }
+    // One that began is looked at soon, not once the wait for the next one is over.
+    WhileSeen(item.id, project.environmentID, answer?.runs.orEmpty().any { it.status == "running" }) { while (true) { load(); delay(pause()) } }
     // One that was just started or stopped is recorded a moment later.
     LaunchedEffect(project.runsAsked) { if (project.runsAsked > 0) for (pause in listOf(200L, 800L)) { delay(pause); load() } }
 

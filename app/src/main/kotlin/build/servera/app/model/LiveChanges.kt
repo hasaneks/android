@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import build.servera.core.APIClient
 import build.servera.core.Json
 import build.servera.core.LiveChange
+import build.servera.core.LivePace
 import build.servera.core.attempt
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -61,13 +62,14 @@ class LiveChanges(private val client: APIClient, private val scope: CoroutineSco
 
     /**
      * Waits before a screen loads again: `seconds`, as its poll did, or, while the stream is open, until a
-     * change touches `project` (any change when null), with a slower poll as a safety net.
+     * change touches `project` (any change when null), with a slower poll as a safety net. What is `busy` is
+     * looked at as often as without a stream: not every end is told.
      */
-    suspend fun wait(seconds: Long, project: UUID? = null) {
+    suspend fun wait(seconds: Long, project: UUID? = null, busy: Boolean = false) {
         if (!connected) return delay(seconds * 1000)
         val waiter = Waiter(project)
         waiters += waiter
-        try { withTimeoutOrNull(maxOf(seconds * 4, 60) * 1000) { waiter.woken.await() } } finally { waiters -= waiter }
+        try { withTimeoutOrNull(LivePace.seconds(seconds, tells = true, busy) * 1000) { waiter.woken.await() } } finally { waiters -= waiter }
     }
 
     private fun receive(change: LiveChange) {

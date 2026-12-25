@@ -174,7 +174,8 @@ fun DeploymentsPage(project: ProjectModel, item: CanvasService) {
     var asking by remember { mutableStateOf<Deployment?>(null) }
     val scroll = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    WhileSeen(model) { while (true) { model.load(); home.live.wait(if (model.moves) 2 else 10, project.id) } }
+    // What begins to move is looked at soon, not once the wait of a quiet list is over.
+    WhileSeen(model, model.moves) { while (true) { model.load(); home.live.wait(if (model.moves) 2 else 10, project.id, busy = model.moves) } }
     PutBackQuestion(project, item, asking, { asking = null }, model::begin)
 
     val rows = model.rows
