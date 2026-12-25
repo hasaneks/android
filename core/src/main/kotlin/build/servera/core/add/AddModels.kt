@@ -53,10 +53,12 @@ data class AddTree(val folders: List<Folder>? = null, val apps: List<String>? = 
 @Serializable
 data class AddComposePreview(val content: String, val plan: Plan) {
     @Serializable
-    data class Plan(val services: List<Service> = emptyList(), val variables: List<Variable>? = null) {
+    data class Plan(val services: List<Service> = emptyList(), val variables: List<Variable>? = null, val notes: List<String>? = null) {
         /** Whether a person should see the plan first: a value is missing, or something would not come along. */
         val needsALook: Boolean get() = variables.orEmpty().any { it.required == true }
             || services.any { s -> s.notCarried.orEmpty().any { !answered.containsMatchIn("${it.what} ${it.why}") } }
+            // Of the file as a whole, only its networks have their answer here.
+            || notes.orEmpty().any { !it.startsWith("Networks: ") }
     }
     @Serializable data class Service(val name: String, val managed: Boolean? = null, val database: String? = null, val notCarried: List<Note>? = null)
     @Serializable data class Note(val what: String, val why: String)
@@ -67,7 +69,7 @@ data class AddComposePreview(val content: String, val plan: Plan) {
          * What a file may ask for and Servera answers in its own way; a host's folder becomes a volume, unless
          * it brings settings.
          */
-        val answered = Regex("""^(?:container_name|healthcheck|routing labels|extra_hosts and dns|platform|sysctls and ulimits|network_mode: (?!host)|host directory (?!.* /(?:etc|usr|docker-entrypoint)))""")
+        val answered = Regex("""^(?:[A-Z_]+ |container_name|label_file|healthcheck|routing labels|extra_hosts and dns|platform|sysctls and ulimits|network_mode: (?!host)|host directory (?!.* /(?:etc|usr|docker-entrypoint)))""")
     }
 }
 
