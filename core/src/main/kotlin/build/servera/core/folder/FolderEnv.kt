@@ -67,6 +67,8 @@ object FolderEnv {
     private fun loose(pattern: String) = Regex(pattern, RegexOption.IGNORE_CASE)
     private val which = Regex("""^(?:[A-Z0-9]+_)*(?:DB|DATABASE)_(?:CONNECTION|DRIVER|TYPE|ENGINE|CLIENT|DIALECT|PROVIDER|ADAPTER|VENDOR)\z""")
     private val engine = loose("""^(?:postgres.*|pg|pgsql|.*\.postgresql.*|cockroachdb|mysql.*|.*\.mysql|mariadb.*|mongo.*|sqlite.*|better-sqlite3?|.*\.sqlite3|turso|libsql|redis|valkey)\z""")
+    /** The name of a kind of database, and not an address with a password in it. */
+    private val word = Regex("""^[A-Za-z0-9_.+-]+\z""")
     private val here = loose("""^(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[?::1\]?|host\.docker\.internal)(?::[0-9]+)?\z""")
     private val plain = loose("""^(?:true|false|yes|no|on|off|[01]|development|production|staging|test|local|debug|info|warn(?:ing)?|error)\z""")
     private val hides = loose("""passw|passphrase|secret|token|credential|private|dsn|(?:^|_)pass\z|(?:^|_)pwd\z|(?:^|_)keys?\z|api_?key""")
@@ -75,6 +77,7 @@ object FolderEnv {
     private val port = Regex("""(?:^|_)PORT\z""")
     private val number = Regex("""^[0-9]{2,5}\z""")
     private val file = loose("""^file:|^sqlite|\.(?:db|sqlite3?)\z|^:memory:\z""")
+    private val noPath = Regex("[;=\\u0000-\\u001f\\u007f]")
     private val fileStart = loose("""^(?:sqlite[a-z0-9+.-]*|file)://""")
     private val scheme = loose("""^[a-z][a-z0-9+.-]*://""")
     private val near = loose("""^[a-z][a-z0-9+.-]*://(?:[^/@\s]*@)?(?:localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|host\.docker\.internal|[a-z0-9_-]+|10\.[0-9.]+|192\.168\.[0-9.]+)(?::[0-9]+)?(?:[/?#]\S*)?\z""")
@@ -88,7 +91,7 @@ object FolderEnv {
     fun namesOnly(content: String): String = read(content).joinToString("") { (name, value) -> "$name=${told(name, value)}\n" }
 
     private fun told(name: String, value: String): String {
-        if (value.isEmpty() || which finds name && engine finds value || here finds value) return value
+        if (value.isEmpty() || which finds name && word finds value && engine finds value || here finds value) return value
         if (plain finds value && (!(hides finds name) || shown finds name) || page finds value || port finds name && number finds value) return value
         databaseFile(value)?.let { return it }
         val kind = scheme.find(value)?.value
@@ -96,10 +99,10 @@ object FolderEnv {
         return "[kept]"
     }
 
-    /** The path of a database file, without what is written behind it: a token may be. */
+    /** The path of a database file, without what is written behind it: a token may be. A list of settings is none. */
     private fun databaseFile(value: String): String? {
         val path = value.substringBefore("?")
         val rest = fileStart.replace(path, "")
-        return path.takeIf { it.isNotEmpty() && file finds it && "://" !in rest && "@" !in rest }
+        return path.takeIf { it.isNotEmpty() && file finds it && !(noPath finds it) && "://" !in rest && "@" !in rest }
     }
 }
