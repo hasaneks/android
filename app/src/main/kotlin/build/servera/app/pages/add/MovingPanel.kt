@@ -106,7 +106,7 @@ private class Moving(val follow: MoveFollow, val migration: Migration, val move:
 
 @Composable
 private fun moving(follow: MoveFollow): Moving? {
-    val migration = follow.migration?.takeIf { it.finishedAt == null } ?: return null
+    val migration = follow.migration?.takeIf { it.finishedAt == null && it.fromRailway } ?: return null
     val env = migration.environments.firstOrNull { it.environmentId == follow.project.environmentID } ?: return null
     val services = follow.project.services ?: return null
     return remember(migration, env, services) { Move.read(env, services)?.let { Moving(follow, migration, it) } }
