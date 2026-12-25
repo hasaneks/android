@@ -13,7 +13,7 @@ java {
 kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
 
 // The words and the demo are those every Servera app has. The rest of shared/ is not for the app to carry.
-sourceSets.main { resources { srcDir(rootDir.resolve("shared")); include("words.json", "demo.json", "leave.json") } }
+sourceSets.main { resources { srcDir(rootDir.resolve("shared")); include("words.json", "demo.json", "demo-extensions.json", "leave.json") } }
 
 dependencies {
     api(libs.coroutines.core)

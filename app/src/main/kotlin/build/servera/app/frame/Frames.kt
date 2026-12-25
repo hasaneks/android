@@ -198,7 +198,11 @@ private fun PhoneFrame(system: PaddingValues) {
         val moving = rememberTransition(pages, "pages")
         // The way back that was let go has ended by then: what brings the page back needs a life of its own.
         val scope = rememberCoroutineScope()
-        LaunchedEffect(steps) { if (pages.currentState != steps || pages.targetState != steps) pages.animateTo(steps) }
+        LaunchedEffect(steps) {
+            val quietly = route.quietly
+            route.quietly = false
+            if (quietly) pages.snapTo(steps) else if (pages.currentState != steps || pages.targetState != steps) pages.animateTo(steps)
+        }
         Back(phone = true)
         // The page under shows while a finger holds the way back.
         PredictiveBackHandler(steps.isNotEmpty() && route.escape == null && place.page == null) { progress ->
@@ -223,8 +227,8 @@ private fun PhoneFrame(system: PaddingValues) {
                 val step = shown.lastOrNull()
                 // A page on its way out keeps what it showed.
                 val held = remember { arrayOf(route.place) }
-                if (step == null || step in Step.to(route.place)) held[0] = route.place
-                At(held[0]) { Box(Modifier.fillMaxSize().background(Inks.Bg.color)) { if (step == null) HomeStage() else StepPage(step) } }
+                if (shown == Step.to(route.place).take(shown.size)) held[0] = route.place
+                At(held[0]) { Box(Modifier.fillMaxSize().background(Inks.Bg.color)) { if (step == null) HomeStage() else StepPage(step, shown.count { it == Step.ExtensionPage } - 1) } }
             }
         }
         BarFade(top + Size.Bar)

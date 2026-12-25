@@ -67,6 +67,9 @@ object SearchSettings {
             Entry("Git servers", "gitlab gitea forgejo bitbucket"),
             Entry("Container registries", "docker hub ghcr registry private images credentials"),
         ),
+        SettingsPane.Extensions to listOf(
+            Entry("Extensions", "plugins addons add-ons integrations apps errors"),
+        ),
         SettingsPane.People to listOf(
             Entry("People", "users workspace", "team"),
             Entry("Members", "team users roles owner admin viewer remove leave"),
