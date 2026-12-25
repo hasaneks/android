@@ -49,7 +49,7 @@ fun RestoredFrom(project: ProjectModel, item: CanvasService) {
     val from = item.service.restoredFrom
     if (to != null) Pane { PaneRow("Its data is still being restored", lead = { Dot(Tone.Warning) }, value = "to ${BackupTime.sinceThen(to)}") }
     // What it is for is not known without the lost tables; `LostTables` says when they cannot be read.
-    else if (item.condition.serves && from != null && (item.service.database?.engine != "postgres" || project.losses.known)) Users(project, item, from)
+    else if (item.condition.serves && from != null && (!item.service.losesTables || project.losses.known)) Users(project, item, from)
 }
 
 @Composable

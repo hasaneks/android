@@ -114,6 +114,14 @@ class LostTablesTest {
             plan(table("a", "create"), table("b", "create"), keys = true).words("postgres"),
         )
         assertTrue("Its foreign keys" in plan(table("a", "create"), keys = true).words("postgres"))
+        // MySQL has no schemas, and cannot make tables and fill others in one go.
+        val gone = table("a", "create", schema = "")
+        assertTrue(
+            "Those that are gone come back first, all or none, and the empty ones are filled right after, and nothing else in mysql changes." in
+                plan(gone, table("b", "fill", schema = "")).words("mysql"),
+        )
+        assertTrue("It is all or nothing" in plan(gone).words("mysql"))
+        assertEquals("a", plan(gone).name(gone))
         assertEquals("There is nothing to bring back.", plan(table("b", "skip"), problem = "there is nothing to bring back").words("postgres"))
     }
 
