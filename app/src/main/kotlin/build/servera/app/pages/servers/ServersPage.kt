@@ -98,6 +98,10 @@ internal fun ServersGate(servers: ServersModel, content: @Composable (List<Serve
         return Box(Modifier.fillMaxSize().padding(pagePadding()), Alignment.Center) { EmptyState("Only administrators can open this") }
     }
     WhileSeen(servers) { servers.run() }
+    // How the installation is reached may be another way once Servera has moved.
+    val reach = servers.home?.reach
+    var was by remember { mutableStateOf(reach) }
+    LaunchedEffect(reach) { if (was != null && was != reach) home.session.load(); was = reach }
     val list = servers.list
     val failure = servers.failure
     when {

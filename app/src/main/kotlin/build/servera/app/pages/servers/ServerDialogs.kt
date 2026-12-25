@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +32,7 @@ import build.servera.core.Format
 import build.servera.core.ServicePlace
 import build.servera.core.SettingsPane
 import build.servera.core.Tone
+import build.servera.core.servers.DialsOut
 import build.servera.core.servers.NodeNames
 import build.servera.core.servers.ServerJoin
 import build.servera.core.servers.ServerMoved
@@ -57,7 +59,7 @@ import build.servera.design.breaking
 import kotlinx.coroutines.delay
 
 /** What a server's menu, or a problem on its page, opens. */
-enum class ServerQuestion { Details, Move, Remove, Command, Add }
+enum class ServerQuestion { Details, Move, Home, Remove, Command, Add }
 
 /** What can be done with a server, behind ⋯. */
 @Composable
@@ -67,6 +69,8 @@ fun ServerMenuItems(
     several: Boolean,
     /** One of them can take its services now. */
     canMove: Boolean,
+    /** Servera itself can move to it. */
+    canBeHome: Boolean,
     /** There is a newer Servera for it. */
     behind: Boolean, ask: (ServerQuestion) -> Unit,
     /** Offered where there is no list to add one to. */
@@ -84,6 +88,7 @@ fun ServerMenuItems(
         if (pauses || canMove || !node.leads) MenuSection {
             if (pauses) MenuItem(if (node.schedulable) "Stop Taking New Services" else "Take New Services") { take(!node.schedulable) }
             if (canMove) MenuItem("Move Services…") { ask(ServerQuestion.Move) }
+            if (canBeHome) MenuItem("Move Servera Here…") { ask(ServerQuestion.Home) }
             if (!node.leads) command()
         }
     } else if (!node.leads) MenuSection(first = true) { command() }
@@ -229,9 +234,16 @@ fun ServerJoinFrame(
     val joined = servers.list?.any { it.id == join.node.id && it.online } == true
     LaunchedEffect(joined) { if (joined) haptics.performHapticFeedback(HapticFeedbackType.Confirm) }
     WhileSeen(join) { while (true) { delay(3000); servers.load() } }
-    if (joined) DialogFrame("${join.node.name} Joined", isDone = true, actions = listOfNotNull(
-        { DialogButton("Close", leaves = true) { dismiss() } },
-        if (here) null else { { MainButton("Open") { dismiss(); route.openServer(join.node.id) } } },
+    // Joined to an installation on somebody's computer, it is there for Servera to move to.
+    val session = LocalHome.current.session
+    LaunchedEffect(Unit) { session.load() }
+    // The next question is asked once this one is gone: a sheet takes a moment to leave, and would take it along.
+    var goesOn by remember { mutableStateOf(false) }
+    DisposableEffect(Unit) { onDispose { if (goesOn) route.openServer(join.node.id, asking = true) } }
+    val home = servers.lead?.takeIf { DialsOut.fromComputer(session.door, it) && join.node.isPublic != false && servers.movesHome != false }
+    if (joined) DialogFrame("${join.node.name} Joined", home?.let { "Servera itself still runs on ${it.name}. Move it here, then your projects, and ${it.name} can be switched off." }, isDone = true, actions = listOfNotNull(
+        { DialogButton(if (home != null) "Not Now" else "Close", leaves = true) { dismiss() } },
+        if (home != null) { { MainButton("Move Servera Here…") { goesOn = true; dismiss() } } } else if (here) null else { { MainButton("Open") { dismiss(); route.openServer(join.node.id) } } },
     )) else DialogFrame("Run This on ${join.node.name}", actions = listOf(
         { DialogButton("Share Command") { context.share(join.joinCommand) } },
         { DialogButton("Done", leaves = true) { dismiss() } },

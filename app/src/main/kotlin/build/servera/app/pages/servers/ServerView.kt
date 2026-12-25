@@ -50,6 +50,7 @@ import build.servera.app.frame.WhileSeen
 import build.servera.app.model.LocalHome
 import build.servera.core.Format
 import build.servera.core.HomePlace
+import build.servera.core.Place
 import build.servera.core.SettingsPane
 import build.servera.core.Tone
 import build.servera.core.servers.ServerContents
@@ -60,6 +61,7 @@ import build.servera.core.servers.ServerStanding
 import build.servera.core.servers.ServerTaker
 import build.servera.core.servers.ServerTrouble
 import build.servera.core.servers.ServersTold
+import build.servera.core.servers.canBeHome
 import build.servera.core.servers.emptied
 import build.servera.core.servers.tone
 import build.servera.design.ActionRow
@@ -137,6 +139,17 @@ fun ServerView(
 
     if (!node.joining) WhileSeen(node.id) { while (true) { servers.loadContents(node.id); delay(if (servers.contents[node.id]?.emptying?.runs == true) 4000 else 10_000) } }
 
+    // The move of Servera itself that was seen under way here.
+    var saw by remember { mutableStateOf<String?>(null) }
+    val move = servers.home?.move
+    LaunchedEffect(move) { if (move?.runs == true) saw = move.attempt }
+    // Part of the address, so that the dialog a server joins with can lead to it.
+    val route = home.route
+    LaunchedEffect(route.place.section) {
+        if (route.place.section != Place.MOVE_HOME || route.place.server != node.id) return@LaunchedEffect
+        route.settle { it.copy(section = null) }
+        if (!node.joining) asking = ServerQuestion.Home
+    }
     // The names that lead to it are looked up one by one, so they are asked for only where they are shown.
     val emptied = node.emptied(servers.contents[node.id])
     val showsNames = servers.home?.wasOn(node.id) == true || emptied != null
@@ -146,7 +159,7 @@ fun ServerView(
         Groups {
             Head(node, now, wide || !pushed, if (wide && pushed && others.isNotEmpty()) { { home.route.farther() } } else null) {
                 ServerMenuItems(
-                    node, others.isNotEmpty(), canMove, servers.behind(node), ask = { asking = it }, add = others.isEmpty(), free = ::free,
+                    node, others.isNotEmpty(), canMove, node.canBeHome(servers.home), servers.behind(node), ask = { asking = it }, add = others.isEmpty(), free = ::free,
                     take = { new -> home.saving.launch { try { servers.take(node, new) } catch (e: CancellationException) { throw e } catch (e: Exception) { home.toasts.fail(e) } } },
                 )
             }
@@ -158,7 +171,7 @@ fun ServerView(
                 // Data is all there is to show of one that is away when nothing else is on it, or when Servera itself
                 // was restarted since and only its volumes are known.
                 val onlyData = away && contents != null && contents.services.isEmpty() && contents.volumes.isNotEmpty()
-                servers.home?.let { ComesThrough(node, it) }
+                servers.home?.let { HomeMoveRows(node, it, servers, saw) { asking = ServerQuestion.Home } }
                 contents?.emptying?.let { EmptyingRows(node, it, contents.volumes, servers) }
                 if (emptied != null) EmptiedRow(node, emptied, servers.names[node.id], servers.home) { asking = ServerQuestion.Remove }
                 Wrong(node, now, contents, wrong, wide || !pushed, canMove, emptied != null || contents?.emptying?.runs == true, freeing, ::free, { asking = ServerQuestion.Move }) { servers.take(node, true) }
@@ -175,6 +188,7 @@ fun ServerView(
         when (it) {
             ServerQuestion.Details -> ServerDetails(node)
             ServerQuestion.Move -> ServerMove(node, servers)
+            ServerQuestion.Home -> MoveHomeQuestion(node, servers)
             ServerQuestion.Remove -> ServerRemove(node, servers, canMove) { home.route.home(HomePlace.Servers) }
             ServerQuestion.Command -> ServerNewCommand(node, servers)
             ServerQuestion.Add -> AddServerDialog()

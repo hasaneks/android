@@ -6,6 +6,7 @@ import build.servera.core.Id
 import build.servera.core.Time
 import build.servera.core.charts.after
 import build.servera.core.charts.secondsUntil
+import build.servera.core.settings.Identity
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import java.time.Instant
@@ -89,6 +90,12 @@ class ServerCalls(private val client: APIClient) {
 
     /** Where Servera itself runs. One of before it could move answers 404. */
     suspend fun home(): SystemHome = client.get("/system/home")
+    @Serializable private class Target(val nodeId: Id)
+    @Serializable private class Move(val nodeId: Id, val password: String, val code: String)
+    /** What keeps Servera from moving there, asked before the question. */
+    suspend fun checkHome(to: UUID): HomeCheck = client.call("POST", "/system/home/check", Target(to))
+    suspend fun moveHome(to: UUID, identity: Identity): HomeMove = client.call("POST", "/system/home/move", identity.trimmed.let { Move(to, it.password, it.code) })
+    suspend fun cancelHomeMove() = client.send("POST", "/system/home/move/cancel")
     /** What Servera had on a server before it moved away from there. */
     suspend fun deleteHomeCopy(id: UUID) = client.delete("/nodes/$id/home-copy")
     suspend fun names(id: UUID): NodeNames = client.get("/nodes/$id/names")

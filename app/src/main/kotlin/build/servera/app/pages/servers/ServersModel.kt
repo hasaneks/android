@@ -12,6 +12,7 @@ import build.servera.core.APIError
 import build.servera.core.NeedsList
 import build.servera.core.Unread
 import build.servera.core.attempt
+import build.servera.core.servers.HomeCheck
 import build.servera.core.servers.NodeNames
 import build.servera.core.servers.ServerCalls
 import build.servera.core.servers.ServerContents
@@ -21,11 +22,15 @@ import build.servera.core.servers.ServerNode
 import build.servera.core.servers.ServersTold
 import build.servera.core.servers.ServersUpgrade
 import build.servera.core.servers.SystemHome
+import build.servera.core.settings.Identity
+import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.UUID
+import kotlinx.coroutines.withTimeout
 
 /**
  * The servers of an installation, and what is done with them. One for all its pages, so that a page opened
@@ -50,6 +55,9 @@ class ServersModel private constructor(home: InstallationHome) {
         private set
     /** False for an installation from before it could move, null until it has said so. */
     var movesHome by mutableStateOf<Boolean?>(null)
+        private set
+    /** Servera moves and does not answer now, as while it changes over. */
+    var homeAway by mutableStateOf(false)
         private set
     /** The names that lead to a server, once they were asked for: none where that could not be said. */
     val names = mutableStateMapOf<UUID, NodeNames>()
@@ -90,13 +98,19 @@ class ServersModel private constructor(home: InstallationHome) {
 
     suspend fun loadHome() {
         val asked = ++homeAsks
+        val moving = home?.moving == true
+        // Followed through its own move: whatever stands in its place answers now, or nobody, and it is on its way.
+        fun silent() { if (asked == homeAsks && moving) homeAway = true }
         try {
-            val fresh = calls.home()
+            val fresh = withTimeout(if (moving) 5000 else 15_000) { calls.home() }
             if (asked != homeAsks) return
             home = fresh
+            homeAway = false
             movesHome = true
-        } catch (e: CancellationException) { throw e } catch (e: Exception) {
-            if (asked == homeAsks && (e as? APIError)?.status == 404) { home = null; movesHome = false }
+            if (moving && !fresh.moving) load()
+        } catch (_: TimeoutCancellationException) { silent() } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            if (e !is APIError && Unread.isOffline()) return
+            if (moving) silent() else if (asked == homeAsks && (e as? APIError)?.status == 404) { home = null; movesHome = false }
         }
     }
 
@@ -157,6 +171,18 @@ class ServersModel private constructor(home: InstallationHome) {
     }
 
     suspend fun stopEmptying(node: ServerNode) { try { calls.stopEmptying(node.id) } finally { loadContents(node.id) } }
+
+    suspend fun checkHome(node: ServerNode): HomeCheck = calls.checkHome(node.id)
+
+    suspend fun moveHome(node: ServerNode, identity: Identity) {
+        // Only the answer may be lost: then the next look tells.
+        val started = try { calls.moveHome(node.id, identity) } catch (e: APIError) { throw e } catch (e: IOException) { loadHome(); throw e }
+        // It is under way, whatever becomes of the next look: from here on it is followed closely.
+        home = (home ?: SystemHome(started.fromId, started.fromName)).copy(move = started)
+        loadHome()
+    }
+
+    suspend fun cancelHomeMove() { try { calls.cancelHomeMove() } finally { loadHome() } }
 
     suspend fun deleteHomeCopy(node: ServerNode) { calls.deleteHomeCopy(node.id); loadHome() }
 
