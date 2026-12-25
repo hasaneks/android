@@ -18,13 +18,14 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import build.servera.app.model.LocalHome
 import build.servera.app.pages.settings.FactsMenu
-import build.servera.app.pages.settings.IdentityFields
 import build.servera.app.pages.settings.InBrowser
 import build.servera.app.pages.settings.NamedRow
+import build.servera.app.pages.settings.OwnerFields
 import build.servera.app.pages.settings.ProblemNote
 import build.servera.app.pages.settings.dashboard
 import build.servera.app.pages.settings.lit
 import build.servera.app.pages.settings.rememberOpener
+import build.servera.app.pages.settings.rememberProof
 import build.servera.core.Format
 import build.servera.core.said
 import build.servera.core.settings.AccountPasskeys
@@ -108,6 +109,7 @@ private fun RenamePasskey(key: AccountPasskeys.Passkey, changed: suspend () -> U
 private fun RemovePasskey(key: AccountPasskeys.Passkey, changed: suspend () -> Unit) {
     val home = LocalHome.current
     val dismiss = LocalDismiss.current
+    val proof = rememberProof()
     var identity by remember { mutableStateOf(Identity()) }
     var failure by remember { mutableStateOf<Throwable?>(null) }
     DialogFrame("Remove ${key.name}?", "It cannot sign you in any more. Browsers that signed in with it are signed out.", actions = listOf(
@@ -116,7 +118,7 @@ private fun RemovePasskey(key: AccountPasskeys.Passkey, changed: suspend () -> U
             WorkButton("Remove", Kind.Danger) {
                 failure = null
                 try {
-                    home.client.send("DELETE", "/account/passkeys/${key.id}", identity.trimmed)
+                    proof.run { home.client.send("DELETE", "/account/passkeys/${key.id}", identity.trimmed) }
                     dismiss()
                 } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = e; return@WorkButton }
                 changed()
@@ -124,7 +126,7 @@ private fun RemovePasskey(key: AccountPasskeys.Passkey, changed: suspend () -> U
         },
     )) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            IdentityFields(identity, code = home.session.user?.twoStep == true) { identity = it; failure = null }
+            OwnerFields(identity) { identity = it; failure = null }
             ProblemNote(failure)
         }
     }

@@ -4,19 +4,28 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.lifecycleScope
+import build.servera.app.frame.browseHere
 import build.servera.app.model.InstallationHome
+import build.servera.app.model.LocalApp
 import build.servera.app.model.LocalHome
 import build.servera.core.APIClient
 import build.servera.core.APIError
-import build.servera.core.said
 import build.servera.core.settings.Identity
+import build.servera.core.settings.PasskeyConfirmation
+import build.servera.core.settings.ProofWay
 import build.servera.core.settings.Prover
+import build.servera.core.settings.confirmWithPasskey
 import build.servera.core.settings.onlyInDashboard
 import build.servera.core.words
 import build.servera.design.CancelButton
@@ -29,18 +38,18 @@ import build.servera.design.FormField
 import build.servera.design.Kind
 import build.servera.design.LocalDismiss
 import build.servera.design.MainButton
-import build.servera.design.RedLine
 import build.servera.design.WorkButton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private const val ASKS = "Confirm It Is You"
 private const val COUNTS = "It counts for ten minutes, on this device."
 
 /**
- * Proves that the person at the phone is the account's owner: asks for the password (and the second step) when
- * the installation wants it, and the request runs again. Leaving the question cancels it.
+ * Proves that the person at the phone is the account's owner: asks for a passkey, or the password (and the second step),
+ * when the installation wants it, and the request runs again. Leaving the question cancels it.
  */
 @Stable
 class Proof(home: InstallationHome) {
@@ -49,10 +58,19 @@ class Proof(home: InstallationHome) {
 
     internal var ask by mutableStateOf<Ask?>(null)
         private set
-    internal val prover: Prover = Prover(home.client, { home.session.user?.twoStep == true }) { password ->
+    /** The page or the dialog that asks is gone: nobody would see the question. */
+    private var left = false
+    internal val prover: Prover = Prover(home.client, { home.session.user?.twoStep == true }, ::question)
+
+    private suspend fun question(password: String?) {
+        if (left) throw CancellationException("left")
         val asked = Ask(password).also { ask = it }
         try { asked.answer.await()?.let { throw it } } finally { if (ask === asked) ask = null }
     }
+    internal fun leave() { left = true; ask?.answer?.complete(CancellationException("left")) }
+
+    /** Asks before the work, where the work takes away the page that would ask. */
+    suspend fun first() = question(null)
 
     suspend fun <T> run(password: String? = null, work: suspend () -> T): T = prover.run(password, work)
 }
@@ -62,39 +80,104 @@ class Proof(home: InstallationHome) {
 fun rememberProof(): Proof {
     val home = LocalHome.current
     val proof = remember(home) { Proof(home) }
+    DisposableEffect(proof) { onDispose { proof.leave() } }
     proof.ask?.let { ask ->
-        // The page went away with the question: nobody will answer it.
-        DisposableEffect(ask) { onDispose { ask.answer.complete(CancellationException("left")) } }
         Dialog({ ask.answer.complete(CancellationException("left")) }, DialogSize.Small) { ProofDialog(proof, ask) }
     }
     return proof
 }
 
 @Composable
-private fun ProofDialog(proof: Proof, ask: Proof.Ask) {
-    val twoStep = LocalHome.current.session.user?.twoStep == true
+private fun ProofDialog(proof: Proof, ask: Proof.Ask) = WhoFrame(
+    // At the press, not once the dialog is gone: an answer on its way counts no more.
+    ask.password, cancel = { DialogButton("Cancel", leaves = true, enabled = !it) { ask.answer.complete(CancellationException("left")) } },
+    confirm = { proof.prover.confirm(ask.password ?: it.password, it.code) },
+    // The password is the form's below: it says there that it is wrong.
+    refused = { e -> (ask.password != null && "password" in e.words).also { if (it) ask.answer.complete(e) } },
+) { ask.answer.complete(null) }
+
+/**
+ * Asks who it is: for a passkey where one confirms, or for the password and its code. `known`: the password, because the
+ * form had it, so only the code is missing. `refused` says whether it was told elsewhere. `done` returns once the question can go.
+ */
+@Composable
+private fun WhoFrame(
+    known: String?, cancel: @Composable (confirmed: Boolean) -> Unit, confirm: suspend (Identity) -> Unit, refused: (Exception) -> Boolean = { false }, done: suspend () -> Unit,
+) {
+    val home = LocalHome.current
+    val app = LocalApp.current
+    val context = LocalContext.current
+    val user = home.session.user
+    // The way it opened with stays, also when the account is read again under what is being typed.
+    val first = remember { ProofWay.of(user?.confirmsWithPasskey, known) }
+    var byPassword by remember { mutableStateOf(false) }
+    val way = if (byPassword) ProofWay.Password else first
     var identity by remember { mutableStateOf(Identity()) }
-    var failure by remember { mutableStateOf<Throwable?>(null) }
-    DialogFrame(ASKS, COUNTS, actions = listOf(
-        { CancelButton() },
-        {
+    var failure by remember { mutableStateOf<Exception?>(null) }
+    var confirmed by remember { mutableStateOf(false) }
+    // Each press is a request of its own, and ends the one before. `away`: the dashboard's page is over the app.
+    var pressed by remember { mutableIntStateOf(0) }
+    var away by remember { mutableStateOf(false) }
+    var opened by remember { mutableStateOf(false) }
+    var checking by remember { mutableStateOf(false) }
+    fun usePassword(why: Exception?) { byPassword = true; failure = why }
+
+    // Gone, or on to the password: a code that comes then is nobody's.
+    LaunchedEffect(pressed, byPassword) {
+        if (pressed == 0 || byPassword) return@LaunchedEffect
+        opened = false
+        checking = false
+        away = true
+        try {
+            home.client.confirmWithPasskey(app.passkeys, { page -> context.browseHere(page).also { opened = it } }, { checking = true }) { failure = it; checking = false; away = false }
+            confirmed = true
+            done()
+        } catch (e: CancellationException) { throw e } catch (e: PasskeyConfirmation.Unusable) {
+            // What was known of the passkeys is not so any more.
+            home.saving.launch { home.session.load() }
+            usePassword(e)
+        } catch (e: Exception) { failure = e }
+        checking = false
+        away = false
+    }
+    // Closing the page is no error, and nothing tells of it: back here without an answer, it can be asked for again.
+    LifecycleResumeEffect(opened) {
+        val back = if (opened) lifecycleScope.launch { delay(BACK_MILLIS); away = false } else null
+        onPauseOrDispose { back?.cancel() }
+    }
+
+    DialogFrame(ASKS, COUNTS, actions = listOfNotNull(
+        { cancel(confirmed) },
+        if (way == ProofWay.Passkey) { { DialogButton("Use Password Instead", Kind.Ghost, enabled = !confirmed) { usePassword(null) } } } else null,
+        if (way == ProofWay.Passkey) { { WorkButton("Confirm with Passkey", Kind.Primary, goesOn = away || checking || confirmed) { failure = null; pressed++ } } }
+        else { {
             WorkButton("Confirm", Kind.Primary) {
                 failure = null
-                try {
-                    proof.prover.confirm(ask.password ?: identity.password, identity.code)
-                    ask.answer.complete(null)
-                } catch (e: CancellationException) { throw e } catch (e: Exception) {
-                    // The password is the form's below: it says there that it is wrong.
-                    if (ask.password != null && "password" in e.words) ask.answer.complete(e) else failure = e
-                }
+                try { confirm(identity) } catch (e: CancellationException) { throw e } catch (e: Exception) { if (!refused(e)) failure = e; return@WorkButton }
+                confirmed = true
+                done()
             }
-        },
+        } },
     )) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            IdentityFields(identity, password = ask.password == null, code = twoStep) { identity = it; failure = null }
+            if (way == ProofWay.Password) IdentityFields(identity, password = known == null, code = user?.twoStep == true) { identity = it; failure = null }
             ProblemNote(failure)
         }
     }
+}
+
+private const val BACK_MILLIS = 1500L
+
+/**
+ * The password in a dialog that sends it along with what it is about. Where a passkey confirms there is no field: the
+ * installation answers `confirm_identity`, and `Proof` asks. Not for what changes a way into the account: that takes
+ * the password only.
+ */
+@Composable
+fun OwnerFields(identity: Identity, code: Boolean? = null, focuses: Boolean = true, change: (Identity) -> Unit) {
+    val user = LocalHome.current.session.user
+    val way = remember { ProofWay.of(user?.confirmsWithPasskey, null) }
+    if (way == ProofWay.Password) IdentityFields(identity, code = code ?: (user?.twoStep == true), focuses = focuses, change = change)
 }
 
 /** The password, and a code of the second step. */
@@ -149,30 +232,17 @@ fun Identified(gate: IdentityGate, content: @Composable () -> Unit) {
     if (gate.closed) DialogFrame("Only in the Dashboard", "This installation lets nobody but a person signed in to its dashboard change this.", actions = listOf(
         { DialogButton("Close", leaves = true) { dismiss() } },
         { MainButton("Open Dashboard") { open(home.dashboard("backups")); dismiss() } },
-    )) else if (gate.asking) IdentityQuestion(gate, home.session.user?.twoStep == true) else content()
+    )) else if (gate.asking) IdentityQuestion(gate) else content()
 }
 
 @Composable
-private fun IdentityQuestion(gate: IdentityGate, twoStep: Boolean) {
-    var identity by remember { mutableStateOf(Identity()) }
-    var failure by remember { mutableStateOf<String?>(null) }
+private fun IdentityQuestion(gate: IdentityGate) {
     var confirmed by remember { mutableStateOf(false) }
     DisposableEffect(gate) { onDispose { if (!confirmed) gate.answer(false) } }
-    DialogFrame(ASKS, COUNTS, actions = listOf(
-        { DialogButton("Cancel", leaves = true, enabled = !confirmed) { gate.answer(false) } },
-        {
-            WorkButton("Confirm", Kind.Primary) {
-                try { gate.client.send("POST", "/me/confirm", identity.trimmed) } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = e.said; return@WorkButton }
-                confirmed = true
-                gate.answer(true)
-                // What was asked for is under way: this stays until it is done.
-                while (gate.asking) delay(100)
-            }
-        },
-    )) {
-        Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            IdentityFields(identity, code = twoStep) { identity = it; failure = null }
-            RedLine(failure)
-        }
+    WhoFrame(null, cancel = { DialogButton("Cancel", leaves = true, enabled = !it) { gate.answer(false) } }, confirm = { gate.client.send("POST", "/me/confirm", it.trimmed) }) {
+        confirmed = true
+        gate.answer(true)
+        // What was asked for is under way: this stays until it is done.
+        while (gate.asking) delay(100)
     }
 }

@@ -30,7 +30,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import build.servera.app.model.LocalHome
-import build.servera.app.pages.settings.IdentityFields
+import build.servera.app.pages.settings.OwnerFields
+import build.servera.app.pages.settings.rememberProof
 import build.servera.core.said
 import build.servera.core.settings.AutoHours
 import build.servera.core.settings.Identity
@@ -57,10 +58,10 @@ import build.servera.design.WorkButton
 import build.servera.design.asSentence
 import kotlinx.coroutines.CancellationException
 
-/** A question the password answers: what will happen, then the password, then the act. `run` closes the dialog itself, once the page shows what it started. */
+/** What will happen, who asks for it, then the act. `run` closes the dialog itself, once the page shows what it started. */
 @Composable
 fun UpgradeQuestion(title: String, text: String, run: suspend (Identity) -> Unit) {
-    val twoStep = LocalHome.current.session.user?.twoStep == true
+    val proof = rememberProof()
     var identity by remember { mutableStateOf(Identity()) }
     var failure by remember { mutableStateOf<String?>(null) }
     DialogFrame(title, text, actions = listOf(
@@ -68,12 +69,12 @@ fun UpgradeQuestion(title: String, text: String, run: suspend (Identity) -> Unit
         {
             WorkButton("Update", Kind.Primary) {
                 failure = null
-                try { run(identity) } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = e.said.asSentence }
+                try { proof.run { run(identity) } } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = e.said.asSentence }
             }
         },
     )) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
-            IdentityFields(identity, code = twoStep) { identity = it; failure = null }
+            OwnerFields(identity) { identity = it; failure = null }
             RedLine(failure)
         }
     }
@@ -107,6 +108,7 @@ fun UpgradeLog(text: String) = Column(verticalArrangement = Arrangement.spacedBy
 fun AutoUpdateDialog(version: String, auto: UpgradeState.Auto?, changed: suspend () -> Unit) {
     val home = LocalHome.current
     val dismiss = LocalDismiss.current
+    val proof = rememberProof()
     // What it was opened for stays, also while the answer comes in and the dialog goes.
     val before = remember { auto }
     var hours by remember { mutableStateOf(before?.hours ?: AutoHours()) }
@@ -122,7 +124,7 @@ fun AutoUpdateDialog(version: String, auto: UpgradeState.Auto?, changed: suspend
                 WorkButton(if (before != null) "Save" else "Turn On", Kind.Primary) {
                     failure = null
                     try {
-                        home.client.updateByItself(hours, before, identity)
+                        proof.run { home.client.updateByItself(hours, before, identity) }
                         changed()
                         dismiss()
                     } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = e.said.asSentence }
@@ -132,7 +134,7 @@ fun AutoUpdateDialog(version: String, auto: UpgradeState.Auto?, changed: suspend
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
             HoursFields(hours) { hours = it }
-            IdentityFields(identity, code = home.session.user?.twoStep == true, focuses = false) { identity = it; failure = null }
+            OwnerFields(identity, focuses = false) { identity = it; failure = null }
             RedLine(failure)
         }
     }

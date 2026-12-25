@@ -24,6 +24,8 @@ data class Me(
     @Serializable
     data class User(
         val id: Id? = null, val email: String, val name: String, val twoStep: Boolean? = null,
+        /** A passkey of theirs would work at the installation's address. */
+        val confirmsWithPasskey: Boolean? = null,
         /** An administrator of the installation (servers, settings, upgrades). */
         val admin: Boolean? = null,
         /** Their picture's address (ADR 0084), or null: the initials show instead. */
