@@ -29,7 +29,7 @@ class InstallationHome(val installation: Installation, app: AppModel) {
     val model = InstallationModel(installation, client, scope).apply { signedOut = { app.forget(installation.id) } }
     val live = LiveChanges(client, scope)
     val marks = RemoteMarks(client, scope)
-    val toasts = Toasts(scope)
+    val toasts = Toasts(scope) { app.fail(installation, it) }
     /** Things that belong to the installation while it shows (open terminals, …), closed with it. */
     val kept = HashMap<String, Any>()
     inline fun <reified T : Any> keep(name: String, make: () -> T): T = kept.getOrPut(name, make) as T

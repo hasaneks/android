@@ -35,11 +35,16 @@ import build.servera.core.Tone
 import build.servera.core.said
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** Short notes that come and go by themselves: only for what is said nowhere else on the screen. */
 @Stable
-class Toasts(private val scope: CoroutineScope) {
+class Toasts(
+    private val scope: CoroutineScope,
+    /** Says what went wrong once these are gone with their page: work that changes something goes on after it. */
+    private val after: (failure: String) -> Unit = {},
+) {
     class Note(
         val text: String, val tone: Tone, val actionTitle: String?, val action: (() -> Unit)?,
         /** Nobody waits for it: it shows on the page, never over what a dialog asks. */
@@ -68,6 +73,7 @@ class Toasts(private val scope: CoroutineScope) {
 
     fun show(text: String, tone: Tone = Tone.Success, stays: Boolean = false, lasts: Long? = null, news: Boolean = false, action: String? = null, perform: (() -> Unit)? = null): Note {
         val note = Note(text, tone, action, perform, news)
+        if (!scope.isActive) { if (tone == Tone.Danger) after(text); return note }
         scope.launch {
             notes += note
             while (notes.size > 3) notes.removeAt(0)

@@ -166,7 +166,7 @@ fun DeploymentPage(project: ProjectModel, item: CanvasService, deployment: UUID)
     val home = LocalHome.current
     val route = home.route
     val stream = remember(deployment) { DeploymentStream(project.client, deployment) }
-    WhileSeen(stream) { if (!stream.ended) stream.open() }
+    WhileSeen(stream, stream.tries) { if (!stream.ended) stream.open() }
     // Its stream ends with it; what happens to it after (replaced, stopped) shows in the service.
     LaunchedEffect(item.deployment?.id, item.deployment?.status) { if (stream.deployment != null) stream.refresh() }
     val d = stream.deployment
@@ -177,7 +177,7 @@ fun DeploymentPage(project: ProjectModel, item: CanvasService, deployment: UUID)
         val failure = stream.failure
         Box(Modifier.fillMaxSize(), Alignment.Center) {
             if (stream.missing) EmptyState("This deployment is not here", "It may have been deleted.") { Button("All Deployments") { route.settle { it.copy(deployment = null) } } }
-            else if (failure != null) PageError(failure, "This deployment could not be read") { stream.open() }
+            else if (failure != null) PageError(failure, "This deployment could not be read") { stream.again() }
         }
     }
 }
@@ -512,7 +512,7 @@ private fun Log(stream: DeploymentStream, d: Deployment, query: String, inset: D
         stream.lines.isNotEmpty() -> Text("No lines match “$needle”.", Step.Body, ink = Inks.FgMuted, modifier = Modifier.padding(start = inset, top = 12.dp))
         stream.failure != null -> Row(Modifier.padding(start = inset), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             Text("The log could not be read", Step.Body, ink = Inks.FgMuted)
-            WorkButton("Try Again", scale = Scale.Small) { stream.open() }
+            Button("Try Again", scale = Scale.Small) { stream.again() }
         }
         !stream.ended && d.buildStartedAt != null -> Column(Modifier.padding(start = inset, top = 12.dp).clearAndSetSemantics { contentDescription = "Loading" }, Arrangement.spacedBy(11.dp)) {
             for (width in listOf(256, 320, 208, 300, 288)) Skeleton(width.dp, 9.dp)

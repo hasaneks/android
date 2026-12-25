@@ -63,6 +63,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import build.servera.app.model.Saving
 import build.servera.core.JSONValue
 import build.servera.core.Tone
 import build.servera.core.project.ChangeWords
@@ -218,11 +219,11 @@ private class Draft(val settings: ServiceSettings) {
     fun type(text: String) { this.text = text; problem = null }
     fun putBack() { text = null; problem = null }
 
-    /** Someone who steps to 4 passes 2 and 3: it is saved once they stop. */
+    /** Someone who steps to 4 passes 2 and 3: it is saved once they stop. A deploy waits for that too. */
     fun step(to: Int) {
         type(to.toString())
         pause?.cancel()
-        pause = settings.home.saving.launch { delay(700); commit() }
+        pause = settings.home.saving.launch { Saving.hold(settings.home.installation.id) { delay(700); commit() } }
     }
 
     fun commit() {

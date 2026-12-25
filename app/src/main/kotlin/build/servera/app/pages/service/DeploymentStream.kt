@@ -2,6 +2,7 @@ package build.servera.app.pages.service
 
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import build.servera.core.APIClient
@@ -49,7 +50,12 @@ class DeploymentStream(private val client: APIClient, private val id: UUID) {
     var missing by mutableStateOf(false)
         private set
 
-    /** Follows it until it is over. */
+    /** How often it was asked for again: whoever follows it begins anew. */
+    var tries by mutableIntStateOf(0)
+        private set
+    fun again() { tries++ }
+
+    /** Follows it until it is over. For the page that shows it, never as work of its own, which would go on after it. */
     suspend fun open() {
         ended = false
         failure = null
