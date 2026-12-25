@@ -44,6 +44,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -84,6 +85,7 @@ import build.servera.design.Toasts
 import build.servera.design.glass
 import build.servera.design.stillMotion
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import java.util.UUID
 
 /** The places at a phone's foot take this much of a page. */
@@ -186,6 +188,8 @@ private fun PhoneFrame(system: PaddingValues) {
     Box(Modifier.fillMaxSize()) {
         val pages = remember { SeekableTransitionState(steps) }
         val moving = rememberTransition(pages, "pages")
+        // The way back that was let go has ended by then: what brings the page back needs a life of its own.
+        val scope = rememberCoroutineScope()
         LaunchedEffect(steps) { if (pages.currentState != steps || pages.targetState != steps) pages.animateTo(steps) }
         Back(phone = true)
         // The page under shows while a finger holds the way back.
@@ -194,7 +198,7 @@ private fun PhoneFrame(system: PaddingValues) {
             try {
                 progress.collect { pages.seekTo(it.progress * 0.35f, under) }
                 route.place.fartherOnPhone?.let(route::go)
-            } catch (e: CancellationException) { pages.animateTo(steps); throw e }
+            } catch (e: CancellationException) { scope.launch { pages.animateTo(steps) }; throw e }
         }
         CompositionLocalProvider(LocalCards provides cards) {
             moving.AnimatedContent(
