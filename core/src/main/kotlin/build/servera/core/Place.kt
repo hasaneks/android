@@ -178,7 +178,7 @@ data class Place(
         page != null -> copy(page = null)
         distance == 2 -> if (terminal) copy(terminal = false) else if (deployment != null) copy(deployment = null) else leavingService()
         project != null -> leavingProject()
-        server != null -> copy(server = null)
+        server != null -> copy(server = null, section = null)
         pane?.parent != null -> copy(pane = pane.parent)
         else -> null
     }
@@ -190,6 +190,9 @@ data class Place(
     }
 
     companion object {
+        /** The section of a server's page that asks whether Servera itself moves there. */
+        const val MOVE_HOME = "move-servera"
+
         /**
          * The place an address of the dashboard names (web/src/app/router.tsx), today's or an earlier
          * version's: from a pasted link, a row of what needs someone, a message.
@@ -226,7 +229,7 @@ data class Place(
                     }
                     place.asking(Look(value("q").orEmpty(), value("from"), value("until"), value("log")?.toLongOrNull(), value("target"), value("request")))
                 }
-                "servers", "nodes" -> Place(home = HomePlace.Servers, server = uuidOrNull(parts.getOrNull(1)))
+                "servers", "nodes" -> uuidOrNull(parts.getOrNull(1)).let { Place(home = HomePlace.Servers, server = it, section = if (it != null && url.fragment == MOVE_HOME) MOVE_HOME else null) }
                 "agents" -> Place(home = HomePlace.Settings, pane = SettingsPane.Agents)
                 "settings" -> Place(home = HomePlace.Settings, pane = (parts.getOrNull(1) ?: url.fragment)?.let(SettingsPane::of))
                 "new", "welcome" -> Place(page = FullPage.NewProject)
@@ -251,7 +254,7 @@ enum class Step {
     Server, ParentPane, Pane, Project, ProjectPane, Near, Open, Deployment, Terminal;
 
     fun leave(place: Place): Place = when (this) {
-        Server -> place.copy(server = null)
+        Server -> place.copy(server = null, section = null)
         Pane -> place.copy(pane = place.pane?.parent)
         ParentPane -> place.copy(pane = null)
         Project -> place.leavingProject()

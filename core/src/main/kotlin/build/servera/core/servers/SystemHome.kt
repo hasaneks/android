@@ -3,6 +3,11 @@ package build.servera.core.servers
 import build.servera.core.Format
 import build.servera.core.Id
 import build.servera.core.Time
+import build.servera.core.settings.UpgradeState
+import java.time.Duration
+import java.time.Instant
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 import java.util.UUID
 
@@ -40,6 +45,12 @@ data class SystemHome(
 
     val moving: Boolean get() = move?.runs == true
 
+    /** How the installation is reached may be another way once one of these is: the session says it (GET /me). */
+    val reach: List<String> get() = listOf(nodeId.toString(), if (moving) "moving" else "", address?.step.orEmpty())
+
+    /** Where an installation nobody could reach opens to everyone once it runs on a server. */
+    fun opens(door: String?): String? = if (door != "none") null else url?.ifEmpty { null }?.replace(Regex("^https?://"), "")
+
     fun wasOn(node: UUID): Boolean = nodeId != node && former?.contains(node) == true
     fun hasCopyOn(node: UUID): Boolean = copies?.any { it.nodeId == node } == true
 
@@ -55,7 +66,65 @@ data class HomeMove(
     val step: String,
     val detail: String? = null, val endedAt: Time? = null, val error: String? = null,
     val expectedSeconds: Double? = null, val percent: Double? = null, val waitsFor: List<String>? = null,
-) { val runs: Boolean get() = state == "running" }
+) {
+    data class Step(val name: String, val stage: UpgradeState.Stage, val value: String? = null, val note: String? = null)
+
+    val runs: Boolean get() = state == "running"
+
+    /** It can be called off until Servera steps aside: the server says no after that. */
+    val cancellable: Boolean get() = runs && step in listOf("check", "prepare", "hold")
+
+    /** A move that did not come through is told where it was going, for a day. */
+    fun failedLately(now: Instant = Instant.now()): Boolean = state == "failed" && endedAt != null && Duration.between(endedAt, now) < Duration.ofDays(1)
+
+    /**
+     * In three steps: everything is copied while it runs, it changes over, and the server it was on becomes one like
+     * the others. `away`: it does not answer now, as while it changes over.
+     */
+    fun steps(away: Boolean = false): List<Step> {
+        val at = if (state == "done") 3 else if (step == "follow" || step == "done") 2 else if (away || step == "switch" || step == "start") 1 else 0
+        fun stage(i: Int) = if (i < at) UpgradeState.Stage.Done else if (i == at) UpgradeState.Stage.Now else UpgradeState.Stage.Later
+        return listOf(
+            Step(
+                "Copy everything", stage(0), percent?.takeIf { at == 0 && it > 0 }?.let { "${it.toInt()}%" },
+                if (at != 0) null else if (waitsFor.isNullOrEmpty()) detail?.ifEmpty { null } else "Waits for ${waitsFor.joinToString(", ")}",
+            ),
+            Step("Start on $toName", stage(1), note = when (at) {
+                1 -> "Servera answers again in a moment"
+                0 -> expectedSeconds?.takeIf { it > 0 }?.let { "Servera is away for ${about(it)}" }
+                else -> null
+            }),
+            Step("Connect $fromName", stage(2)),
+        )
+    }
+
+    private fun about(seconds: Double) = if (seconds < 90) "about ${maxOf(5, ceil(seconds / 5).toInt() * 5)} seconds" else "about ${(seconds / 60).roundToInt()} minutes"
+}
+
+/** POST /system/home/check: what keeps Servera from moving to a server, and what it would wait for. */
+@Serializable
+data class HomeCheck(
+    val problems: List<String>? = null, val waitsFor: List<String>? = null,
+    /** What is in the way is the copy of an earlier move. */
+    val copyThere: Boolean? = null,
+) {
+    val clear: Boolean get() = problems.isNullOrEmpty()
+    val question: String get() = "The dashboard, accounts, secrets and buckets go there, and are away for a moment. Your apps keep running where they are." +
+        if (waitsFor.isNullOrEmpty()) "" else " It starts now and waits for ${waitsFor.joinToString(", ")}."
+}
+
+/** Servera itself can move here: it runs on another server, and is not on its way already. */
+fun ServerNode.canBeHome(home: SystemHome?): Boolean = home != null && !leads && !joining && online && !behindRouter && home.nodeId != id && !home.moving
+
+/** How an installation without a public address of its own takes a server: it connects to that instead, and has to know where it is. */
+object DialsOut {
+    fun from(door: String?): Boolean = door == "none" || door == "cloudflare"
+    /**
+     * It runs on somebody's computer, which nothing finds: a server with an address is there for Servera to move to. It
+     * stays reached through its tunnel after that.
+     */
+    fun fromComputer(door: String?, lead: ServerNode?): Boolean = from(door) && lead?.meshEndpoint.isNullOrEmpty()
+}
 
 /** GET /nodes/{id}/names: the DNS records that lead to a server. */
 @Serializable
