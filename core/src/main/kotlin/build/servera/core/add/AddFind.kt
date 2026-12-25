@@ -19,6 +19,7 @@ enum class AddChoice(val raw: String, private val said: String, val words: Strin
     Bucket("bucket", "Bucket", "s3 storage object files uploads images minio r2"),
     Compose("compose", "Compose File", "docker yaml yml stack import"),
     Railway("railway", "Move from Railway", "import migrate migration"),
+    Dokploy("dokploy", "Move from Dokploy", "import migrate migration"),
     Empty("empty", "Empty Service", "blank nothing scratch");
 
     /** At home the last way to start with nothing is a project, in a project it is a service. */
@@ -186,7 +187,9 @@ object AddFind {
     // What was folded is kept: the same few hundred descriptions are read with every letter typed.
     private val kept = ConcurrentHashMap<String, Entry>()
 
-    private fun entry(t: AddTemplate) = kept.getOrPut("template:${t.key}:${t.description}") { Entry(listOf(fold(t.name), fold(t.key)), fold(t.category), fold(purpose(t.description))) }
+    /** The key of a saved one is an ID, which nobody types. */
+    private fun named(t: AddTemplate) = listOfNotNull(fold(t.name), if (t.saved == null) fold(t.key) else null)
+    private fun entry(t: AddTemplate) = kept.getOrPut("template:${t.key}:${t.name}:${t.description}") { Entry(named(t), fold(t.category), fold(purpose(t.description))) }
     private fun entry(d: AddDatabase) = kept.getOrPut("database:${d.key}") { Entry(listOf(fold(d.name), d.key) + databaseWords[d.key]?.first?.split(" ").orEmpty(), databaseWords[d.key]?.second) }
     private fun entry(r: AddRepo) = kept.getOrPut("repo:${r.fullName}:${r.connection.orEmpty()}") {
         val slash = r.fullName.indexOf('/').coerceAtLeast(0)
@@ -306,7 +309,7 @@ object AddFind {
         val typed = fold(text)
         return when (first) {
             null -> false
-            is AddFound.Template -> fold(first.template.name).startsWith(typed) || fold(first.template.key).startsWith(typed)
+            is AddFound.Template -> named(first.template).any { it.startsWith(typed) }
             is AddFound.Choice -> fold(first.choice.name(false)).startsWith(typed) || AddSchedule.read(text) != null
             AddFound.Prompt -> typed.split(" ").size > 3
             else -> true

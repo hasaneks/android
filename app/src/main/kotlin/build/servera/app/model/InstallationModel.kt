@@ -20,6 +20,7 @@ import build.servera.core.WayBack
 import build.servera.core.Word
 import build.servera.core.Words
 import build.servera.core.attempt
+import build.servera.core.isDemo
 import build.servera.core.needsOf
 import build.servera.core.words
 import build.servera.design.Toasts
@@ -77,6 +78,9 @@ class InstallationModel(val installation: Installation, val client: APIClient, p
         private set
     /** Whether it plans a folder that is sent to it; null until it has said so. */
     var plansFolders by mutableStateOf<Boolean?>(null)
+        private set
+    /** Whether it can move a project from Dokploy (the server's ADR 0121); null until it has said so. */
+    var movesDokploy by mutableStateOf<Boolean?>(null)
         private set
     /** Called when the installation no longer knows this device. */
     var signedOut: () -> Unit = {}
@@ -174,8 +178,11 @@ class InstallationModel(val installation: Installation, val client: APIClient, p
     /** One from before that may have been updated since. */
     suspend fun askFolders() {
         if (plansFolders == true) return
-        try { client.raw("/plans"); plansFolders = true
-        } catch (e: CancellationException) { throw e } catch (e: APIError) { if (e.status == 405) plansFolders = true else if (e.status == 404) plansFolders = false } catch (_: IOException) { }
+        plansFolders = client.knows("/plans") ?: plansFolders
+    }
+
+    suspend fun askDokploy() {
+        if (movesDokploy != true && !installation.isDemo) movesDokploy = client.knows("/import/dokploy") ?: movesDokploy
     }
 
     suspend fun loadVersion() { version = attempt { client.get<VersionInfo>("/system/version") } ?: version }

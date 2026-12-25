@@ -25,6 +25,8 @@ class AddItem(
     val heading: String? = null,
     /** It leads out of the app, though it works first. */
     val leaves: Boolean = false,
+    /** Asks whether it should go: for what the workspace made itself. */
+    val delete: (() -> Unit)? = null,
     /** Reads ahead what pressing it will need. */
     val ahead: (() -> Unit)? = null,
     val act: Act,

@@ -16,6 +16,8 @@ import build.servera.app.frame.WhileSeen
 import build.servera.app.model.FrameDialog
 import build.servera.app.model.InstallationHome
 import build.servera.app.model.LocalHome
+import build.servera.app.pages.add.AddShelf
+import build.servera.app.pages.add.TemplatesDialog
 import build.servera.app.pages.settings.FactsMenu
 import build.servera.app.pages.settings.KeptItem
 import build.servera.app.pages.settings.ListAction
@@ -203,6 +205,10 @@ private fun WorkspaceRows(workspace: Me.Workspace) {
     val owns = workspace.role == "owner"
     var editing by remember { mutableStateOf(false) }
     var deleting by remember { mutableStateOf(false) }
+    var listing by remember { mutableStateOf(false) }
+    val shelf = AddShelf.of(home)
+    val templates = shelf.saved(workspace.id).data.orEmpty()
+    WhileSeen(workspace.id) { shelf.readSaved(workspace.id) }
     // What the server would refuse is said before anybody asks.
     val kept = if (session.workspaces.size < 2) "It is your only one"
     else home.model.projects.orEmpty().count { it.workspaceId == workspace.id }.takeIf { it > 0 }?.let { "It has ${Format.plural(it, "project")}" }
@@ -216,9 +222,11 @@ private fun WorkspaceRows(workspace: Me.Workspace) {
                 if (owns) MenuSection { KeptItem("Delete Workspace…", kept) { deleting = true } }
             }
         } })
+        if (session.isWorkspaceAdmin && templates.isNotEmpty()) PaneRow("Templates", value = Format.count(templates.size), onClick = { listing = true })
         if (session.isAdmin) PaneRow("Sign-In", onClick = { home.route.openSettings(SettingsPane.SignIn) })
         if (session.isWorkspaceAdmin) PaneRow("Activity Log", onClick = { home.route.openSettings(SettingsPane.Activity) })
     }
+    if (listing) Dialog({ listing = false }) { TemplatesDialog(shelf, workspace.id) }
     if (editing) Dialog({ editing = false }) {
         NamePictureDialog(workspace.name, workspace.logo, person = false, longest = 60) { name, picture ->
             when (picture) {

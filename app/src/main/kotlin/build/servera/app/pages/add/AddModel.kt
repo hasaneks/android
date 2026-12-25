@@ -37,6 +37,7 @@ import build.servera.core.add.AddRuntime
 import build.servera.core.add.AddStep
 import build.servera.core.add.AddUnderstand
 import build.servera.core.add.AddUse
+import build.servera.core.add.SavedTemplate
 import build.servera.core.settings.gitHubInstall
 import build.servera.core.words
 import kotlinx.coroutines.CancellationException
@@ -106,6 +107,13 @@ class AddModel(
         get() = asksName
         set(on) { if (asksName && !on) turn(); asksName = on }
     private var asksName by mutableStateOf(false)
+    /** The saved template whose missing values are asked for. Closing the question while it is made is going on, as with a name. */
+    var asking: SavedTemplate?
+        get() = asked
+        set(on) { if (asked != null && on == null) turn(); asked = on }
+    private var asked by mutableStateOf<SavedTemplate?>(null)
+    /** The saved template that would be deleted. */
+    var deleting by mutableStateOf<SavedTemplate?>(null)
     /** Counts the times the field should take the keyboard, and the times the list should show the row in view. */
     var focuses by mutableIntStateOf(0)
     var follows by mutableIntStateOf(0)
@@ -132,6 +140,11 @@ class AddModel(
     val frame: Frame get() = trail.last()
     val said: String get() = frame.file ?: frame.text
     val repos: AddReading<List<AddRepo>> get() = shelf.repos(workspace?.id)
+    /** Everything that can be named has answered, or said why not. What the workspace saved comes first in the list, so whose it is has to be known. */
+    val ready: Boolean get() = !(workspace == null && session.user == null && patient) && shelf.ready(workspace?.id)
+    val problem: String? get() = shelf.problem(workspace?.id)
+    /** Whether the person may delete what the workspace saved. */
+    val keepsTemplates: Boolean get() = workspace?.role.let { it == "owner" || it == "admin" }
     val isFirst: Boolean get() = trail.size == 1
     /** Nothing is in the field. */
     val isEmpty: Boolean get() = frame.text.isEmpty() && frame.file == null
@@ -146,10 +159,16 @@ class AddModel(
 
     /** Reads what there is to add, and gives up waiting for the repositories before anything is offered. */
     suspend fun run() = coroutineScope {
-        launch { shelf.readAll() }
+        launch { readAll() }
         launch { shelf.readRepos(workspace?.id) }
         if (admin) launch { shelf.readGitHub() }
         launch { delay(2500); patient = false }
+        Unit
+    }
+
+    suspend fun readAll() = coroutineScope {
+        launch { shelf.readAll() }
+        launch { shelf.readSaved(workspace?.id) }
         Unit
     }
 
@@ -420,13 +439,13 @@ class AddModel(
     // Making
 
     /** Makes it, then opens it. Someone who went on to something else meanwhile is only told. */
-    suspend fun make(work: suspend AddMaker.() -> AddArrival) {
+    suspend fun make(name: String = "It", work: suspend AddMaker.() -> AddArrival) {
         val here = still()
         val at = project?.let { AddAt(it.id, it.environmentID ?: throw APIError(0, null)) }
         val maker = AddMaker(home.client, at, workspace?.id, { project?.let { if (it.services == null) it.loadServices(); it.services }.orEmpty() }, home.toasts::fail)
         val made = try { maker.work() } catch (e: CancellationException) { throw e } catch (e: Exception) {
             if (here()) throw e
-            return home.toasts.fail("It could not be created: ${e.words}")
+            return home.toasts.fail("$name could not be created: ${e.words}")
         }
         val (route, model) = home.route to home.model
         // The map has the new service before it is shown, so its page opens at once.
@@ -434,7 +453,7 @@ class AddModel(
         coroutineScope { launch { model.load() }; launch { opened.load() } }
         val environment = if (project == null) null else route.place.environment
         val go = { route.arrive(made.project, environment, made.service, made.filled.place, made.filled.deployment) }
-        if (here()) { naming = false; done(); go() }
+        if (here()) { asking = null; naming = false; done(); go() }
         else home.toasts.show("${made.service?.let { opened.item(it)?.service?.name } ?: model.project(made.project)?.name ?: "It"} was created", action = "Open", perform = go)
     }
 

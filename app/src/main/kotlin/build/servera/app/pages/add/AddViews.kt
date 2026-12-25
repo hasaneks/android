@@ -24,6 +24,7 @@ import build.servera.core.add.AddStep
 import build.servera.core.add.AddTemplate
 import build.servera.core.add.AddUnderstand
 import build.servera.core.add.AddUse
+import build.servera.core.add.SavedTemplate
 import build.servera.design.Icons
 import java.text.Collator
 
@@ -61,17 +62,21 @@ internal fun AddModel.shown(): AddView {
 private fun AddModel.start(): AddView {
     val ask = "Paste a link, or say what you need"
     if (typed.isEmpty()) return AddView(ask, AddChoice.entries.filter(::offers).flatMap { choices(it, logos = true) })
-    val found = if (shelf.ready) find(said) else emptyList()
+    val found = if (ready) find(said) else emptyList()
     val certain = AddFind.isCertain(said, found.firstOrNull())
-    if (!shelf.ready || repos.pending && patient && !certain) return AddView(ask, waiting = true)
+    if (!ready || repos.pending && patient && !certain) return AddView(ask, waiting = true)
     val items = found.take(30).flatMap(::items)
-    val problem = shelf.problem
-    if (problem != null && !certain) return AddView(ask, listOf(again { shelf.readAll() }) + items, note = AddView.Note(problem, bad = true))
+    val problem = this.problem
+    if (problem != null && !certain) return AddView(ask, listOf(again { readAll() }) + items, note = AddView.Note(problem, bad = true))
     return AddView(ask, items)
 }
 
-/** An older installation plans no folder. */
-private fun AddModel.offers(choice: AddChoice) = choice != AddChoice.Folder || home.model.plansFolders == true
+/** An older installation plans no folder and moves nothing from Dokploy, which only its administrator does. */
+private fun AddModel.offers(choice: AddChoice) = when (choice) {
+    AddChoice.Folder -> home.model.plansFolders == true
+    AddChoice.Dokploy -> admin && home.model.movesDokploy == true
+    else -> true
+}
 
 /** The phone chooses a folder and a file each in its own way, so what is one file has a row of its own. */
 private fun AddModel.choices(choice: AddChoice, logos: Boolean = false, hint: String? = null): List<AddItem> =
@@ -90,6 +95,8 @@ private fun AddModel.choice(choice: AddChoice, logos: Boolean, hint: String?): A
         AddChoice.Bucket -> Act.Work { make { bucket() } }
         AddChoice.Compose -> Act.Now { go(AddStep.Compose) }
         AddChoice.Railway -> Act.Now { railway() }
+        // The dashboard has its steps.
+        AddChoice.Dokploy -> Act.Open(home.installation.dashboardURL.trimEnd('/') + "/import/dokploy")
         AddChoice.Empty -> if (atHome) Act.Now { naming = true } else Act.Work { make { empty() } }
         AddChoice.Prompt -> Act.Now { go(AddStep.Prompt) }
     }
@@ -113,7 +120,7 @@ private fun AddModel.items(found: AddFound): List<AddItem> = when (found) {
         act = Act.Work { make { database(found.database, found.version) } },
     ))
     is AddFound.Template -> listOf(AddItem(
-        "template:${found.template.key}", Mark.Template(found.template.icon), "Deploy", found.template.name, hint = AddFind.inShort(found.template), act = Act.Work { make { template(found.template) } },
+        "template:${found.template.key}", Mark.Template(found.template.icon), "Deploy", found.template.name, hint = inShort(found.template), delete = deletes(found.template), act = use(found.template),
     ))
     is AddFound.Function -> listOf(AddItem("function:${found.runtime.key}", Mark.Choice(AddChoice.Function), "Write a", "${found.runtime.name} Function", act = Act.Now { go(AddStep.Starter(found.runtime)) }))
     AddFound.Prompt -> listOf(prompt())
@@ -260,8 +267,8 @@ private fun AddModel.token(kind: AddGitServer, address: String): AddView {
 /** The rows of something the server lists; when it could not be read, or none fits, why. */
 private fun AddModel.listed(ask: String, items: List<AddItem>, templates: List<AddTemplate>? = null): AddView {
     if (items.isNotEmpty()) return AddView(ask, items, templates = templates)
-    if (!shelf.ready) return AddView(ask, waiting = true, templates = templates)
-    shelf.problem?.let { return AddView(ask, listOf(again { shelf.readAll() }), note = AddView.Note(it, bad = true)) }
+    if (!ready) return AddView(ask, waiting = true, templates = templates)
+    problem?.let { return AddView(ask, listOf(again { readAll() }), note = AddView.Note(it, bad = true)) }
     return AddView(ask, note = AddView.Note("Nothing here is called “$typed”"), templates = templates)
 }
 
@@ -281,19 +288,38 @@ private fun AddModel.database(): AddView {
 }
 
 /** What the most people look for comes first; a new category stands at the end until it is given a place. */
-private val categories = listOf("Publishing", "Automation", "Analytics", "Communication", "Productivity", "AI", "Content", "Developer tools", "Monitoring", "Security", "Business", "Marketing", "Design", "Finance", "Media")
+private val categories = listOf(SavedTemplate.CATEGORY, "Publishing", "Automation", "Analytics", "Communication", "Productivity", "AI", "Content", "Developer tools", "Monitoring", "Security", "Business", "Marketing", "Design", "Finance", "Media")
 private val byCategory = compareBy<AddTemplate> { t -> categories.indexOf(t.category).let { if (it < 0) Int.MAX_VALUE else it } }.thenBy { it.category }.thenBy(Collator.getInstance()) { it.name }
 
 private fun AddModel.template(): AddView {
-    val all = shelf.templates.data.orEmpty()
+    val ask = "Which app?"
+    val all = shelf.templates(workspace?.id)
+    // What the workspace saved stands first: nothing is offered in its place while it is on its way.
+    if (!ready) return AddView(ask, waiting = true, templates = all)
     val named = typed.isNotEmpty()
     val found = if (named) AddFind.templates(all, said) else all.sortedWith(byCategory)
-    return listed("Which app?", found.mapIndexed { i, t ->
+    val items = found.mapIndexed { i, t ->
         AddItem(
-            t.key, Mark.Template(t.icon), name = t.name, small = AddFind.inShort(t), heading = if (!named && (i == 0 || found[i - 1].category != t.category)) t.category else null,
-            act = Act.Work { make { template(t) } },
+            t.key, Mark.Template(t.icon), name = t.name, small = inShort(t), heading = if (!named && (i == 0 || found[i - 1].category != t.category)) t.category else null,
+            delete = deletes(t), act = use(t),
         )
-    }, templates = found)
+    }
+    // Some of them may have been read, and the workspace's own not. Go still takes what was looked for.
+    val problem = this.problem
+    if (problem != null && items.isNotEmpty()) {
+        val again = listOf(again { readAll() })
+        return AddView(ask, if (named) items + again else again + items, note = AddView.Note(problem, bad = true), templates = found)
+    }
+    return listed(ask, items, templates = found)
+}
+
+private fun inShort(t: AddTemplate) = t.saved?.about ?: AddFind.inShort(t)
+private fun AddModel.deletes(t: AddTemplate): (() -> Unit)? = t.saved?.takeIf { keepsTemplates }?.let { { deleting = it } }
+
+/** One the workspace saved asks first for the values it was saved without. */
+private fun AddModel.use(t: AddTemplate): Act {
+    val saved = t.saved ?: return Act.Work { make { template(t) } }
+    return if (saved.asks.isEmpty()) Act.Work { make(saved.name) { saved(saved) } } else Act.Now { asking = saved }
 }
 
 private fun AddModel.image(): AddView {

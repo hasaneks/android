@@ -2,7 +2,7 @@
 
 Every Swift file of the iOS app that could have a counterpart here, and what became of it: what is under
 `Servera/`, `Shared/`, and the extensions for widgets and notifications. Both sides were read for each,
-except where the table says so. Of 368 files 319 are ported, 43 differ in something a person may notice, 6 are
+except where the table says so. Of 373 files 324 are ported, 43 differ in something a person may notice, 6 are
 not on Android and 0 are missing as a whole. What is missing within a file is under "What remains".
 
 Code for the Mac only (`Mac/`, `Host/`, This Mac, and whatever a file has under `#if os(macOS)`) has no place
@@ -179,12 +179,14 @@ the modules; everything else is in `app`.
 | AddSurface | pages/add/AddSurface | ported |
 | AddUnderstand | core/add AddUnderstand | ported |
 | AddViews | pages/add/AddViews | differs: a row of its own for an archive, as Android picks folders and files apart |
+| AskedValuesDialog | pages/add/SavedTemplates | ported |
 | ComposeEditor | pages/code/CodeField, pages/add/ComposeImportPage | differs: a variable's name has no colour of its own |
 | ComposeImport | pages/add/ComposeImport, core/add ComposePlan | ported |
 | ComposeImportPage | pages/add/ComposeImportPage | ported |
 | ComposePlan | core/add ComposePlan | ported |
 | ComposeProblem | core/add ComposeProblem | ported |
 | ComposeValuesPane | pages/add/ComposeValuesPane | ported |
+| DeleteTemplateDialog | pages/add/SavedTemplates | ported |
 | EmptyProject | pages/project/EmptyProject | ported |
 | FirstApp | pages/home/ProjectsPage | ported |
 | FolderDrop | model/Route (arrive) | differs: what is shared or picked arrives; nothing can be dragged onto the app |
@@ -296,9 +298,11 @@ the modules; everything else is in `app`.
 | PreviewsGroup | pages/project/settings/PreviewsGroup | ported |
 | ProjectGeneralPane | pages/project/settings/ProjectGeneralPane | ported |
 | ProjectTokens | pages/project/settings/ProjectTokens, core/project Tokens | ported |
+| SaveTemplateDialog | pages/project/settings/SaveTemplateDialog | ported |
 | SharedVariablesPane | pages/variables/SharedVariablesPane | ported |
 | WebhookDialog | pages/project/settings/WebhookDialog | differs: the secret is hidden behind an eye |
 | WebhooksPane | pages/project/settings/WebhooksPane, core/project Webhooks | ported |
+| TemplateDraft | core/project TemplateDraft | ported |
 
 ### Servera/Pages/Search
 
@@ -517,6 +521,7 @@ the modules; everything else is in `app`.
 | --- | --- | --- |
 | InviteDialog | pages/settings/people/InviteDialog | ported |
 | PeopleRules | core/settings People | ported |
+| TemplatesDialog | pages/add/SavedTemplates | ported |
 
 ### Servera/Pages/Settings/SignIn
 
