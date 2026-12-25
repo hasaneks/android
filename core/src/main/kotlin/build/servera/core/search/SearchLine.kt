@@ -97,6 +97,8 @@ data class SearchWorld(
     val doings: (SearchService) -> List<Doing>? = { null },
     /** One of the servers builds for the others. */
     val buildServer: Boolean = false,
+    /** An extension adds some for the open project. */
+    val addsBuildServers: Boolean = false,
 ) {
     data class Named(val id: UUID, val name: String)
     data class Doing(val action: ServiceAction, val label: String)

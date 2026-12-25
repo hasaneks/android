@@ -232,7 +232,7 @@ private fun BuildSetting(id: String, servers: List<ServerChoice>) {
         "dockerfile" -> TextSetting("build.dockerfilePath", "From the root directory.", "Dockerfile", SettingCheck::inside, mono = true)
         else -> TextSetting("build.buildCommand", "Used in place of the command Railpack finds.", "Automatic", mono = true, long = true)
     }
-    if (SettingRules.offersBuildServer(settings.config ?: JSONValue.Null, servers)) SwitchSetting(SettingRules.BUILD_SERVER, "Its image is then copied to the server it runs on.")
+    if (SettingRules.offersBuildServer(settings.config ?: JSONValue.Null, servers, added = settings.project.addsBuildServers)) SwitchSetting(SettingRules.BUILD_SERVER, "Its image is then copied to the server it runs on.")
 }
 
 @Composable

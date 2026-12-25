@@ -52,7 +52,7 @@ data class LogKind(val id: String, val label: String, val actions: String, val i
             LogKind("signins", "Sign-ins and accounts", "auth,user,device,scim,setup", true),
             LogKind("tokens", "Agents and tokens", "token,approval"),
             LogKind("servers", "Servers", "node", true),
-            LogKind("settings", "Settings and updates", "settings,system,installation,control_plane,notification_channel,signin,git,github,registry"),
+            LogKind("settings", "Settings and updates", "settings,system,installation,control_plane,notification_channel,signin,git,github,registry,extension"),
         )
     }
 }
@@ -203,6 +203,12 @@ object LogWords {
         "github.app.manifest" to "started setting up the GitHub App",
         "github.app.create" to "connected the GitHub App",
         "github.app.disconnect" to "disconnected the GitHub App",
+        "extension.development" to "connected the extension {t} in development",
+        "extension.change" to "changed the extension {t}",
+        "extension.leave" to "asked the extension {t} to clean up and leave",
+        "extension.remove" to "removed the extension {t}",
+        "extension.restore" to "put back the extension {t}",
+        "extension.purge" to "deleted the extension {t} for good",
     )
 
     /** What depends on what the entry recorded; null: the table above has it. */
@@ -213,6 +219,7 @@ object LogWords {
         val pull = "pull request #${d.number("number")}"
         val person = e.person?.ifEmpty { null }
         fun text(key: String, other: String) = d.text(key).ifEmpty { other }
+        fun after(word: String, name: String) = if (name.isEmpty()) "" else "$word$name"
         val git = when (d.text("kind")) { "gitlab" -> "GitLab"; "gitea" -> "Gitea"; else -> "a Git server" }
         return when (e.action) {
             "changes.deploy" -> "deployed the changes of $services in {t}"
@@ -292,6 +299,13 @@ object LogWords {
                 d.on("buildServer") -> "made {t} a build server"
                 else -> "made {t} an ordinary server"
             }
+            "extension.variables" -> if (d.on("removed")) "took ${d.text("key")} of ${d.text("extension")} out of {t}" else "gave {t} ${d.text("key")} for ${d.text("extension")}"
+            "extension.press" -> "pressed ${d.text("button")}${after(" on ", d.text("row"))} in {t}"
+            "extension.install" -> "installed the extension {t}${after(" ", d.text("version"))}"
+            "extension.update" -> "updated the extension {t}${after(" to ", d.text("version"))}"
+            "extension.back" -> "went back to ${text("version", "the version before")} of the extension {t}"
+            "extension.server.add" -> "added the build server ${d.text("server")} for {t}"
+            "extension.server.remove" -> "removed the build server ${d.text("server")} of {t}"
             "notification_channel.create" -> "turned on notifications by ${d.text("kind").let { if (it == "email" || it == "webhook") it else upper(it) }}"
             "system.upgrade" -> "updated Servera to ${d.text("to")}"
             "system.upgrade_nodes" -> "updated the servers to ${d.text("to")}"

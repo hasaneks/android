@@ -167,6 +167,10 @@ class SearchIndexTest {
             "2fa" to "Two-step sign-in · You > you", "password" to "Password · You > you", "smtp" to "Email server · Notifications > notifications", "gitlab" to "Git servers · Sources > sources",
             "audit" to "Activity Log · Settings > activity", "settings" to "Settings > settings", "servers" to "Servers > servers",
         )) assertEquals(query, line, at(query))
+        // An extension that adds build servers does so for the open project alone.
+        assertFalse("Build on a build server" in all("build server", inApi))
+        finds(inApi.copy(addsBuildServers = true), "build server" to "Build on a build server · api")
+        assertFalse("Build on a build server" in all("build server", home.copy(addsBuildServers = true)))
         finds(inApi, "memory" to "Memory limit · api", "dockerfile" to "Dockerfile path · api", "web logs" to "Logs · web")
         assertEquals(Place(project = store, service = api, servicePlace = ServicePlace.Settings, section = "scale").asking(Look(requests = "deploy.resources.memoryMB")), first("memory", inApi).target)
         assertEquals(listOf("Domains · api", "Domains · Settings"), top("domain", inApi, 2))

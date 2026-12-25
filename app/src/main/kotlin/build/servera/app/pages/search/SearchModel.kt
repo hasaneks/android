@@ -109,7 +109,7 @@ class SearchModel(private val home: InstallationHome, private val app: AppModel)
             home.installation, home.installation.isDemo, session.isAdmin, session.workspace?.role, session.user?.twoStep == true, model.projects.orEmpty(),
             if (session.isAdmin) servers.map { SearchWorld.Named(it.id, it.name) } else emptyList(), session.workspaces, session.workspace?.id,
             app.installations.filter { it.id != home.installation.id }.map { SearchWorld.Named(it.id, it.title) }, panes(session), app.appearance, visits,
-            if (opening != null && place.environment == opening) place.copy(environment = null) else place, project?.environments.orEmpty(), project?.services.orEmpty(), Links.GUIDES, Links.SUPPORT, ::doings, buildServer = servers.any { it.buildServer == true },
+            if (opening != null && place.environment == opening) place.copy(environment = null) else place, project?.environments.orEmpty(), project?.services.orEmpty(), Links.GUIDES, Links.SUPPORT, ::doings, buildServer = servers.any { it.buildServer == true }, addsBuildServers = project?.addsBuildServers == true,
         )
     }
 
