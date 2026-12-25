@@ -147,8 +147,8 @@ object SearchSettings {
     private fun running(s: Kind) = s.kind != "bucket"
     private fun database(s: Kind) = s.kind == "database" && !s.standby
     private fun bucket(s: Kind) = s.kind == "bucket"
-    /** A function starts its code itself. */
-    private fun started(s: Kind) = app(s) && s.source != "code"
+    /** A function starts its code itself, and a request has none. */
+    private fun started(s: Kind) = app(s) && s.source != "code" && s.source != "http"
     private fun lasting(s: Kind) = !s.cron && !s.serverless
     private fun from(source: String): (Kind) -> Boolean = { app(it) && it.source == source }
     private fun engine(vararg of: String): (Kind) -> Boolean = { database(it) && it.template in of }
@@ -173,6 +173,8 @@ object SearchSettings {
         ServiceEntry("source", "Directory to serve", "static site public dist spa single page app index static directory", row = "build.builder", fits = from("repo")),
         ServiceEntry("source", "Runtime", "bun node python deno go php version", row = "source.runtimeVersion", fits = from("code")),
         ServiceEntry("source", "Runs", "on request schedule worker mode", row = "source.mode", fits = from("code")),
+        ServiceEntry("source", "URL", "http request address call ping webhook endpoint", row = "source.request.url", fits = from("http")),
+        ServiceEntry("source", "Method", "http request get post put patch delete", row = "source.request.method", fits = from("http")),
         ServiceEntry("source", "Update automatically", "auto update newest image maintenance window patch", row = "source.autoUpdate", fits = from("image")),
         ServiceEntry("database", "Update automatically", "auto update newest image maintenance window patch", row = "source.autoUpdate", fits = ::database),
         ServiceEntry("networking", "Domains", "public network custom domain address url hostname https tls ssl certificate dns protect team only rate limit cloudflare proxy expose publish", fits = ::app),
@@ -188,7 +190,7 @@ object SearchSettings {
         ServiceEntry("deploy", "Restart policy", "crash always on failure retries", row = "deploy.restartPolicy", fits = { (app(it) || database(it)) && lasting(it) }),
         ServiceEntry("deploy", "Working directory", "workdir cwd", row = "deploy.workingDir", fits = ::started),
         ServiceEntry("deploy", "User", "uid gid run as group", row = "deploy.user", fits = ::started),
-        ServiceEntry("deploy", "Shared memory", "shm chrome chromium playwright puppeteer", row = "deploy.shmSizeMB", fits = ::app),
+        ServiceEntry("deploy", "Shared memory", "shm chrome chromium playwright puppeteer", row = "deploy.shmSizeMB", fits = { app(it) && it.source != "http" }),
         ServiceEntry("deploy", "Overlap", "zero downtime teardown", row = "deploy.overlapSeconds", fits = { app(it) && !it.cron }),
         ServiceEntry("deploy", "Draining", "graceful shutdown sigterm teardown", row = "deploy.drainSeconds", fits = { app(it) && !it.cron }),
         ServiceEntry("scale", "Server", "move to another server node host machine", row = "server", fits = ::running),

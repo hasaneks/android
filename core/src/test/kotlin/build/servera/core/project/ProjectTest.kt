@@ -126,6 +126,9 @@ class ChangesTest {
         assertEquals("off", value("deploy.pageCheck", "false"))
         assertEquals("a, 2", value("networking.aliases", "[\"a\", 2]"))
         assertNull(value("source.branch", "\"\""))
+        assertEquals("Request", value("source.type", "\"http\""))
+        assertEquals("15 s", value("source.request.timeoutSeconds", "15"))
+        assertEquals(listOf("URL", "GET"), listOf(ChangeWords.label("source.request.url"), ChangeWords.unset("source.request.method")))
         assertEquals(listOf("1", "No limit", "Not set"), listOf("deploy.replicas", "deploy.resources.memoryMB", "deploy.nothing").map(ChangeWords::unset))
     }
 

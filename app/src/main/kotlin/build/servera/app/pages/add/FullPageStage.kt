@@ -40,11 +40,11 @@ private fun NewProjectPage() {
     val insets = LocalPageInsets.current
     if (!LocalWide.current) return Column(Modifier.fillMaxSize().padding(top = insets.calculateTopPadding(), bottom = insets.calculateBottomPadding())) {
         ImportHead(route::farther) { Text("New Project", Step.Subtitle, Semibold, Inks.Fg, header = true) }
-        AddSurface(null, modifier = Modifier.weight(1f), leave = route::farther)
+        AddSurface(null, modifier = Modifier.weight(1f), page = true, leave = route::farther)
     }
     BoxWithConstraints(Modifier.fillMaxSize().padding(top = insets.calculateTopPadding(), bottom = insets.calculateBottomPadding()).imePadding(), Alignment.TopCenter) {
         // As far down as on the dashboard, or as high as a small window needs it.
         val top = maxOf(16.dp, minOf(40.dp + maxHeight * 0.04f, maxHeight - ADD_HEIGHT - 24.dp))
-        Box(Modifier.padding(start = 24.dp, end = 24.dp, top = top, bottom = 24.dp).widthIn(max = 640.dp).fillMaxWidth().onPane(Corner.Dialog)) { AddSurface(null, leave = route::farther) }
+        Box(Modifier.padding(start = 24.dp, end = 24.dp, top = top, bottom = 24.dp).widthIn(max = 640.dp).fillMaxWidth().onPane(Corner.Dialog)) { AddSurface(null, page = true, leave = route::farther) }
     }
 }

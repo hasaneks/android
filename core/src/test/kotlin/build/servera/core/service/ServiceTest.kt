@@ -158,6 +158,7 @@ class ServiceTest {
         assertEquals("Deploying", deployment("building", "", """"source": {"image": "nginx:1.27"}, $image""").word(item).label)
         assertEquals("Building", deployment("building", "", """"source": {"upload": "a1"}, $image""").word(item).label)
         assertEquals("Building", deployment("building", "", """"config": {"source": {"type": "repo", "repo": "acme/shop"}}""").word(item).label)
+        assertEquals("Deploying", deployment("building", "", """"config": {"source": {"type": "http", "request": {"url": "https://acme.test"}}}""").word(item).label)
     }
 
     /** The button of a job whose run goes on stops it, rather than offer a second one that is refused. */

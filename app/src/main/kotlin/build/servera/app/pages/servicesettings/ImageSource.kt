@@ -98,8 +98,8 @@ class NewerImage(private val settings: ServiceSettings) {
         return listOf(deployment.source?.digest, update?.currentDigest).firstOrNull { !it.isNullOrEmpty() }
     }
 
-    /** What is looked at before a database starts on another image (ADR 0027); of MongoDB nothing is. */
-    val dataCheck: String get() = if (settings.item.service.template == "mongo") "" else "The data is checked first: an image that cannot open it is refused, and the database keeps running."
+    /** What is looked at before a database starts on another image (ADR 0027). */
+    val dataCheck: String get() = "The data is checked first: an image that cannot open it is refused, and the database keeps running."
 
     suspend fun load() {
         val list = attempt { settings.client.get<List<ImageUpdate>>("/projects/${settings.project.id}/image-updates", settings.query) } ?: return
@@ -132,7 +132,7 @@ fun ImageUpdateSetting(newer: NewerImage) {
     } })
     if (asking) Confirm(
         "Update ${settings.name}?", "Update", { asking = false },
-        "It restarts on the newest ${update.image} (${update.change}), usually within seconds. ${newer.dataCheck}".trim(), danger = false, perform = newer::apply,
+        "It restarts on the newest ${update.image} (${update.change}), usually within seconds. ${newer.dataCheck}", danger = false, perform = newer::apply,
     )
 }
 

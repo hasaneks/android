@@ -90,6 +90,7 @@ fun Dialog(onClose: () -> Unit, size: DialogSize = DialogSize.Medium, locked: Bo
     val returns = remember { Returns() }
     val close by rememberUpdatedState(onClose)
     val held by rememberUpdatedState(locked)
+    val here = rememberHere()
     val opened = LocalWide.current
     val wide = remember { opened }
     DisposableEffect(toasts) {
@@ -99,7 +100,8 @@ fun Dialog(onClose: () -> Unit, size: DialogSize = DialogSize.Medium, locked: Bo
     @Composable fun inside(leave: () -> Unit, scroll: Boolean) = On(Ground.Over) {
         CompositionLocalProvider(
             LocalNotePlace provides place, LocalSaysNotes provides says, LocalReturns provides returns, LocalLocked provides locked, LocalScrolls provides scrolls, LocalWide provides wide,
-            LocalDismiss provides { if (!held) leave() },
+            // Work that outlived the dialog has nothing to close: what is open by then is another one.
+            LocalDismiss provides { if (!held && here()) leave() },
         ) {
             Column((if (scroll && scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
                 content()
@@ -264,13 +266,14 @@ fun QuestionFrame(
     var typed by remember { mutableStateOf("") }
     // Why it could not be done, said where it was asked.
     var failure by remember { mutableStateOf<String?>(null) }
+    val here = rememberHere()
     val parts = details != null || typing != null || failure != null || more != null
     DialogFrame(title, text, warning, actions = listOf(
         { CancelButton() },
         {
             WorkButton(action, if (danger) Kind.Danger else Kind.Primary, enabled = ready) {
                 failure = null
-                try { perform() } catch (e: CancellationException) { throw e } catch (e: Exception) { failure = e.said }
+                try { perform() } catch (e: CancellationException) { throw e } catch (e: Exception) { if (here()) failure = e.said else throw e }
             }
         },
     ), content = if (!parts) null else { {
@@ -283,6 +286,14 @@ fun QuestionFrame(
             failure?.let { SelectionContainer { Text(it, Step.Body, ink = Inks.Danger) } }
         }
     } })
+}
+
+/** Whether what asks is still there: work goes on without it, and what became of it is then said elsewhere. */
+@Composable
+fun rememberHere(): () -> Boolean {
+    val here = remember { booleanArrayOf(true) }
+    DisposableEffect(here) { here[0] = true; onDispose { here[0] = false } }
+    return remember(here) { { here[0] } }
 }
 
 /** The question as a dialog of its own, which closes when it is done. */

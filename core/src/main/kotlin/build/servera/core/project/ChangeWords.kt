@@ -16,6 +16,8 @@ object ChangeWords {
         "volume" to "Volume", "source.type" to "Source", "source.repo" to "Repository", "source.branch" to "Branch", "source.rootDir" to "Root directory",
         "source.watchPaths" to "Watch paths", "source.autoDeploy" to "Deploy on push", "source.waitForCI" to "Wait for checks", "source.image" to "Image",
         "source.runtime" to "Runtime", "source.runtimeVersion" to "Runtime version", "source.mode" to "Runs", "source.bundle" to "Code",
+        "source.request.url" to "URL", "source.request.method" to "Method", "source.request.headers" to "Headers", "source.request.body" to "Body",
+        "source.request.retries" to "Retries", "source.request.timeoutSeconds" to "Timeout",
         "build.builder" to "Builder", "build.dockerfilePath" to "Dockerfile path", "build.buildCommand" to "Build command",
         "build.staticDir" to "Directory to serve", "build.spaFallback" to "Single-page app",
         "deploy.startCommand" to "Start command", "deploy.user" to "User", "deploy.workingDir" to "Working directory", "deploy.shmSizeMB" to "Shared memory",
@@ -31,13 +33,14 @@ object ChangeWords {
     private val units = mapOf(
         "deploy.shmSizeMB" to " MB", "deploy.resources.memoryMB" to " MB", "deploy.resources.cpus" to " vCPU", "deploy.healthcheckTimeout" to " s",
         "deploy.drainSeconds" to " s", "deploy.overlapSeconds" to " s", "deploy.scale.pauseAfterSeconds" to " s", "deploy.scale.stopAfterSeconds" to " s",
-        "deploy.scale.timeoutSeconds" to " s",
+        "deploy.scale.timeoutSeconds" to " s", "source.request.timeoutSeconds" to " s",
     )
 
     /** Commands, paths and images: read character by character. */
     val code = setOf(
         "source.rootDir", "source.watchPaths", "source.image", "build.dockerfilePath", "build.buildCommand", "build.staticDir",
         "deploy.startCommand", "deploy.workingDir", "deploy.preDeployCommand", "deploy.healthcheckPath", "deploy.healthcheckCommand", "deploy.cronSchedule",
+        "source.request.url", "source.request.headers", "source.request.body",
     )
 
     /** The server sends an unset one as null, which for them means off. */
@@ -45,7 +48,7 @@ object ChangeWords {
 
     /** What a choice is called where it is set. Where leaving it alone is a choice too, that has a name. */
     private val choices = mapOf(
-        "source.type" to mapOf("repo" to "Repository", "image" to "Image", "code" to "Code"),
+        "source.type" to mapOf("repo" to "Repository", "image" to "Image", "code" to "Code", "http" to "Request"),
         "source.mode" to mapOf("" to "On requests", "http" to "On requests", "worker" to "Always"),
         "build.builder" to mapOf("" to "Automatic", "railpack" to "Railpack", "dockerfile" to "Dockerfile", "static" to "Static files"),
         "deploy.restartPolicy" to mapOf("on-failure" to "On failure", "always" to "Always", "never" to "Never"),
@@ -58,7 +61,8 @@ object ChangeWords {
         "deploy.workingDir" to "Automatic", "deploy.shmSizeMB" to "64 MB", "deploy.preDeployCommand" to "None", "deploy.healthcheckPath" to "None",
         "deploy.healthcheckCommand" to "None", "deploy.restartPolicy" to "On failure", "deploy.maxRestarts" to "10", "deploy.replicas" to "1",
         "deploy.cronSchedule" to "None", "deploy.resources.cpus" to "No limit", "deploy.resources.memoryMB" to "No limit", "deploy.drainSeconds" to "10 s",
-        "networking.port" to "Automatic",
+        "networking.port" to "Automatic", "source.request.method" to "GET", "source.request.headers" to "None", "source.request.body" to "None",
+        "source.request.retries" to "0", "source.request.timeoutSeconds" to "30 s",
     )
 
     /** What a setting without a value comes to: "No limit", "1", or "Not set" where that is all there is to say. */

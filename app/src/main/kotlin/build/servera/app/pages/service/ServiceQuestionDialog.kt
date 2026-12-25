@@ -34,6 +34,7 @@ import build.servera.design.DialogSize
 import build.servera.design.LocalDismiss
 import build.servera.design.QuestionFrame
 import build.servera.design.Spinner
+import build.servera.design.rememberHere
 import java.util.UUID
 import kotlinx.serialization.Serializable
 
@@ -81,12 +82,14 @@ private fun Question(question: ServiceQuestion, close: () -> Unit) {
         dismiss()
     }
 
+    val here = rememberHere()
     suspend fun remove(goOn: Boolean) {
         try {
-            home.model.deleting(shown.id) { project.client.send("DELETE", "/services/${shown.id}", Deletion(name, goOn)) }
+            home.model.deleting(shown.id) { project.client.patient.send("DELETE", "/services/${shown.id}", Deletion(name, goOn)) }
         } catch (e: APIError) {
             if (e.code != "final_backup_failed") throw e
-            unsaved = e.said.orEmpty().replace("final backup failed, nothing was deleted: ", "")
+            val why = e.said.orEmpty().replace("final backup failed, nothing was deleted: ", "")
+            if (here()) unsaved = why else home.toasts.fail("$name was not deleted: $why")
             return
         }
         dismiss()

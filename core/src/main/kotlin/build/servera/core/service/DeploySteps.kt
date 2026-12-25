@@ -41,7 +41,7 @@ fun Deployment.steps(lines: List<DeploymentLogLine>): List<DeployStep> {
 
     val all = buildList {
         if (trigger == "move" && status == DeploymentStatus.Moving) add(Part(DeployStep.Kind.Move, "Move", createdAt, null, lines.firstOrNull()?.seq))
-        add(Part(DeployStep.Kind.Build, if (sourceType == "image") "Pull" else "Build", buildStartedAt, built, if (buildStartedAt == null) null else lines.firstOrNull()?.seq))
+        add(Part(DeployStep.Kind.Build, if (sourceType == "image" || sourceType == "http") "Pull" else "Build", buildStartedAt, built, if (buildStartedAt == null) null else lines.firstOrNull()?.seq))
         if (set("deploy.preDeployCommand") != null && (over == null || prepare != null)) add(Part(DeployStep.Kind.Prepare, "Pre-Deploy", prepare?.ts, start?.ts ?: startedAt, prepare?.seq))
         if (set("deploy.cronSchedule") == null) {
             add(Part(DeployStep.Kind.Start, "Start", if (prepare == null) built else start?.ts ?: startedAt, check?.ts ?: liveAt, start?.seq))

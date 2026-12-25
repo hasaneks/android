@@ -99,8 +99,11 @@ class AddModel(
     /** The phone's own chooser is asked for one of these. */
     enum class Choosing { ComposeFile, Folder, Archive }
     var choosing by mutableStateOf<Choosing?>(null)
-    /** An empty project is asked for its name. */
-    var naming by mutableStateOf(false)
+    /** An empty project is asked for its name. Who closes the question while the project is made goes on, and is only told. */
+    var naming: Boolean
+        get() = asksName
+        set(on) { if (asksName && !on) turn(); asksName = on }
+    private var asksName by mutableStateOf(false)
     /** Counts the times the field should take the keyboard, and the times the list should show the row in view. */
     var focuses by mutableIntStateOf(0)
     var follows by mutableIntStateOf(0)
@@ -419,14 +422,17 @@ class AddModel(
         val here = still()
         val at = project?.let { AddAt(it.id, it.environmentID ?: throw APIError(0, null)) }
         val maker = AddMaker(home.client, at, workspace?.id, { project?.let { if (it.services == null) it.loadServices(); it.services }.orEmpty() }, home.toasts::fail)
-        val made = maker.work()
+        val made = try { maker.work() } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            if (here()) throw e
+            return home.toasts.fail("It could not be created: ${e.words}")
+        }
         val (route, model) = home.route to home.model
         // The map has the new service before it is shown, so its page opens at once.
         val opened = model.open(made.project)
         coroutineScope { launch { model.load() }; launch { opened.load() } }
         val environment = if (project == null) null else route.place.environment
         val go = { route.arrive(made.project, environment, made.service, made.filled.place, made.filled.deployment) }
-        if (here()) { done(); go() }
+        if (here()) { naming = false; done(); go() }
         else home.toasts.show("${made.service?.let { opened.item(it)?.service?.name } ?: model.project(made.project)?.name ?: "It"} was created", action = "Open", perform = go)
     }
 

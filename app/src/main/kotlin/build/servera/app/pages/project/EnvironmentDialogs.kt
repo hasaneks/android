@@ -29,6 +29,7 @@ import build.servera.design.LocalDismiss
 import build.servera.design.PickerButton
 import build.servera.design.QuestionFrame
 import build.servera.design.WorkButton
+import build.servera.design.rememberHere
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 import java.util.UUID
@@ -99,13 +100,15 @@ fun DeleteEnvironmentDialog(project: ProjectModel, environment: EnvironmentInfo,
     var back by remember { mutableStateOf<WayBack>(WayBack.Unknown) }
     // What the last backup failed with: it is another question then.
     var failure by remember { mutableStateOf<String?>(null) }
+    val here = rememberHere()
     LaunchedEffect(Unit) { back = home.model.wayBack() }
 
     suspend fun delete(skipping: Boolean = false) {
         try {
-            home.model.deleting(environment.id) { project.client.send("DELETE", "/projects/${project.id}/environments/${environment.id}", Confirmed(environment.name, skipping)) }
+            home.model.deleting(environment.id) { project.client.patient.send("DELETE", "/projects/${project.id}/environments/${environment.id}", Confirmed(environment.name, skipping)) }
         } catch (e: APIError) {
-            failure = e.noFinalBackup ?: throw e
+            val why = e.noFinalBackup ?: throw e
+            if (here()) failure = why else home.toasts.fail("${environment.name} was not deleted: $why")
             return
         }
         // The app may have it in view behind the settings.
