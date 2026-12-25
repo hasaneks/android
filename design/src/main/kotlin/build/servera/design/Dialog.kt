@@ -75,7 +75,9 @@ internal val LocalSaysNotes = compositionLocalOf<SaysNotes?> { null }
 
 /**
  * Asks for something over the page, for as long as it is composed: on a phone a sheet as tall as what is in
- * it, on a wide window a dialog in its middle. `locked` keeps it open while it works.
+ * it, on a wide window a dialog in its middle. It keeps the shape it opened with when the phone is turned or
+ * unfolded: in the other one its content would be made anew, without what was typed and what is under way.
+ * `locked` keeps it open while it works.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -86,13 +88,15 @@ fun Dialog(onClose: () -> Unit, size: DialogSize = DialogSize.Medium, locked: Bo
     val returns = remember { Returns() }
     val close by rememberUpdatedState(onClose)
     val held by rememberUpdatedState(locked)
+    val opened = LocalWide.current
+    val wide = remember { opened }
     DisposableEffect(toasts) {
         toasts?.show(place)
         onDispose { toasts?.closed(); toasts?.leave(place) }
     }
     @Composable fun inside(leave: () -> Unit, scroll: Boolean) = On(Ground.Over) {
         CompositionLocalProvider(
-            LocalNotePlace provides place, LocalSaysNotes provides says, LocalReturns provides returns, LocalLocked provides locked, LocalScrolls provides scrolls,
+            LocalNotePlace provides place, LocalSaysNotes provides says, LocalReturns provides returns, LocalLocked provides locked, LocalScrolls provides scrolls, LocalWide provides wide,
             LocalDismiss provides { if (!held) leave() },
         ) {
             Column((if (scroll && scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
@@ -102,7 +106,7 @@ fun Dialog(onClose: () -> Unit, size: DialogSize = DialogSize.Medium, locked: Bo
         }
     }
     val over = Inks.Surface.on(Ground.Over, LocalDark.current)
-    if (LocalWide.current) {
+    if (wide) {
         Dialog({ if (!held) close() }, DialogProperties(usePlatformDefaultWidth = false)) {
             Box(Modifier.imePadding().padding(24.dp).widthIn(max = size.width).fillMaxWidth().clip(RoundedCornerShape(Corner.Dialog.dp)).background(over)) { inside({ close() }, true) }
         }
