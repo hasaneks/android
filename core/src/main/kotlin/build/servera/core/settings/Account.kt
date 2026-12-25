@@ -52,6 +52,8 @@ data class AccountSecurity(
     val recoveryCodesLeft: Int = 0,
     val sessions: List<Browser> = emptyList(),
     val providers: List<Provider>? = null,
+    /** Why the email address cannot change; empty where it can, null where the installation does not say. */
+    val emailFixed: String? = null,
 ) {
     @Serializable data class Browser(val id: String, val userAgent: String = "", val ip: String = "", val createdAt: Time, val lastSeenAt: Time? = null)
     @Serializable data class Provider(val id: Id, val kind: String = "", val name: String, val connected: Boolean = false)
@@ -143,6 +145,17 @@ enum class PasswordPart {
         fun of(error: Throwable): PasswordPart = error.words.lowercase().let { if ("new password" in it) Next else if ("password is not right" in it) Current else All }
     }
 }
+
+/** Another address to sign in with, for the password and a code of the second step (POST /me/email). */
+@Serializable data class NewEmail(val email: String, val password: String, val code: String) { override fun toString() = "NewEmail" }
+/** With an email server the address changes once the code mailed to it is entered; without one it has changed. */
+@Serializable data class EmailAsked(val codeSent: Boolean = false)
+
+/** The installation's words are about the new address, not about the email server's. */
+val Throwable.ofNewAddress: Boolean get() = words.let { "address" in it && "server's address" !in it }
+
+suspend fun APIClient.changeEmail(to: String, identity: Identity): EmailAsked = call("POST", "/me/email", identity.trimmed.let { NewEmail(to, it.password, it.code) })
+suspend fun APIClient.confirmEmail(code: String) = send("POST", "/me/email/confirm", body = mapOf("code" to code.trim()))
 
 @Serializable data class NewPassword(val current: String, val new: String)
 @Serializable data class RecoveryCodes(val recoveryCodes: List<String> = emptyList())

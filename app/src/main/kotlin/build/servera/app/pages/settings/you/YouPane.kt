@@ -51,7 +51,7 @@ import kotlinx.coroutines.launch
 /** Fewer recovery codes than this, and it is time to make new ones. */
 private const val FEW_CODES = 3
 
-private enum class YouAsk { Picture, Password, TwoStepOn, TwoStepOff, Codes }
+private enum class YouAsk { Picture, Email, Password, TwoStepOn, TwoStepOff, Codes }
 
 /** Something that was asked for: what came, or why it did not. What was read stays when it cannot be read again. */
 private class Read<T>(val value: T? = null, val failure: Exception? = null) {
@@ -71,7 +71,8 @@ fun YouPane() {
     var passkeys by remember { mutableStateOf(Read<AccountPasskeys>()) }
     var open by remember { mutableStateOf<YouAsk?>(null) }
     var locked by remember { mutableStateOf(false) }
-    var changed by remember { mutableStateOf(false) }
+    /** What was changed a moment ago: its row says so. */
+    var changed by remember { mutableStateOf<YouAsk?>(null) }
 
     suspend fun load() = coroutineScope {
         launch { session.load() }
@@ -84,6 +85,7 @@ fun YouPane() {
         Unit
     }
     fun reload() { home.scope.launch { load() } }
+    fun tell(what: YouAsk) { home.scope.launch { changed = what; load(); delay(2400); changed = null } }
 
     WhileSeen(home) { load() }
     ReadsAgain { load() }
@@ -94,9 +96,11 @@ fun YouPane() {
             // An older installation shows none of it to an app.
             val inDashboard = security.value == null && security.failure?.onlyInDashboard == true
             val name = user.name.ifEmpty { user.email }
+            // The address has a row of its own where it can be changed.
+            val address = if (user.name.isEmpty() || security.value?.emailFixed != null) null else user.email
             Pane {
                 PaneRow(
-                    name, note = if (wide || user.name.isEmpty()) null else user.email, value = if (wide && user.name.isNotEmpty()) user.email else null,
+                    name, note = if (wide) null else address, value = if (wide) address else null,
                     lead = { Avatar(name, user.avatar, 32.dp) }, onClick = { open = YouAsk.Picture },
                 )
                 if (inDashboard) EmptyRow("Your password and second step are in the dashboard") { DashboardButton("you") }
@@ -119,27 +123,21 @@ fun YouPane() {
                 if (name != null) client.send("PATCH", "/me", body = mapOf("name" to name))
                 session.load()
             }
-            YouAsk.Password -> PasswordDialog(passkeys.value?.passkeys.orEmpty().isNotEmpty()) {
-                home.scope.launch { changed = true; load(); delay(2400); changed = false }
-            }
+            YouAsk.Email -> EmailDialog(security.value?.emailFixed.orEmpty()) { tell(YouAsk.Email) }
+            YouAsk.Password -> PasswordDialog(passkeys.value?.passkeys.orEmpty().isNotEmpty()) { tell(YouAsk.Password) }
             YouAsk.TwoStepOn, YouAsk.TwoStepOff, YouAsk.Codes -> TwoStepDialog(which == YouAsk.TwoStepOn, which == YouAsk.TwoStepOff, { locked = it }, ::reload)
         }
     }
 }
 
 @Composable
-private fun SignIn(user: Me.User, security: AccountSecurity?, passkeys: AccountPasskeys?, noPasskeys: Exception?, changed: Boolean, ask: (YouAsk) -> Unit, load: suspend () -> Unit) {
+private fun SignIn(user: Me.User, security: AccountSecurity?, passkeys: AccountPasskeys?, noPasskeys: Exception?, changed: YouAsk?, ask: (YouAsk) -> Unit, load: suspend () -> Unit) {
     val home = LocalHome.current
     val open = rememberOpener()
     val twoStep = user.twoStep == true
+    if (security?.emailFixed != null) PaneRow("Email", value = if (changed == YouAsk.Email) null else user.email, onClick = { ask(YouAsk.Email) }, trail = if (changed == YouAsk.Email) { { Changed() } } else null)
     if (security?.password != false) {
-        PaneRow("Password", onClick = { ask(YouAsk.Password) }, trail = if (!changed) null else { {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                DrawnCheck(14.dp, Inks.Success)
-                Text("Changed", Step.Body, ink = Inks.Success)
-                Chevron()
-            }
-        } })
+        PaneRow("Password", onClick = { ask(YouAsk.Password) }, trail = if (changed == YouAsk.Password) { { Changed() } } else null)
         SwitchRow("Two-step sign-in", twoStep) { ask(if (it) YouAsk.TwoStepOn else YouAsk.TwoStepOff) }
         if (twoStep) {
             val left = security?.recoveryCodesLeft ?: 10
@@ -152,4 +150,12 @@ private fun SignIn(user: Me.User, security: AccountSecurity?, passkeys: AccountP
         // A provider answers a browser that is signed in, never an app.
         else PaneRow("Sign In with ${provider.name}", trail = { InBrowser("Connect", "Connect ${provider.name} in the dashboard") { open(home.dashboard("you")) } })
     }
+}
+
+/** Said for a moment at the end of the row whose dialog did it. */
+@Composable
+private fun Changed() = Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+    DrawnCheck(14.dp, Inks.Success)
+    Text("Changed", Step.Body, ink = Inks.Success)
+    Chevron()
 }
