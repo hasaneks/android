@@ -111,7 +111,11 @@ fun InstallationFrame(home: InstallationHome) {
     LaunchedEffect(home.route.place.project) { if (home.route.place.project == null) (home.kept.remove("terminals") as? AutoCloseable)?.close() }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Inks.Bg.color)) {
-        val wide = maxWidth >= Size.Wide
+        // Each of the two frames makes its page anew, and a dialog goes with the page that opened it. With one open the
+        // frame stays while the phone is turned, and the other one comes once it is closed.
+        val frame = remember { booleanArrayOf(false) }
+        if (!home.toasts.covered) frame[0] = maxWidth >= Size.Wide
+        val wide = frame[0]
         val place = remember { Toasts.Place() }
         CompositionLocalProvider(
             LocalHome provides home, LocalRoute provides home.route, LocalPlace provides home.route.place, LocalToasts provides home.toasts, LocalWork provides home.saving,

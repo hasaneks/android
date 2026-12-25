@@ -44,8 +44,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -184,9 +186,41 @@ fun ColumnScope.ScrollsWithin(modifier: Modifier = Modifier, arrangement: Arrang
 /** The buttons at the end of a dialog: in a row at the right, or on a phone one under the other with the main one first. */
 @Composable
 fun DialogActions(actions: List<@Composable () -> Unit>, modifier: Modifier = Modifier) {
-    if (LocalWide.current) Row(modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End), Alignment.CenterVertically) { actions.forEach { it() } }
+    if (LocalWide.current) ActionRow(modifier) { actions.forEach { it() } }
     else CompositionLocalProvider(LocalFills provides true) {
         Column(modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp)) { actions.asReversed().forEach { it() } }
+    }
+}
+
+/**
+ * Buttons in a row at the right, or one under the other with the last one first where the row has no room: a dialog
+ * from a wide window keeps its shape when the phone is turned. They stay the same buttons either way, so what one
+ * of them is doing goes on. `apart`: the first one stands at the left, out of the row's edge by this much.
+ */
+@Composable
+fun ActionRow(modifier: Modifier = Modifier, apart: Dp? = null, content: @Composable () -> Unit) {
+    var stacked by remember { mutableStateOf(false) }
+    CompositionLocalProvider(LocalFills provides stacked) {
+        Layout(content, modifier.fillMaxWidth()) { buttons, room ->
+            val width = room.maxWidth
+            val gap = (if (stacked) 10.dp else 8.dp).roundToPx()
+            stacked = buttons.sumOf { it.maxIntrinsicWidth(Constraints.Infinity) } + gap * (buttons.size - 1) > width
+            val placed = buttons.map { it.measure(Constraints(maxWidth = width)) }
+            if (stacked) layout(width, placed.sumOf { it.height } + gap * (placed.size - 1)) {
+                var y = 0
+                for (button in placed.asReversed()) { button.placeRelative((width - button.width) / 2, y); y += button.height + gap }
+            } else {
+                val height = placed.maxOfOrNull { it.height } ?: 0
+                layout(width, height) {
+                    var x = width
+                    for ((i, button) in placed.withIndex().reversed()) {
+                        x -= button.width
+                        button.placeRelative(if (i == 0 && apart != null) -apart.roundToPx() else x, (height - button.height) / 2)
+                        x -= gap
+                    }
+                }
+            }
+        }
     }
 }
 
