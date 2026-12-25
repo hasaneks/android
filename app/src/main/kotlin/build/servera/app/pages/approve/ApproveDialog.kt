@@ -164,7 +164,7 @@ private fun Question(id: UUID, go: (UUID?) -> Unit) {
     LaunchedEffect(waits) {
         if (waits != false) return@LaunchedEffect
         PushNotices.clear(home.installation.id, id)
-        next = attempt { client.approvals() }?.firstOrNull { it.canAnswer && it.id != id }?.id
+        next = attempt { client.approvals() }?.firstOrNull { it.state == Approval.State.Waiting && it.canAnswer && it.id != id }?.id
         looked = true
     }
     LaunchedEffect(here) { if (here) haptics.performHapticFeedback(HapticFeedbackType.Confirm) }

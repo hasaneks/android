@@ -3,6 +3,7 @@ package build.servera.core.variables
 import mockwebserver3.MockWebServer
 import mockwebserver3.MockResponse
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.builtins.ListSerializer
 import build.servera.core.APIClient
 import build.servera.core.Json
 import org.junit.Assert.assertEquals
@@ -262,6 +263,14 @@ class VariableEditTest {
     @Test fun sendsOnlyWhatItIsAbout() {
         assertEquals("""{"set":{"A":""}}""", Json.api.encodeToString(VariablePatch.serializer(), VariablePatch(mapOf("A" to ""))))
         assertEquals("""{"seal":["A"]}""", Json.api.encodeToString(VariablePatch.serializer(), VariablePatch(seal = listOf("A"))))
+    }
+}
+
+class VariableChangeTest {
+    /** A later installation may say what this version does not know: it was changed, and the others stay readable. */
+    @Test fun kindUnknown() {
+        val read = Json.api.decodeFromString(ListSerializer(VariableChange.serializer()), """[{"key":"A","change":"added"},{"key":"B","change":"rotated","by":"Ada"},{"key":"C","change":"removed"}]""")
+        assertEquals(listOf(change("A", added), VariableChange("B", edited, "Ada"), change("C", removed)), read)
     }
 }
 
