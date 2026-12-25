@@ -13,6 +13,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -27,6 +28,8 @@ import build.servera.app.pages.settings.activity.ActivityPane
 import build.servera.app.pages.settings.agents.AgentsPane
 import build.servera.app.pages.settings.backups.InstallationBackupsPane
 import build.servera.app.pages.settings.domains.DomainsPane
+import build.servera.app.pages.settings.extensions.ExtensionPage
+import build.servera.app.pages.settings.extensions.ExtensionsPane
 import build.servera.app.pages.settings.notifications.NotificationsPane
 import build.servera.app.pages.settings.people.AdministratorsPane
 import build.servera.app.pages.settings.people.PeoplePane
@@ -35,6 +38,7 @@ import build.servera.app.pages.settings.sources.SourcesPane
 import build.servera.app.pages.settings.updates.UpdatesPane
 import build.servera.app.pages.settings.you.YouPane
 import build.servera.core.SettingsPane
+import build.servera.core.extensions.ExtUI
 import build.servera.design.Closer
 import build.servera.design.EmptyState
 import build.servera.design.Inks
@@ -48,18 +52,25 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsPage() {
     val home = LocalHome.current
-    val pane = LocalPlace.current.pane
+    val place = LocalPlace.current
+    val pane = place.pane
     val chosen = if (LocalWide.current) pane?.parent ?: pane else null
     SettingsFrame(panes(home.session).map { it to it.label }, chosen, { home.route.openSettings(it) }) { shown ->
         // Agents and Tokens open from You, Administrators, Sign-In and the Activity Log from People.
-        if (pane != null && pane.parent == shown) Closer(pane.label, { home.route.openSettings(shown) }) { PaneContent(pane) } else PaneContent(shown)
+        if (pane != null && pane.parent == shown) Closer(pane.label, { home.route.openSettings(shown) }) { PaneContent(pane) }
+        else if (shown == SettingsPane.Extensions && place.extension != null) (place.extensionPages.lastOrNull() ?: ExtUI.FIRST).let { key(place.extension, it) { ExtensionPage(place.extension!!, it) } }
+        else PaneContent(shown)
     }
 }
 
 /** A pane as a page of its own: a phone's. */
+@Composable
+fun SettingsPanePage(pane: SettingsPane) = PulledPage { PaneContent(pane) }
+
+/** A page that reads itself again when it is pulled down. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsPanePage(pane: SettingsPane) {
+fun PulledPage(content: @Composable () -> Unit) {
     val pull = remember { PullToRead() }
     val state = rememberPullToRefreshState()
     val scope = rememberCoroutineScope()
@@ -68,7 +79,7 @@ fun SettingsPanePage(pane: SettingsPane) {
         scope.launch { pulls = true; try { pull.read?.invoke() } finally { pulls = false } }
     }, Modifier.fillMaxSize().background(Inks.Bg.color), state, indicator = {
         PullToRefreshDefaults.Indicator(state, pulls, Modifier.align(Alignment.TopCenter).padding(top = LocalPageInsets.current.calculateTopPadding()), containerColor = Inks.Surface.color, color = Inks.Fg.color)
-    }) { CompositionLocalProvider(LocalPull provides pull) { Page { PaneContent(pane) } } }
+    }) { CompositionLocalProvider(LocalPull provides pull) { Page { content() } } }
 }
 
 /** How the pane in view reads itself again. Only the page around it scrolls, and so only that can be pulled. */
@@ -92,13 +103,16 @@ fun ReadsAgain(read: suspend () -> Unit) {
 private fun PaneContent(pane: SettingsPane) {
     val session = LocalHome.current.session
     // A link can lead to a pane that is not this person's.
-    if (session.user != null && pane.parent == null && pane !in panes(session)) return EmptyState(if (pane == SettingsPane.Sources) "Viewers cannot open this" else "Only administrators can open this")
+    // An administrator is told what an older server lacks.
+    val lacks = pane == SettingsPane.Extensions && session.isAdmin
+    if (session.user != null && pane.parent == null && pane !in panes(session) && !lacks) return EmptyState(if (pane == SettingsPane.Sources) "Viewers cannot open this" else "Only administrators can open this")
     when (pane) {
         SettingsPane.You -> YouPane()
         SettingsPane.Notifications -> NotificationsPane()
         SettingsPane.Backups -> InstallationBackupsPane()
         SettingsPane.Domains -> DomainsPane()
         SettingsPane.Sources -> SourcesPane()
+        SettingsPane.Extensions -> ExtensionsPane()
         SettingsPane.People -> PeoplePane()
         SettingsPane.Updates -> UpdatesPane()
         SettingsPane.Agents -> AgentsPane()
@@ -112,6 +126,7 @@ private fun PaneContent(pane: SettingsPane) {
 private fun panes(session: Session): List<SettingsPane> = SettingsPane.entries.filter { pane ->
     pane.parent == null && when (pane) {
         SettingsPane.Backups, SettingsPane.Domains, SettingsPane.Updates -> session.isAdmin
+        SettingsPane.Extensions -> session.isAdmin && session.knowsExtensions == true
         SettingsPane.Sources -> session.isAdmin || session.workspace != null && session.role != "viewer"
         SettingsPane.People -> session.workspace != null
         else -> true

@@ -2,6 +2,7 @@ package build.servera.core
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -61,11 +62,19 @@ object DemoAnswers {
     @Serializable
     private data class File(val recordedAt: Time, val answers: Map<String, Recorded>)
 
-    private val file: File by lazy {
-        val text = DemoAnswers::class.java.getResourceAsStream("/demo.json")!!.use { it.readBytes().decodeToString() }
-        Json.api.decodeFromString(File.serializer(), text)
+    @Serializable
+    private data class Written(val recordedAt: Time, val answers: Map<String, JsonElement>)
+
+    private fun text(name: String) = DemoAnswers::class.java.getResourceAsStream("/$name")!!.use { it.readBytes().decodeToString() }
+    private val file: File by lazy { Json.api.decodeFromString(File.serializer(), text("demo.json")) }
+    private val answers: Map<String, Recorded> by lazy { file.answers.mapKeys { it.key.lowercase() } + written() }
+
+    /** What no installation could be recorded with: its extension, written by hand by path. Its times are put beside those of the recording. */
+    private fun written(): Map<String, Recorded> {
+        val file = Json.api.decodeFromString(Written.serializer(), text("demo-extensions.json"))
+        val apart = Duration.between(file.recordedAt, this.file.recordedAt)
+        return file.answers.entries.associate { (path, body) -> "get /api/v1$path?".lowercase() to Recorded(200, "application/json", moved(body.toString(), apart)) }
     }
-    private val answers: Map<String, Recorded> by lazy { file.answers.mapKeys { it.key.lowercase() } }
 
     /** Each path's answers with their query, for one the recording did not see (another time range). */
     private val byPath: Map<String, List<Pair<Set<String>, Recorded>>> by lazy {
@@ -136,11 +145,13 @@ object DemoAnswers {
      */
     fun shifted(text: String): String {
         if (shift.seconds <= 60) return text
-        return stamp.replace(text) { m ->
-            try {
-                (if (m.groupValues[1].isEmpty()) plain else fraction).format(OffsetDateTime.parse(m.value).toInstant() + shift)
-            } catch (_: java.time.DateTimeException) { m.value }
-        }
+        return moved(text, shift)
+    }
+
+    private fun moved(text: String, by: Duration): String = stamp.replace(text) { m ->
+        try {
+            (if (m.groupValues[1].isEmpty()) plain else fraction).format(OffsetDateTime.parse(m.value).toInstant() + by)
+        } catch (_: java.time.DateTimeException) { m.value }
     }
 }
 
