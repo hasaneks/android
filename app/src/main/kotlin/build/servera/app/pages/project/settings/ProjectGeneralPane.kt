@@ -4,9 +4,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +40,7 @@ import build.servera.app.model.LocalHome
 import build.servera.app.model.ProjectModel
 import build.servera.app.model.Saving
 import build.servera.app.pages.home.RecentlyDeletedDialog
+import build.servera.app.pages.settings.PictureMenu
 import build.servera.core.APIError
 import build.servera.core.DeletedList
 import build.servera.core.Format
@@ -206,16 +204,17 @@ private fun PictureRow(project: ProjectModel, logo: String?, admin: Boolean) {
         }
     }
 
-    val pick = rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
-        if (uri != null) change {
-            val png = squarePicture(context, uri) ?: throw APIError(0, "This image cannot be read. Choose a PNG, JPEG or WebP file.")
-            project.client.upload("PUT", "/projects/${project.id}/logo", png, "image/png")
-        }
-    }
+    var choosing by remember { mutableStateOf(false) }
     FieldLine("Icon", problem) { width ->
+        PictureMenu(choosing, { choosing = false }) { uri ->
+            change {
+                val png = squarePicture(context, uri) ?: throw APIError(0, "This image cannot be read. Choose a PNG, JPEG or WebP file.")
+                project.client.upload("PUT", "/projects/${project.id}/logo", png, "image/png")
+            }
+        }
         Row(width.fieldGround(false).heightIn(min = Size.Field), verticalAlignment = Alignment.CenterVertically) {
             Row(
-                Modifier.weight(1f).clickable(enabled = !working, role = Role.Button) { pick.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) }.heightIn(min = Size.Field).padding(start = 14.dp),
+                Modifier.weight(1f).clickable(enabled = !working, role = Role.Button) { choosing = true }.heightIn(min = Size.Field).padding(start = 14.dp),
                 Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
             ) {
                 if (working) Spinner(16.dp) else if (logo != null) ProjectLogo(logo, 20.dp)

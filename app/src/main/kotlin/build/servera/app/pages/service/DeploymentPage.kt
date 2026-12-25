@@ -76,6 +76,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import build.servera.app.entrance.Field
+import build.servera.app.frame.Sharing
 import build.servera.app.frame.WhileSeen
 import build.servera.app.frame.browse
 import build.servera.app.model.InstallationHome
@@ -152,6 +153,7 @@ import build.servera.design.largeType
 import build.servera.design.now
 import build.servera.design.path
 import build.servera.design.stillMotion
+import java.io.Writer
 import java.time.Duration
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -238,10 +240,9 @@ private fun Read(project: ProjectModel, item: CanvasService, stream: DeploymentS
     val steps = remember(d, stream.lines) { d.steps(stream.lines) }
     val title = remember(d, known, people.name(d)) { d.title(people.name(d), known) }
     val file = "${item.service.slug ?: item.service.name}-${d.shortSHA ?: d.id.toString().take(8)}.txt"
+    val write = { out: Writer -> stream.lines.forEach { out.write("${it.ts} ${it.line}\n") } }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
-        if (uri != null) home.does { withContext(Dispatchers.IO) {
-            context.contentResolver.openOutputStream(uri, "wt")!!.bufferedWriter().use { out -> stream.lines.forEach { out.write("${it.ts} ${it.line}\n") } }
-        } }
+        if (uri != null) home.does { withContext(Dispatchers.IO) { context.contentResolver.openOutputStream(uri, "wt")!!.bufferedWriter().use(write) } }
     }
     LaunchedEffect(d.triggeredBy) { people.load(listOf(d)) }
     LaunchedEffect(item.pending) { today = attempt { project.client.get<JSONValue>("/services/${item.id}/config", project.query) } }
@@ -256,6 +257,7 @@ private fun Read(project: ProjectModel, item: CanvasService, stream: DeploymentS
         MenuSection {
             MenuItem("Search Log", enabled = stream.lines.isNotEmpty()) { searching = true }
             MenuItem("Download Log", enabled = stream.lines.isNotEmpty()) { save.launch(file) }
+            MenuItem("Share Log", enabled = stream.lines.isNotEmpty()) { home.does { Sharing.text(context, file, write) } }
             MenuItem("Settings Used…") { settings = true }
         }
     }
