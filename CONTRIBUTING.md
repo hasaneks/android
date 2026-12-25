@@ -3,7 +3,7 @@
 - **Open an issue first** for anything larger than a fix, so that two people do not build the same
   screen.
 - **Send a pull request** against `main`. Say what you tried it on (Android version, device or
-  emulator), and add pictures of what changed, in light and dark.
+  emulator), and show it before and after: the template says how.
 - **Already have a port?** Send it as it is, as one pull request. It does not have to be finished: say
   what works and what does not yet.
 - **English** in code, comments, commit messages and texts on screen.
