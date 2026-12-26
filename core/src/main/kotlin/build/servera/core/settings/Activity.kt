@@ -97,6 +97,7 @@ object LogWords {
         "service.changes.discard" to "discarded the changes to {t}",
         "domain.create" to "added {domain}",
         "domain.delete" to "removed {domain}",
+        "domain.keep" to "kept {t} open to everyone",
         "domain.cloudflare.apply" to "set up {t} at Cloudflare",
         "domain.cloudflare.revert" to "put back the Cloudflare records of {t}",
         "volume.delete" to "deleted {volume}",

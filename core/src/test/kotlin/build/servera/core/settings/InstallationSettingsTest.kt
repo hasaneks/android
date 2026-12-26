@@ -116,6 +116,12 @@ class InstallationSettingsTest {
         assertEquals("deleted an environment", LogWords.sentence(entry("environment.delete", "environment")))
     }
 
+    /** An address that nobody asked for says that it was kept, beside one that was opened. */
+    @Test fun addressEntries() {
+        assertEquals("kept a.acme.dev open to everyone", LogWords.sentence(entry("domain.keep", "domain", "a.acme.dev", "{}")))
+        assertEquals("opened a.acme.dev to everyone", LogWords.sentence(entry("domain.protect", "domain", "a.acme.dev", """{"protected":false}""")))
+    }
+
     @Test fun passkeyEntries() {
         fun says(action: String, data: String) = LogWords.sentence(entry(action, data = data))
         assertEquals("signed in with a passkey", says("auth.login", """{"passkey":"iPhone"}"""))
