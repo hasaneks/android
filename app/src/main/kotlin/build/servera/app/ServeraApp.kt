@@ -12,10 +12,12 @@ import build.servera.app.push.DeployFollower
 import build.servera.app.push.PushRegistry
 import build.servera.app.widget.StatusLook
 import build.servera.core.Unread
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class ServeraApp : Application() {
     /** Made with the first page, not with the process: a widget or a notification needs none of it. */
-    val model: AppModel by lazy { AppModel().apply { changed = { StatusLook.now(this@ServeraApp) }; leaving = { DeployFollower.stop(it.id); PushRegistry.drop(it.id) } } }
+    val model: AppModel by lazy { AppModel().apply { changed = { StatusLook.now(this@ServeraApp) }; leaving = { DeployFollower.stop(it.id); PushRegistry.drop(it.id) }; scope.launch(Dispatchers.Default) { StatusLook.preview(this@ServeraApp) } } }
 
     override fun onCreate() {
         super.onCreate()

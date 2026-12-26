@@ -54,7 +54,8 @@ Small things on a page:
 
 The widget:
 
-- No sizes for a lock screen.
+- On a lock screen that takes widgets (Android 16) it is the one of the home screen, in the size it is given there.
+- Where a widget is chosen it is shown filled in from Android 15 on. Before, there is a card with the mark alone.
 
 The comparison is of code, with a look at some pages in the demo. The demo has nothing to show for a long Review
 or Sync, or a preview environment in the bar, and refuses every write, so those were read and not seen.
@@ -672,7 +673,7 @@ the modules; everything else is in `app`.
 | DeployActivityWidget | push/DeployFollower | differs: the same |
 | Glance | core/glance Glance, Seen | ported |
 | ServeraWidgets | widget/StatusWidget | ported |
-| StatusView | widget/StatusWidget | differs: no sizes for the lock screen |
+| StatusView | widget/StatusWidget | differs: the lock screen has the sizes of the home screen |
 | StatusWidget | widget/StatusWidget, core/glance Look | differs: also shows when it last looked, as some phones stop whatever could mark it as old. Asks again before it says that nobody answers, and keeps the last look while the phone has no network |
 | WidgetGallery |  | not on Android: for the App Store's pictures only |
 

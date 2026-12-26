@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -23,6 +24,7 @@ import androidx.glance.LocalSize
 import androidx.glance.action.Action
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
+import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.SizeMode
 import androidx.glance.appwidget.action.actionStartActivity
@@ -67,6 +69,7 @@ import build.servera.core.Installation
 import build.servera.core.Json
 import build.servera.core.Tone
 import build.servera.core.Unread
+import build.servera.core.attempt
 import build.servera.core.glance.Glance
 import build.servera.core.glance.Look
 import build.servera.core.glance.Seen
@@ -86,6 +89,7 @@ private val large = DpSize(250.dp, 220.dp)
 /** How everything is, as the state control says it: the state in words, or what is wrong itself, with a lamp in its colour. */
 class StatusWidget : GlanceAppWidget() {
     override val sizeMode = SizeMode.Responsive(setOf(small, medium, large))
+    override val previewSizeMode = sizeMode
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         StatusLook.stand(app(context))
@@ -139,6 +143,8 @@ class StatusLook(context: Context, params: WorkerParameters) : CoroutineWorker(c
         private const val RESTS = "rests"
         /** It waited for a network. */
         private const val WAITED = "waited"
+        /** The version whose look the system has. */
+        private const val PREVIEWED = "widget-previewed"
 
         /** What the widget says, and when that was seen; no time where it says so itself or there was nothing to see. */
         class Standing(val glance: Glance, val at: Instant?)
@@ -194,6 +200,19 @@ class StatusLook(context: Context, params: WorkerParameters) : CoroutineWorker(c
         private fun whenOnline(context: Context) {
             WorkManager.getInstance(context).enqueueUniqueWork("status-online", ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<StatusLook>().setInputData(workDataOf(WAITED to true))
                 .setConstraints(Constraints(requiredNetworkType = NetworkType.CONNECTED)).build())
+        }
+
+        /**
+         * How it looks where a widget is chosen, for the home screen and for a lock screen that has them. Android
+         * keeps it, so each version hands it over once; one that was refused, as it takes only a few an hour, is
+         * handed over at the next start.
+         */
+        suspend fun preview(context: Context) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return
+            val version = context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime
+            if (Store.settings.getLong(PREVIEWED, 0) == version) return
+            val taken = attempt { GlanceAppWidgetManager(context).setWidgetPreviews(StatusWidgetReceiver::class) }
+            if (taken == GlanceAppWidgetManager.SET_WIDGET_PREVIEWS_RESULT_SUCCESS) Store.settings.edit { putLong(PREVIEWED, version) }
         }
 
         private fun once(context: Context, name: String, vararg how: Pair<String, Boolean>) {
