@@ -105,6 +105,8 @@ private fun Deployment.inItsPlace(problem: DeployProblem): DeployProblem = when 
     // Files deployed from a computer have this one of the build's settings too.
     // The image a request is sent with is Servera's own choice, not the service's.
     problem.fix === from && sourceType == "http" -> problem.copy(fix = null)
+    // A serverless function has no restart policy: it runs while requests come.
+    problem.fix === restart && sourceType == "code" && config?.get("deploy.scale")?.isNull == false -> problem.copy(fix = null)
     problem.fix === builds && sourceType.isEmpty() -> problem
     (problem.fix === builds || (problem.fix as? DeployProblem.Fix.At)?.section == "build") && sourceType != "repo" -> problem.copy(fix = if (sourceType == "code") code else null)
     else -> problem
@@ -118,6 +120,7 @@ private val port = settings("Change Port", "networking")
 private val start = settings("Change Start Command", "deploy", "deploy.startCommand")
 private val command = settings("Set Start Command", "deploy", "deploy.startCommand")
 private val prepare = settings("Change Pre-Deploy Command", "deploy", "deploy.preDeployCommand")
+private val restart = settings("Change Restart Policy", "deploy", "deploy.restartPolicy")
 private val memory = settings("Raise Memory", "scale")
 private val health = settings("Change Health Check", "deploy", "deploy.healthcheckPath")
 private val code = DeployProblem.Fix.At("Edit Code", ServicePlace.Code)
@@ -243,6 +246,7 @@ private val rules: List<Pair<String, (List<String?>) -> DeployProblem>> = listOf
     },
     """^deployment failed: not healthy before timeout: ([\s\S]*?)(?:; it last printed: ([\s\S]+))?$""" to { DeployProblem("It was not ready in time", sentence(it[1]), it[2], health) },
     """^deployment did not become healthy in time""" to { DeployProblem("It was not ready in time", fix = health) },
+    """^exited with code 0\b""" to { DeployProblem("It stopped by itself", "It ended without an error, so it was not started again.", fix = restart) },
     """^exited with code (\d+)""" to { DeployProblem("It stopped by itself", exit(it[1])) },
     """^not responding to its health check""" to { DeployProblem("It stopped answering its health check") },
     """^CI failed(?:: ([\s\S]+))?$""" to { m ->

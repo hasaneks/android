@@ -5,6 +5,7 @@ import build.servera.core.Deployment
 import build.servera.core.Format
 import build.servera.core.JSONValue
 import build.servera.core.Json
+import build.servera.core.ServicePlace
 import build.servera.core.Tone
 import build.servera.core.map.CardFace
 import org.junit.Assert.assertEquals
@@ -87,6 +88,18 @@ class ServiceTest {
         assertEquals("Edit Code", problem("""{"source": {"type": "code"}}""")?.fix?.label)
         assertEquals("Nothing in this image keeps running.", problem("""{"source": {"type": "image", "image": "alpine"}}""")?.detail)
         assertEquals("Change Start Command", problem("""{"source": {"type": "image", "image": "alpine"}, "deploy": {"startCommand": "true"}}""")?.fix?.label)
+    }
+
+    /** One that ended without an error is told to start again where that is set; a serverless function has no such row. */
+    @Test fun endedWithoutAnError() {
+        fun problem(config: String, detail: String = "exited with code 0") = deployment("crashed", detail, """"config": $config""").problem
+        val ended = problem("""{"source": {"type": "repo"}}""")
+        assertEquals("It stopped by itself", ended?.title)
+        assertEquals("It ended without an error, so it was not started again.", ended?.detail)
+        assertEquals(DeployProblem.Fix.At("Change Restart Policy", ServicePlace.Settings, "deploy", "deploy.restartPolicy"), ended?.fix)
+        assertEquals("Change Restart Policy", problem("""{"source": {"type": "code"}}""")?.fix?.label)
+        assertNull(problem("""{"source": {"type": "code"}, "deploy": {"scale": {}}}""")?.fix)
+        assertEquals("Exit code 143.", problem("""{"source": {"type": "repo"}}""", "exited with code 143")?.detail)
     }
 
     /**
